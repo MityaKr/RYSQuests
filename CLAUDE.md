@@ -15,7 +15,7 @@
 
 ## Код
 - Java 21, NeoForge 21.1.x, Minecraft 1.21.1. Mojang mappings (официальные), как даёт ModDevGradle.
-- Пакет `works.repka.rysquests`. Общая основа семьи это отдельный мод RYSCore (`works.repka.ryscore`), подключён через jarJar. Свой пакет `works.repka.ryscore` не создавать и классы кора не копировать (ADR-23).
+- Пакет `works.repka.rysquests`. Общая основа семьи это отдельный мод RYSCore (`works.repka.ryscore`), обязательная зависимость; с 0.2.24 в jar не вкладывается (отказ CurseForge «Merge Projects»), ставится отдельно. Свой пакет `works.repka.ryscore` не создавать и классы кора не копировать (ADR-23).
 - Клиентский код только в пакете `...client` и только за `Dist.CLIENT` / `@EventBusSubscriber(value = Dist.CLIENT)`. Сервер никогда не импортирует `net.minecraft.client`.
 - Сериализация через `Codec` (данные) и `StreamCodec` (сеть). Без ручного парсинга JSON.
 - Строковые id везде: `ResourceLocation` для квестов, глав, типов задач. Никаких числовых id.

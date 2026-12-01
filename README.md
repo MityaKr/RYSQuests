@@ -23,7 +23,7 @@ The K key opens the book.
 ## Requirements
 
 - Minecraft 1.21.1, NeoForge 21.1.x, client and server.
-- No other mods required.
+- Requires [RYSCore](https://www.curseforge.com/minecraft/mc-mods/ryscore), the shared library of the RYS family. No other mods required.
 - Optional: JEI or RYSIndex, Ponder, Patchouli, KubeJS.
 - Languages: English and Russian.
 
@@ -94,7 +94,7 @@ Author: MityaYS, RepkaWorks.
 ### Требования
 
 - Minecraft 1.21.1, NeoForge 21.1.x, клиент и сервер.
-- Других модов не требует.
+- Нужна библиотека семьи [RYSCore](https://www.curseforge.com/minecraft/mc-mods/ryscore), других модов не требует.
 - По желанию: JEI или RYSIndex, Ponder, Patchouli, KubeJS.
 - Языки: русский и английский.
 

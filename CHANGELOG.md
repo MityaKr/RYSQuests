@@ -166,3 +166,7 @@
   - Документы `docs/07-decisions.md` и `docs/09-sections.md` говорят словами нынешней книги: вкладки «Сейчас», «Карта», «Гайды», «Магазин», «Достижения», редактор внутри книги (ADR-69).
   EN (draft):
   - An achievement's rarity shows in its details: a line under its level, "12 % of the server have it", and after the first level "Level 3: 2 % of the server" for the highest one reached; "nobody on the server has it yet" when no one has. The server counted rarity before, but the window never showed it. A secret achievement has no such line.
+- 0.2.24 (черновик, 02.12.2026):
+  - Ядро RYSCore больше не вложено в jar мода: теперь это отдельный обязательный мод-библиотека. Положите jar RYSCore (1.18.0 или новее) в `mods` рядом с модом; без него NeoForge при запуске сообщит, что не хватает RYSCore. Больше ничего не менялось.
+  EN (draft):
+  - The core library is now a separate required mod: RYSCore is no longer bundled in this jar. Put RYSCore (1.18.0 or newer) into `mods` next to this mod; without it NeoForge stops at launch and names the missing mod. Nothing else changed.
