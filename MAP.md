@@ -1,8 +1,8 @@
 # Карта проекта RYSQuests
 
-Собрана `_shared/tools/make-map.py` 2026-11-24. Руками не править: после структурных правок пересобрать.
+Собрана `_shared/tools/make-map.py` 2026-12-04. Руками не править: после структурных правок пересобрать.
 
-Java: 427 файлов, 78784 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `src/autotest/guides_pack/assets/design/lang/ru_ru.json`, `src/main/resources/assets/rysquests/lang/en_us.json`.
+Java: 432 файлов, 79719 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `src/autotest/guides_pack/assets/design/lang/ru_ru.json`, `src/main/resources/assets/rysquests/lang/en_us.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -12,13 +12,13 @@ Java: 427 файлов, 78784 строк. Переводы: `examples/example_pa
 
 ## Папки
 - `design/` — 22 файлов
-- `docs/` — 20 файлов
+- `docs/` — 21 файлов
 - `examples/` — 34 файлов; Пример датапака
 - `gradle/` — 2 файлов
 - `run-a/` — 43 файлов
 - `run-b/` — 37 файлов
 - `run-map/` — 1 файлов
-- `src/` — 646 файлов
+- `src/` — 657 файлов
 - `tools/` — 3 файлов
 
 ## `src/autotest/java` — пакет `works.repka.rysquests.client`
@@ -26,14 +26,15 @@ Java: 427 файлов, 78784 строк. Переводы: `examples/example_pa
 **(корень)** (1)
 - `ImportShowcase` 36 — What the server says at the end of an FTB import, without importing anything: the report and the failure of the ATM10 run of the "first" scenario, for the screenshots of the wizard…
 
-**dev** (26)
-- `AutoTest` 3008 — Drives the real client through a scenario: opens its own world, sends real input, takes screenshots and quits.
+**dev** (28)
+- `AutoTest` 3012 — Drives the real client through a scenario: opens its own world, sends real input, takes screenshots and quits.
 - `CanvasBooks` 277 — The two books of the canvas scenario, read on the client without a server: RepYS from its files with the titles of its lang file, and ATM10 carried over from FTB Quests by the impo…
 - `CanvasTestScreen` 104 — A bare screen around the canvas for the canvas scenario: the canvas sits where the map area of the mockups is (1280×800 at GUI scale 2), so that screenshots lie over pictures 13 to…
 - `CheckMore` 1110 — The second half of check (24.11): the points the list of 23.11 left to the author, tried on the test copy of the live world.
 - `CheckScenario` 520 — check: the in-game pass over a deployment of RepYS on the test copy of the server (localhost:25566), as the list _shared/_audit/CHECK-*.md lays it out.
 - `ChronicleScenario` 143 — The epoch's reward on the map, the pages "О книге" and the atlases for players (plan _audit/chronicle, B1 and B2; RYSQuests 0.2.7, ADR-60), on the small book of src/autotest/chroni…
 - `CollectionScenario` 181 — A collection in the achievements and the limit of pinned cards (RYSQuests 0.2.8, ADR-62), on the small team book of src/autotest/stats_pack: "Сокровища недр" collects eight items (…
+- `CounterScenario` 137 — Counter tasks and task progress from code (task 8.4 of the Engine of Destruction; RYSQuests 0.2.25), on the small book of src/autotest/counter_pack: "Котельная" waits for the count…
 - `EarlyScenario` 118 — Early completion (ADR-66; RYSQuests 0.2.10), on the small book of src/autotest/early_pack, which counts early as a whole: "Ворота" is a checkbox, and behind it "Алмаз заранее" (kee…
 - `EditorScenario` 334 — The acceptance of the book's editor (plan step 10), in two runs on the same world: book_editor: a book from nothing, its first chapter typed into the table, quests linked (a circle…
 - `GoalsScenario` 172 — Goals of quests on the family's map (RYSMap plan, step T3; RYSQuests 0.2.9), on the small book of src/autotest/goals_pack: "Лагерь у реки" sends the player to 40 70 40, "Форт в Нез…
@@ -51,6 +52,7 @@ Java: 427 файлов, 78784 строк. Переводы: `examples/example_pa
 - `ShopSchematicScenario` 152 — The shop gives a Create schematic with its file, once per team (shop plan, steps M1 and M2; RYSQuests 0.2.6).
 - `ShopTrophyScenario` 230 — A boss trophy opens for the whole team after the first kill of the boss (shop plan, step M3; RYSQuests 0.2.7).
 - `StatTeamScenario` 146 — Statistics counted for the whole team and the bar of a pinned level (RYSQuests 0.2.8, ADR-61), on the small team book of src/autotest/stats_pack: "Прыгун" counts jumps (5, 1 000, 1…
+- `ThemeFixScenario` 102 — Author's notes 24.11 after swap-1124c (RYSCore 1.18.0): the book's settings with their segmented switches in slate, glass and vanilla at 75, 100 (Auto), 125 and 150 %, and a toolti…
 - `ThemesScenario` 333 — Plan step 12: every screen of the book in the themes slate, glass and vanilla at the size of the mockups, and once more in the compact layout (a window of 1100×700, the base 480×27…
 - `UpgradeSnapshot` 65 — What a player keeps across an update, as the client sees it: quests done and claimed, pins, the wallet, the shop's history and the active title.
 
@@ -64,12 +66,12 @@ Java: 427 файлов, 78784 строк. Переводы: `examples/example_pa
 
 **(корень)** (2)
 - `CommonConfig` 20 — Settings that the client and the server both read.
-- `RYSQuests` 110 — Mod entry point shared by both physical sides.
+- `RYSQuests` 111 — Mod entry point shared by both physical sides.
 
 **api** (8)
 - `QuestCompletedEvent` 32 — Fired on the game bus when all tasks of a quest are done.
 - `QuestRegistries` 18 — Keys of the registries other mods add task and reward types to.
-- `QuestsApi` 122 — What other mods and scripts can do with quests.
+- `QuestsApi` 188 — What other mods and scripts can do with quests.
 - `RewardType` 10 — A kind of quest reward, selected by the type field of its JSON.
 - `ScriptHooks` 38 — How a scripting mod answers for script tasks and rewards.
 - `StageProvider` 14 — A source of progression stages.
@@ -100,7 +102,7 @@ Java: 427 файлов, 78784 строк. Переводы: `examples/example_pa
 - `ReceiverView` 67 — What the window of an intake block shows, as the server sees it: sent when the window opens and again while it is open, only when something changed (shop plan, section 4.6).
 
 **client** (13)
-- `ClientAchievements` 41 — What the server says about achievements beyond their own progress.
+- `ClientAchievements` 48 — What the server says about achievements beyond their own progress.
 - `ClientAssets` 114 — Puts the translations and pictures that came with the book on top of the client's own resources (ADR-35).
 - `ClientBook` 120 — The client's copy of the book.
 - `ClientConfig` 76 — Client settings.
@@ -165,7 +167,7 @@ Java: 427 файлов, 78784 строк. Переводы: `examples/example_pa
 - `AboutView` 131 — The pages "О книге" (mockup _audit/chronicle/01_about_brand, ADR-60): opened by the book's name in the header as a page over the open tab, the way the settings open.
 - `AchievementEditorView` 398 — The editor's "Достижения" (picture 39b): the player's grid by category with "+ Достижение" last; on the right the chosen one: icon, name, "Секретное", description, the one conditio…
 - `AchievementRing` 35 — The ring around an achievement's icon (mockup .medal, picture 28): 3 wide in the color of the highest level reached, grey while none is; a secret achievement has no icon yet.
-- `AchievementsView` 905 — Achievements (plan, section 3, pictures 28, 45, 46d), laid out as the author's sample: categories and the totals on the left, cards in the middle, the selected one with its levels …
+- `AchievementsView` 937 — Achievements (plan, section 3, pictures 28, 45, 46d), laid out as the author's sample: categories and the totals on the left, cards in the middle, the selected one with its levels …
 - `BlockSettings` 88 — What both shop block windows share (shop plan, step M7): a row with a switch and two lines of words (mockup 06, the limits), and the block's own settings at the bottom of the right…
 - `BlockStopNotice` 59 — "Your block stopped" as one of the family's notices (decision on question 17 of the shop plan): the block's icon, what stopped it, the trade and where it stands.
 - `BookData` 110 — Lookups into the client's book that every page of the book shares.
@@ -185,7 +187,7 @@ Java: 427 файлов, 78784 строк. Переводы: `examples/example_pa
 - `ClosedBookLine` 50 — "Книга закрыта для игроков" (picture 08, plan section 4): a narrow line under the header while the book is closed, for operators only.
 - `DetailPanel` 223 — The detail panel on the right: a quest, a chapter, an offer, an achievement, an issue of the check (mockup .panel, pictures 11, 16, 17, 25, 28).
 - `DispenserScreen` 644 — The window of the dispenser (shop plan, section 4.2, mockup 06): on the left the trades a dispenser can buy, with a search; on the right where the coins come from, where the goods …
-- `EdText` 174 — Tasks, rewards and types of quests in the editor's plain words (pictures 33, 34, 35b): "Получить: Медная катушка ×1", "25 опыта".
+- `EdText` 176 — Tasks, rewards and types of quests in the editor's plain words (pictures 33, 34, 35b): "Получить: Медная катушка ×1", "25 опыта".
 - `EdUi` 588 — The small pieces the editor's pages share, at the sizes of the mockups (ui.css): an input (.inp), a field with its label (.fld), buttons (.btn, .btn.sm, .tb), the dashed "+" button…
 - `EditorBook` 687 — The editor's draft on this client (plan, section 6): one for the book, whatever editor page is open.
 - `EditorChecks` 242 — What "Проверка" finds in the draft (pictures 37, 37b), in the author's words, each with ways to fix it: errors a player runs into (a link to a page that is not there, a quest waiti…
@@ -225,10 +227,10 @@ Java: 427 файлов, 78784 строк. Переводы: `examples/example_pa
 - `NowView` 687 — "Now" (plan, section 3; pictures 11, 12, 12b, 12c, 46b): the next step of the book in a card, rewards to take and quests in work on the left, what can be done in the current chapte…
 - `Plural` 38 — Word forms for a number written in full ("2 400 монет", "1 монета"), with the .one, .few, .many keys that counted reads.
 - `PublishQuestion` 125 — "Открыть книгу игрокам?" (picture 10, plan section 4): before the book opens, the question says whether the check found errors, how many chapters and quests players will see and in…
-- `QuestFacts` 248 — What the pages of the book need to know about a quest and do with it, without drawing anything: tasks done, what it takes and what the player holds of it, its rewards as items, cla…
+- `QuestFacts` 249 — What the pages of the book need to know about a quest and do with it, without drawing anything: tasks done, what it takes and what the player holds of it, its rewards as items, cla…
 - `QuestForm` 385 — The form of a quest on the right of the editor's map (pictures 33, 34, 33c; compact 46e): name and icon, the type as one switch "Основной | Побочный | Веха", "+ Следующий", "+ Побо…
-- `QuestListView` 944 — The list mode of the "Map" tab (plan, section 3, "List"; pictures 19, 19b, 19c): the same sidebar, "Карта | Список" above, and the level the sidebar chose.
-- `QuestPanel` 1525 — The quest panel (plan, section 3, "Quest"; pictures 17, 20, 21, 21b, 22): one panel for the map, the list and "Now".
+- `QuestListView` 945 — The list mode of the "Map" tab (plan, section 3, "List"; pictures 19, 19b, 19c): the same sidebar, "Карта | Список" above, and the level the sidebar chose.
+- `QuestPanel` 1538 — The quest panel (plan, section 3, "Quest"; pictures 17, 20, 21, 21b, 22): one panel for the map, the list and "Now".
 - `QuestTable` 696 — A chapter as a table (pictures 35b and 09): a row per quest, columns "Квест, Тип, Что сделать, Награда, После", side quests right under their main one.
 - `QuestWords` 33 — The book's words and icons for a quest, for what draws a quest outside the book's window: the goals on the map (RYSMap, step T3).
 - `ReceiverScreen` 579 — The window of the intake block (shop plan, section 4.1, mockups 04 and 05): on the left the trades of its mode with a search, on the right the mode, where the coins go, the trade i…
@@ -238,7 +240,7 @@ Java: 427 файлов, 78784 строк. Переводы: `examples/example_pa
 - `Scroll` 44 — A list's scroll position in mockup pixels, on top of the family's smooth Scroller.
 - `SearchIndex` 351 — Search over the whole book: quest names, the items of their tasks and rewards, and chapter names.
 - `SearchPopover` 500 — The window of results under the search field (plan, section 3, pictures 30, 30b): groups of quests, items, guides, offers and achievements, three rows each and "ещё N" for the rest…
-- `Segments` 105 — A segmented switch: "Map | List", "Buy | Sell | History", "Slate | Glass | Vanilla".
+- `Segments` 69 — A segmented switch: "Map | List", "Buy | Sell | History", "Slate | Glass | Vanilla".
 - `SettingsView` 200 — The book's settings as a page of their own (picture 32, plan section 3): one column, no sidebar, "Назад: Сейчас" above.
 - `ShopEditorView` 713 — The editor's "Магазин" (picture 39): the offers as the player's grid with "+ Товар" last, "Купить | Продать" and the same "Раздел" as the player has; on the right the chosen offer:…
 - `ShopView` 1552 — The shop (plan, section 3, pictures 25 to 27b, 46c).
@@ -249,14 +251,14 @@ Java: 427 файлов, 78784 строк. Переводы: `examples/example_pa
 - `TabsEditorView` 488 — The editor's "Вкладки" (picture 40): the sidebar lists the book's tabs as players see them and the author's tabs inside "Гайды", the matrices "Атлас сборки" and "Атлас добычи" amon…
 - `TaskPicker` 457 — "Что нужно сделать?" (picture 34): the kinds of tasks in plain words on the left, the form of the chosen kind on the right with the line "Игрок увидит: …", and "Добавить задачу".
 - `TaskRow` 223 — A task of a quest in the detail panel (mockup .task, picture 20): the task's action as its title ("Получить: Электромеханизм"), one line of state under it, the progress written onc…
-- `TaskText` 94 — How tasks read and look on the screen and on the board.
+- `TaskText` 152 — How tasks read and look on the screen and on the board.
 - `TextArea` 389 — An editable text in the interface's own font, in one line or wrapped.
 - `TextBlock` 398 — Lays out parsed quest text with word wrap, inline item icons, clickable links and spoilers.
 - `Ui` 835 — One frame of drawing.
 - `WebLinks` 49 — Opens a web address from a page of the book as the game's chat opens one: not at all when the player turned links off in the chat settings, through the game's own "Открыть ссылку?"…
 
 **command** (1)
-- `QuestCommands` 539 — The /rysquests command tree.
+- `QuestCommands` 646 — The /rysquests command tree.
 
 **data** (34)
 - `Achievement` 132 — An achievement: one file in rysquests/achievements/.
@@ -269,7 +271,7 @@ Java: 427 файлов, 78784 строк. Переводы: `examples/example_pa
 - `BookParser` 205 — Turns the files of a datapack into a RawBook.
 - `BookReport` 29 — What validation found.
 - `BookSerializer` 42 — Converts a book to and from the gzipped NBT sent to clients.
-- `BookValidator` 514 — Links a parsed book and reports what is wrong.
+- `BookValidator` 515 — Links a parsed book and reports what is wrong.
 - `CardsSection` 99 — The "cards" template: a catalog with filters.
 - `Chapter` 96 — Metadata of a chapter, from its _chapter.json.
 - `Guide` 53 — A guide: a title, an icon and pages of text.
@@ -310,14 +312,14 @@ Java: 427 файлов, 78784 строк. Переводы: `examples/example_pa
 
 **integration.ftbq** (11)
 - `FtbqFiles` 218 — File side of the FTB Quests import: reads the FTB folder and writes the generated pack.
-- `FtbqImportService` 192 — Runs the FTB Quests import for the book's import wizard and for the command: read, convert, write, reload, and the progress of FTB Quests teams if asked.
+- `FtbqImportService` 193 — Runs the FTB Quests import for the book's import wizard and for the command: read, convert, write, reload, and the progress of FTB Quests teams if asked.
 - `FtbqImporter` 752 — Converts an FTB Quests book to our datapack layout.
 - `FtbqMembers` 160 — Who saw which FTB progress, and where that progress belongs now (ADR-65, review of 18.11).
 - `FtbqMerge` 75 — Folds FTB Quests progress into ours without overwriting anything (ADR-65): a quest that already has a record here keeps it, whatever FTB says, and only quests without a record come…
-- `FtbqProgress` 169 — Reads FTB Quests team progress (world/ftbquests/*.snbt) and maps it to our quest ids.
+- `FtbqProgress` 208 — Reads FTB Quests team progress (world/ftbquests/*.snbt) and maps it to our quest ids.
 - `ImportReport` 86 — What an FTB Quests import did, by kind, for the report page of the import (plan, picture 06): what came across, where it went, and what waits for the author's hand.
 - `ImportedPack` 46 — Serves the pack generated by the FTB Quests import as an always-on pack for data and for translations.
-- `QuestsMigration` 204 — The quests step (order 20, after teams) of the family's move from FTB (RYSCore migrate.Migrations, ADR-65).
+- `QuestsMigration` 215 — The quests step (order 20, after teams) of the family's move from FTB (RYSCore migrate.Migrations, ADR-65).
 - `Say` 20 — Text of migration report lines.
 - `Snbt` 184 — Reads the relaxed SNBT that FTB Library writes: commas are optional and keys may be bare.
 
@@ -372,7 +374,7 @@ Java: 427 файлов, 78784 строк. Переводы: `examples/example_pa
 - `StageLocksPayload` 29 — Quests and guides closed to the player because a stage is missing, and which of the stages named by custom sections the player has: the client has no way to tell by itself.
 - `TeamInfoPayload` 35 — How many players are in this player's team and its name, for the line of the team on "Сейчас".
 
-**progress** (21)
+**progress** (22)
 - `AchievementService` 119 — Titles and how rare each tier is.
 - `BookCounts` 50 — The one count of the book: main quests.
 - `CollectionMarks` 75 — The rules of an achievement's collection (ADR-62), shared by the server, the window and the tests.
@@ -384,8 +386,9 @@ Java: 427 файлов, 78784 строк. Переводы: `examples/example_pa
 - `NextStep` 80 — The next step on "Now", one rule for every book (plan, section 3, "Now"): the nearest unfinished main quest of the chapter where the player last completed a quest; when there is no…
 - `PinLimit` 40 — The limit of pinned cards (hud.max_pinned of the book), one rule for the server that refuses and the book that greys the pin out beforehand.
 - `ProgressRemap` 97 — Progress is kept by the position of a task or a reward.
-- `ProgressService` 1414 — Server-side quest rules.
-- `ProgressStore` 656 — Quest progress of all teams, saved with the world.
+- `ProgressService` 1504 — Server-side quest rules.
+- `ProgressStore` 688 — Quest progress of all teams, saved with the world.
+- `QuestCounters` 71 — The book behind RYSCore's quest.QuestsApi (task 8.4 of the Engine of Destruction): other mods of the family, such as RYSMachines and the Breach, set counters and task progress with…
 - `QuestLogic` 142 — Status rules shared by the server and the client's display.
 - `QuestPath` 217 — The way to a quest that is still closed (plan, section 3, "Closed quest"; pictures 21b, 22): every unfinished quest it still needs, in an order in which each comes after what it ne…
 - `QuestPlace` 60 — Where a quest sends the player, for the map (RYSMap plan, step T3): the first visit task of the quest that names a position.
@@ -422,18 +425,19 @@ Java: 427 файлов, 78784 строк. Переводы: `examples/example_pa
 **stage** (1)
 - `Stages` 57 — All stage providers.
 
-**task** (13)
+**task** (14)
 - `AdvancementTask` 23 — Completed when the player earns an advancement.
 - `CheckboxTask` 21 — Completed when the player ticks it.
 - `ClaimTask` 32 — Completed when the player's team holds a number of chunks (RYSClaims, RYSCore claims.ClaimsApi.claimed; plan of the map, section 8, RYSQuests).
 - `CollectionTask` 74 — A collection of an achievement (ADR-62): a list of items, each counted once it has been in the inventory of anyone who shares the progress.
+- `CounterTask` 43 — Done when a named counter of the owner of progress reaches a value (task 8.4 of the Engine of Destruction).
 - `FluidTask` 45 — Requires an amount of a fluid in containers the player carries, in millibuckets.
 - `ItemRef` 37 — An item id or, written with a leading #, an item tag.
 - `ItemTask` 106 — Requires an item, a tag, or any of several of them.
 - `KillTask` 30 — Completed after killing a number of entities of one type.
 - `ScriptTask` 30 — Progress comes from a script, asked on the same schedule as other polled tasks.
 - `StatTask` 31 — Completed when a player statistic reaches a value.
-- `TaskTypes` 42 — The task type registry and the built-in task types.
+- `TaskTypes` 44 — The task type registry and the built-in task types.
 - `VisitTask` 38 — Completed by being somewhere: a dimension, a biome or structure (each may be a #tag), or near a position.
 - `XpTask` 68 — Experience, in levels or in points, as FTB Quests' and Heracles' experience tasks.
 
@@ -496,8 +500,8 @@ Java: 427 файлов, 78784 строк. Переводы: `examples/example_pa
 - `FtbqBrokenFileTest` 144 — A broken file stops the import with its file and line, and the import can go on without it; the new data of an import.
 - `FtbqImporterTest` 372
 - `FtbqProgressAccess` 14 — Exposes package-private importer helpers to tests in other packages.
-- `FtbqProgressTest` 113 — FTB keeps a party's claims as ":": one player taking a reward says nothing about another.
-- `QuestsMigrationTest` 376 — The quests step on the copy of the RepYS server's FTB files (_shared/_saved/fixtures/ftb-2026-11-18) with the RepYS book: a first run, a second, a failed write that the next start …
+- `FtbqProgressTest` 147 — FTB keeps a party's claims as ":": one player taking a reward says nothing about another.
+- `QuestsMigrationTest` 420 — The quests step on the copy of the RepYS server's FTB files (_shared/_saved/fixtures/ftb-2026-11-18) with the RepYS book: a first run, a second, a failed write that the next start …
 
 **integration.patchouli** (1)
 - `PatchouliImporterTest` 105
@@ -508,11 +512,12 @@ Java: 427 файлов, 78784 строк. Переводы: `examples/example_pa
 **network** (1)
 - `TeamInfoPayloadTest` 24 — The team's size and name for "Сейчас" cross the wire as they are; a very long name is cut to the room of the line.
 
-**progress** (23)
+**progress** (24)
 - `AchievementTest` 72
 - `ClaimRulesTest` 33 — The land task and reward of the book (plan of the map, section 8): what their JSON says.
 - `CollectionTest` 198 — A collection in the achievements (ADR-62): its marks are a hidden quest of observe tasks, its levels count them, and a team keeps, shares and passes them on as any quest progress.
 - `CommandPlaceholdersTest` 21
+- `CounterTest` 72 — Named counters and the counter task (task 8.4 of the Engine of Destruction): what the JSON says and what the save keeps.
 - `EpochRewardsTest` 204 — The reward of an epoch on the map (ADR-60): it opens when the epoch is passed, is taken once, and moving between teams in any way never makes it claimable again.
 - `FullTasksOpenQuestTest` 115 — RepYS, «Тертиевая эссенция»: the server's record of the quest held its one task done (tasks [1]) but no completion, a record taken over from FTB Quests, which counts tasks of a que…
 - `GuidePagesStoreTest` 36

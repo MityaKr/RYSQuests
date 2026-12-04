@@ -76,6 +76,9 @@ public final class TaskText {
         if (task instanceof works.repka.rysquests.task.CollectionTask collection) {
             return icon(collection.items().getFirst());
         }
+        if (task instanceof works.repka.rysquests.task.CounterTask counter) {
+            return counter.icon().map(TaskText::stackOf).orElse(ItemStack.EMPTY);
+        }
         if (!(task instanceof ItemTask item) || item.itemRefs().isEmpty()) {
             return ItemStack.EMPTY;
         }
@@ -124,8 +127,18 @@ public final class TaskText {
             case works.repka.rysquests.task.CollectionTask collection -> Component.translatable("rysquests.task.collection");
             case AdvancementTask advancement -> Component.translatable("rysquests.task.advancement", advancement.advancement().toString());
             case works.repka.rysquests.task.ClaimTask claims -> Component.translatable("rysquests.task.claims", claims.count());
+            case works.repka.rysquests.task.CounterTask counter -> Component.translatable("rysquests.task.counter", counterName(counter));
             default -> Component.translatable("rysquests.task.checkbox");
         };
+    }
+
+    /**
+     * A counter's name for players: the translation {@code counter.<namespace>.<path>} when the pack or a mod gives one
+     * ({@code counter.prolom.sections}), else its id. A task's own title wins over both.
+     */
+    public static Component counterName(works.repka.rysquests.task.CounterTask counter) {
+        String key = "counter." + counter.counter().getNamespace() + "." + counter.counter().getPath().replace('/', '.');
+        return net.minecraft.locale.Language.getInstance().has(key) ? Component.translatable(key) : Component.literal(counter.counter().toString());
     }
 
     private static Component itemName(ItemTask item) {

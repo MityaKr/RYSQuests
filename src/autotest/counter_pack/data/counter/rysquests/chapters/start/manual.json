@@ -1,0 +1,13 @@
+{
+  "id": "counter:start/manual",
+  "chapter": "counter:start",
+  "title": "Из кода",
+  "icon": "minecraft:command_block",
+  "tasks": [
+    {
+      "type": "rysquests:kill",
+      "entity": "minecraft:zombie",
+      "count": 3
+    }
+  ]
+}

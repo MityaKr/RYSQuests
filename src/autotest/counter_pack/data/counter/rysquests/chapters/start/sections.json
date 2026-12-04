@@ -1,0 +1,14 @@
+{
+  "id": "counter:start/sections",
+  "chapter": "counter:start",
+  "title": "Секции",
+  "icon": "minecraft:tnt",
+  "requires": ["counter:start/boilers"],
+  "tasks": [
+    {
+      "type": "rysquests:counter",
+      "counter": "counter:sections",
+      "count": 3
+    }
+  ]
+}

@@ -44,6 +44,7 @@ public final class ProgressStore extends SavedData {
     private static final String LAST_CHAPTER = "last_chapter";
     private static final String OWED_ROUNDS = "owed_rounds";
     private static final String DELIVERIES = "deliveries";
+    private static final String COUNTERS = "counters";
     private static final int HISTORY_LINES = 30;
     private static final UUID SERVER_TEAM = new UUID(0, 0);
 
@@ -56,6 +57,7 @@ public final class ProgressStore extends SavedData {
     private static final Codec<Map<UUID, Map<String, Long>>> WALLETS_CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.unboundedMap(Codec.STRING, Codec.LONG));
     private static final Codec<Map<UUID, Map<String, ShopLimits.Usage>>> USAGE_CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.unboundedMap(Codec.STRING, ShopLimits.Usage.CODEC));
     private static final Codec<Map<UUID, List<ShopLine>>> HISTORY_CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, ShopLine.CODEC.listOf());
+    private static final Codec<Map<UUID, Map<ResourceLocation, Long>>> COUNTERS_CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.unboundedMap(ResourceLocation.CODEC, Codec.LONG));
     private static final Codec<Map<UUID, ResourceLocation>> LAST_CHAPTER_CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, ResourceLocation.CODEC);
     private static final Factory<ProgressStore> FACTORY = new Factory<>(ProgressStore::new, ProgressStore::load);
 
@@ -90,6 +92,8 @@ public final class ProgressStore extends SavedData {
     private final Map<UUID, Map<ResourceLocation, QuestProgress>> owedRounds = new HashMap<>();
     /** What teams, and players alone, have delivered towards trades paid in parts (shop plan, step M4). */
     private final DeliveryLedger deliveries = new DeliveryLedger(this::setDirty);
+    /** Named counters of owners of progress (task 8.4 of the Engine of Destruction): what counter tasks read, set by code. */
+    private final Map<UUID, Map<ResourceLocation, Long>> counters = new HashMap<>();
 
     /**
      * One operation with money.
@@ -174,6 +178,9 @@ public final class ProgressStore extends SavedData {
         if (tag.contains(DELIVERIES)) {
             DeliveryLedger.CODEC.parse(NbtOps.INSTANCE, tag.get(DELIVERIES)).resultOrPartial(LOGGER::error).ifPresent(store.deliveries::load);
         }
+        if (tag.contains(COUNTERS)) {
+            COUNTERS_CODEC.parse(NbtOps.INSTANCE, tag.get(COUNTERS)).resultOrPartial(LOGGER::error).ifPresent(saved -> saved.forEach((owner, values) -> store.counters.put(owner, new HashMap<>(values))));
+        }
         return store;
     }
 
@@ -199,6 +206,7 @@ public final class ProgressStore extends SavedData {
         tag.put(LAST_CHAPTER, LAST_CHAPTER_CODEC.encodeStart(NbtOps.INSTANCE, lastChapters).getOrThrow());
         tag.put(OWED_ROUNDS, CODEC.encodeStart(NbtOps.INSTANCE, owedRounds).getOrThrow());
         tag.put(DELIVERIES, DeliveryLedger.CODEC.encodeStart(NbtOps.INSTANCE, deliveries.saved()).getOrThrow());
+        tag.put(COUNTERS, COUNTERS_CODEC.encodeStart(NbtOps.INSTANCE, counters).getOrThrow());
         return tag;
     }
 
@@ -367,6 +375,30 @@ public final class ProgressStore extends SavedData {
     /** Every saved record of progress, for counting how rare something is. */
     public Map<UUID, Map<ResourceLocation, QuestProgress>> allProgress() {
         return teams;
+    }
+
+    /** A named counter of an owner of progress, 0 while it was never set. Reading makes no row. */
+    public long counter(UUID owner, ResourceLocation counter) {
+        return counters.getOrDefault(owner, Map.of()).getOrDefault(counter, 0L);
+    }
+
+    /** Sets a named counter; it never goes below zero, and zero leaves no row. @return the value now */
+    public long setCounter(UUID owner, ResourceLocation counter, long value) {
+        long now = Math.max(0, value);
+        if (now == counter(owner, counter)) {
+            return now;
+        }
+        if (now == 0) {
+            Map<ResourceLocation, Long> own = counters.get(owner);
+            own.remove(counter);
+            if (own.isEmpty()) {
+                counters.remove(owner);
+            }
+        } else {
+            counters.computeIfAbsent(owner, id -> new HashMap<>()).put(counter, now);
+        }
+        setDirty();
+        return now;
     }
 
     public Map<String, Long> balances(UUID owner) {

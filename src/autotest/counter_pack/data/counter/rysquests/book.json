@@ -1,0 +1,13 @@
+{
+  "progress_mode": "team",
+  "default_view": "map",
+  "default_theme": "ryscore:slate",
+  "title": "Счётчики",
+  "icon": "minecraft:comparator",
+  "chapter_order": [
+    "counter:start"
+  ],
+  "sections": [
+    "story"
+  ]
+}

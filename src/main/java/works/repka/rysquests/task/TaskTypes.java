@@ -30,6 +30,8 @@ public final class TaskTypes {
     public static final DeferredHolder<TaskType<?>, TaskType<CollectionTask>> COLLECTION = register("collection", CollectionTask.CODEC);
     /** Chunks the team holds, with RYSClaims (plan of the map, section 8). */
     public static final DeferredHolder<TaskType<?>, TaskType<ClaimTask>> CLAIMS = register("claims", ClaimTask.CODEC);
+    /** A named counter of the owner of progress that code sets (task 8.4 of the Engine of Destruction). */
+    public static final DeferredHolder<TaskType<?>, TaskType<CounterTask>> COUNTER = register("counter", CounterTask.CODEC);
 
     private TaskTypes() {
     }

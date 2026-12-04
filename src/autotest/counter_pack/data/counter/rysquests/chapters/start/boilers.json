@@ -1,0 +1,21 @@
+{
+  "id": "counter:start/boilers",
+  "chapter": "counter:start",
+  "title": "Котельная",
+  "icon": "minecraft:blast_furnace",
+  "tasks": [
+    {
+      "type": "rysquests:counter",
+      "counter": "counter:boilers",
+      "count": 5,
+      "title": "Запустить котлы",
+      "icon": "minecraft:blast_furnace"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rysquests:xp",
+      "levels": 1
+    }
+  ]
+}

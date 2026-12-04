@@ -365,6 +365,8 @@ dispenser {
 
 Задача `rysquests:claims` (0.2.11, ADR-67): `{ "type": "rysquests:claims", "count": 16 }` засчитывается, когда у команды игрока столько чанков земли RYSClaims (`ClaimsApi.claimed`). Значение только растёт: освобождённые потом чанки задачу не отнимают. Без RYSClaims земли нет, и задача ждёт.
 
+Задача `rysquests:counter` (0.2.25, задача 8.4 «Двигателя Разрушения»): `{ "type": "rysquests:counter", "counter": "prolom:sections", "count": 10, "icon": "prolom:breach_core" }` засчитывается, когда именованный счётчик владельца прогресса дошёл до `count`. Счётчик ставит код: мод через контракт ядра `quest.QuestsApi`, скрипт через `RYSQuests.addCounter`, оператор командой `/rysquests counter`. Значение задачи это наибольшее значение счётчика, пока квест открыт, и оно только растёт; квест, открытый позже, видит накопленное. `title` и `icon` необязательны, без `title` строка берёт перевод `counter.<ns>.<path>` или id счётчика. Подробно и примеры в `03-api.md`.
+
 Расширение типов: `type` диспетчеризуется через реестр `TaskType` (Codec dispatch по `type`). Моды и KubeJS регистрируют свои.
 
 ## Награды
@@ -505,6 +507,7 @@ ProgressStore {
   active_title: { <uuid игрока>: <ключ титула> },
   owed_rounds: { <uuid игрока>: { <quest id>: { tasks, completed, claimed, times } } },  // незабранный круг повторяемого квеста, личный
   deliveries: { <uuid команды или игрока>: { <цель>: { <item id>: long } } },  // с 0.2.7: сданное в накопительную сделку; цель это id сделки, может быть и не сделкой
+  counters: { <uuid владельца прогресса>: { <id счётчика>: long } },  // с 0.2.25: именованные счётчики для задач counter; нулевых строк нет
   teams: { <uuid>: {
     quests: { <quest id>: { tasks: [int], completed: long, claimed: [int] } },   // состояние вычисляется из них
     pinned: [<quest id>],

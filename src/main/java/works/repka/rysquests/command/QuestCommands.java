@@ -1,6 +1,7 @@
 package works.repka.rysquests.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -80,6 +81,8 @@ public final class QuestCommands {
     private static final Map<UUID, UUID> INVITES = new HashMap<>();
     private static final SuggestionProvider<CommandSourceStack> OFFERS = (context, builder) -> SharedSuggestionProvider.suggestResource(BookHolder.current().book().offers().keySet(), builder);
     private static final SuggestionProvider<CommandSourceStack> ACHIEVEMENTS = (context, builder) -> SharedSuggestionProvider.suggestResource(BookHolder.current().book().achievements().keySet(), builder);
+    private static final SuggestionProvider<CommandSourceStack> COUNTERS = (context, builder) -> SharedSuggestionProvider.suggestResource(counterIds(), builder);
+    private static final SuggestionProvider<CommandSourceStack> QUESTS = (context, builder) -> SharedSuggestionProvider.suggestResource(BookHolder.current().book().quests().keySet(), builder);
     private static final SuggestionProvider<CommandSourceStack> CURRENCIES = (context, builder) -> SharedSuggestionProvider.suggest(currencies(), builder);
 
     private QuestCommands() {
@@ -142,7 +145,111 @@ public final class QuestCommands {
                         .then(Commands.literal("reset").then(Commands.argument("quest", ResourceLocationArgument.id())
                                 .executes(context -> setProgress(context, false))))
                         .then(Commands.literal("complete").then(Commands.argument("quest", ResourceLocationArgument.id())
-                                .executes(context -> setProgress(context, true)))))));
+                                .executes(context -> setProgress(context, true))))))
+                .then(admin("counter")
+                        .then(Commands.literal("get").then(Commands.argument("player", EntityArgument.player())
+                                .then(Commands.argument("counter", ResourceLocationArgument.id()).suggests(COUNTERS).executes(QuestCommands::counterGet))))
+                        .then(counterAction("set", false))
+                        .then(counterAction("add", true)))
+                .then(admin("task")
+                        .then(Commands.literal("get").then(Commands.argument("player", EntityArgument.player())
+                                .then(Commands.argument("quest", ResourceLocationArgument.id()).suggests(QUESTS)
+                                        .then(Commands.argument("index", IntegerArgumentType.integer(0)).executes(QuestCommands::taskGet)))))
+                        .then(taskAction("set", false))
+                        .then(taskAction("add", true))));
+    }
+
+    /** The ids of the book's counter tasks, for suggestions: a counter has no list of its own. */
+    private static Set<ResourceLocation> counterIds() {
+        Set<ResourceLocation> ids = new TreeSet<>();
+        for (Quest quest : BookHolder.current().book().quests().values()) {
+            quest.tasks().forEach(task -> {
+                if (task instanceof works.repka.rysquests.task.CounterTask counter) {
+                    ids.add(counter.counter());
+                }
+            });
+        }
+        return ids;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> counterAction(String name, boolean add) {
+        return Commands.literal(name).then(Commands.argument("players", EntityArgument.players())
+                .then(Commands.argument("counter", ResourceLocationArgument.id()).suggests(COUNTERS)
+                        .then(Commands.argument("value", add ? LongArgumentType.longArg() : LongArgumentType.longArg(0)).executes(context -> counterChange(context, add)))));
+    }
+
+    /** @return the value, so that {@code /execute store} and {@code /execute if} can use it */
+    private static int counterGet(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = EntityArgument.getPlayer(context, "player");
+        ResourceLocation counter = ResourceLocationArgument.getId(context, "counter");
+        long value = ProgressService.counter(context.getSource().getServer(), player.getUUID(), counter);
+        context.getSource().sendSuccess(() -> Component.translatable("rysquests.counter.value", player.getDisplayName(), counter.toString(), value), false);
+        return (int) Math.min(value, Integer.MAX_VALUE);
+    }
+
+    /** Changes the counter once per owner of progress: two players of one team add once. @return how many owners it changed */
+    private static int counterChange(CommandContext<CommandSourceStack> context, boolean add) throws CommandSyntaxException {
+        MinecraftServer server = context.getSource().getServer();
+        ResourceLocation counter = ResourceLocationArgument.getId(context, "counter");
+        long value = LongArgumentType.getLong(context, "value");
+        Set<UUID> owners = new java.util.LinkedHashSet<>();
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            if (owners.add(ProgressService.ownerOf(server, player.getUUID()))) {
+                long now = add ? ProgressService.addCounter(server, player.getUUID(), counter, value) : ProgressService.setCounter(server, player.getUUID(), counter, value);
+                context.getSource().sendSuccess(() -> Component.translatable("rysquests.counter.value", player.getDisplayName(), counter.toString(), now), true);
+            }
+        }
+        return owners.size();
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> taskAction(String name, boolean add) {
+        return Commands.literal(name).then(Commands.argument("players", EntityArgument.players())
+                .then(Commands.argument("quest", ResourceLocationArgument.id()).suggests(QUESTS)
+                        .then(Commands.argument("index", IntegerArgumentType.integer(0))
+                                .then(Commands.argument("value", add ? IntegerArgumentType.integer() : IntegerArgumentType.integer(0)).executes(context -> taskChange(context, add))))));
+    }
+
+    /** @return the task's value, so that {@code /execute store} can use it */
+    private static int taskGet(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = EntityArgument.getPlayer(context, "player");
+        ResourceLocation quest = ResourceLocationArgument.getId(context, "quest");
+        int index = IntegerArgumentType.getInteger(context, "index");
+        int value = ProgressService.taskProgress(context.getSource().getServer(), player.getUUID(), quest, index);
+        if (value < 0) {
+            context.getSource().sendFailure(Component.translatable("rysquests.task_progress.unknown", quest.toString(), index));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.translatable("rysquests.task_progress.value", player.getDisplayName(), quest.toString(), index, value), false);
+        return value;
+    }
+
+    /** Changes the task once per owner of progress. @return how many owners it changed */
+    private static int taskChange(CommandContext<CommandSourceStack> context, boolean add) throws CommandSyntaxException {
+        MinecraftServer server = context.getSource().getServer();
+        ResourceLocation quest = ResourceLocationArgument.getId(context, "quest");
+        int index = IntegerArgumentType.getInteger(context, "index");
+        int value = IntegerArgumentType.getInteger(context, "value");
+        Quest target = BookHolder.current().book().quests().get(quest);
+        if (target == null || index >= target.tasks().size()) {
+            context.getSource().sendFailure(Component.translatable("rysquests.task_progress.unknown", quest.toString(), index));
+            return 0;
+        }
+        Set<UUID> owners = new java.util.LinkedHashSet<>();
+        int changed = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            if (!owners.add(ProgressService.ownerOf(server, player.getUUID()))) {
+                continue;
+            }
+            boolean done = add ? ProgressService.addTaskProgress(server, player.getUUID(), quest, index, value) : ProgressService.setTaskProgress(server, player.getUUID(), quest, index, value);
+            if (done) {
+                int now = ProgressService.taskProgress(server, player.getUUID(), quest, index);
+                context.getSource().sendSuccess(() -> Component.translatable("rysquests.task_progress.value", player.getDisplayName(), quest.toString(), index, now), true);
+                changed++;
+            } else {
+                context.getSource().sendFailure(Component.translatable("rysquests.task_progress.done", player.getDisplayName(), quest.toString()));
+            }
+        }
+        return changed;
     }
 
     /**

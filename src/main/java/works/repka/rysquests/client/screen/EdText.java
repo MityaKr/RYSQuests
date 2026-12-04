@@ -69,6 +69,7 @@ final class EdText {
             case ScriptTask script -> tr("rysquests.ed.task.text.script", script.script().toString());
             case works.repka.rysquests.task.CollectionTask collection -> tr("rysquests.ed.task.text.collection", Plural.full("rysquests.plural.item", collection.items().size()));
             case works.repka.rysquests.task.ClaimTask claims -> tr("rysquests.task.claims", claims.count());
+            case works.repka.rysquests.task.CounterTask counter -> tr("rysquests.ed.task.text.counter", counter.counter().toString(), counter.count());
             default -> task.type().toString();
         };
     }
@@ -100,6 +101,7 @@ final class EdText {
             case AdvancementTask advancement -> Icons.Shape.STAR;
             case ScriptTask script -> Icons.Shape.SPARK;
             case works.repka.rysquests.task.ClaimTask claims -> Icons.Shape.SHIELD;
+            case works.repka.rysquests.task.CounterTask counter -> Icons.Shape.CHART;
             default -> null;
         };
     }

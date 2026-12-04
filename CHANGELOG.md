@@ -170,3 +170,11 @@
   - Ядро RYSCore больше не вложено в jar мода: теперь это отдельный обязательный мод-библиотека. Положите jar RYSCore (1.18.0 или новее) в `mods` рядом с модом; без него NeoForge при запуске сообщит, что не хватает RYSCore. Больше ничего не менялось.
   EN (draft):
   - The core library is now a separate required mod: RYSCore is no longer bundled in this jar. Put RYSCore (1.18.0 or newer) into `mods` next to this mod; without it NeoForge stops at launch and names the missing mod. Nothing else changed.
+- 0.2.25 (черновик, 04.12.2026):
+  - Новая задача «счётчик» (`rysquests:counter`): цель N, значение приходит из кода. Моды ставят его через ядро RYSCore, скрипты KubeJS через `RYSQuests.addCounter`, операторы командой `/rysquests counter`. В книге строка «4 из 10» с полосой прогресса; квест, открытый позже, сразу видит накопленное.
+  - Значение любой задачи квеста можно выставить, прибавить и прочитать из кода и командой `/rysquests task`.
+  - Нужен RYSCore 1.21.0 или новее.
+  EN (draft):
+  - New "counter" task (`rysquests:counter`): a target N whose value comes from code. Mods set it through the RYSCore library, KubeJS scripts through `RYSQuests.addCounter`, operators with `/rysquests counter`. The book shows "4 of 10" with a progress bar; a quest that opens later sees what was gathered before.
+  - The value of any quest task can be set, raised and read from code and with `/rysquests task`.
+  - Needs RYSCore 1.21.0 or newer.

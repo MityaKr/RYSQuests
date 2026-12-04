@@ -15,6 +15,7 @@ import works.repka.rysquests.data.Quest;
 import works.repka.rysquests.data.QuestBook;
 import works.repka.rysquests.progress.ProgressService;
 import works.repka.rysquests.progress.ProgressStore;
+import works.repka.rysquests.progress.QuestCounters;
 import works.repka.rysquests.progress.QuestProgress;
 import works.repka.rysquests.stage.Stages;
 
@@ -117,5 +118,70 @@ public final class QuestsApi {
     /** The same for the owner of the progress this player counts towards. */
     public static boolean collect(ServerPlayer player, String achievement, String item) {
         return collect(player.server, progressOwner(player).toString(), achievement, item);
+    }
+
+    /**
+     * A named counter (task 8.4 of the Engine of Destruction): a number kept for an owner of progress under an id such as
+     * {@code prolom:sections}, which tasks of type {@code rysquests:counter} with that id read. 0 while it was never set or without a
+     * running server. KubeJS: {@code RYSQuests.counter(player, 'mypack:boilers')}.
+     *
+     * @param owner a player or a team: the book counts a player for their team or the server, by its mode
+     */
+    public static long counter(UUID owner, ResourceLocation counter) {
+        return QuestCounters.INSTANCE.counter(owner, counter);
+    }
+
+    public static long counter(ServerPlayer player, ResourceLocation counter) {
+        return counter(player.getUUID(), counter);
+    }
+
+    /** Sets a named counter, never below zero; counter tasks read it within a second. @return the value now */
+    public static long setCounter(UUID owner, ResourceLocation counter, long value) {
+        return QuestCounters.INSTANCE.setCounter(owner, counter, value);
+    }
+
+    public static long setCounter(ServerPlayer player, ResourceLocation counter, long value) {
+        return setCounter(player.getUUID(), counter, value);
+    }
+
+    /** Adds to a named counter, a negative delta too; it never goes below zero. @return the value now */
+    public static long addCounter(UUID owner, ResourceLocation counter, long delta) {
+        return QuestCounters.INSTANCE.addCounter(owner, counter, delta);
+    }
+
+    public static long addCounter(ServerPlayer player, ResourceLocation counter, long delta) {
+        return addCounter(player.getUUID(), counter, delta);
+    }
+
+    /** The value of a quest's task, numbered from 0; -1 when there is no such quest or task. */
+    public static int taskProgress(UUID owner, ResourceLocation quest, int task) {
+        return QuestCounters.INSTANCE.taskProgress(owner, quest, task);
+    }
+
+    public static int taskProgress(ServerPlayer player, ResourceLocation quest, int task) {
+        return taskProgress(player.getUUID(), quest, task);
+    }
+
+    /**
+     * Sets the value of a quest's task, from 0 to its target; the quest completes when all its tasks are done. A task the book polls
+     * itself (items, statistics, counters) may write over it at the next poll.
+     *
+     * @return false when there is no such quest or task, or the quest is done
+     */
+    public static boolean setTaskProgress(UUID owner, ResourceLocation quest, int task, int value) {
+        return QuestCounters.INSTANCE.setTaskProgress(owner, quest, task, value);
+    }
+
+    public static boolean setTaskProgress(ServerPlayer player, ResourceLocation quest, int task, int value) {
+        return setTaskProgress(player.getUUID(), quest, task, value);
+    }
+
+    /** Adds to the value of a quest's task, as {@link #setTaskProgress}. */
+    public static boolean addTaskProgress(UUID owner, ResourceLocation quest, int task, int delta) {
+        return QuestCounters.INSTANCE.addTaskProgress(owner, quest, task, delta);
+    }
+
+    public static boolean addTaskProgress(ServerPlayer player, ResourceLocation quest, int task, int delta) {
+        return addTaskProgress(player.getUUID(), quest, task, delta);
     }
 }

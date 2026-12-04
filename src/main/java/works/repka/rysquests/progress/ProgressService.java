@@ -391,6 +391,7 @@ public final class ProgressService {
             case VisitTask visit -> isVisiting(player, visit) ? 1 : current;
             case works.repka.rysquests.task.ClaimTask claims -> Math.max(current, ClaimsApi.get().claimed(TeamsApi.get().teamOf(player.getUUID())));
             case works.repka.rysquests.task.ScriptTask script -> ScriptHooks.get().taskProgress(player, script.script(), current);
+            case works.repka.rysquests.task.CounterTask counter -> Math.max(current, counter.valueOf(ProgressStore.get(player.server).counter(team(player), counter.counter())));
             default -> current;
         };
     }
@@ -1397,6 +1398,95 @@ public final class ProgressService {
         });
         // The levels catch up at the next poll of a member, and an offline team's at its next login.
         return true;
+    }
+
+    // --- counters and task progress from code (task 8.4 of the Engine of Destruction) ---
+
+    /**
+     * The owner of progress for a player or a team id, by the book's mode: a player counts for their team in a team book and for the
+     * server in a shared one; an owner gives itself back.
+     */
+    public static UUID ownerOf(MinecraftServer server, UUID who) {
+        return ProgressStore.get(server).teamOf(who, book().meta().progressMode());
+    }
+
+    /** A named counter of the owner of progress {@code who} counts towards, 0 while it was never set. */
+    public static long counter(MinecraftServer server, UUID who, ResourceLocation counter) {
+        return ProgressStore.get(server).counter(ownerOf(server, who), counter);
+    }
+
+    /**
+     * Sets a named counter, never below zero. Counter tasks with this id read it at the next poll of a member, within a second while
+     * the quest is open, and an offline owner's quests at the next login.
+     *
+     * @return the value now
+     */
+    public static long setCounter(MinecraftServer server, UUID who, ResourceLocation counter, long value) {
+        long now = ProgressStore.get(server).setCounter(ownerOf(server, who), counter, value);
+        LOGGER.debug("Counter {} of {} is {}", counter, who, now);
+        return now;
+    }
+
+    /** Adds to a named counter, a negative delta too; it never goes below zero. @return the value now */
+    public static long addCounter(MinecraftServer server, UUID who, ResourceLocation counter, long delta) {
+        long before = counter(server, who, counter);
+        long sum = delta > 0 && before > Long.MAX_VALUE - delta ? Long.MAX_VALUE : before + delta;
+        return setCounter(server, who, counter, sum);
+    }
+
+    /** The value of a quest's task for the owner {@code who} counts towards; -1 when there is no such quest or task. */
+    public static int taskProgress(MinecraftServer server, UUID who, ResourceLocation questId, int index) {
+        Quest quest = book().quests().get(questId);
+        if (quest == null || index < 0 || index >= quest.tasks().size()) {
+            return -1;
+        }
+        return ProgressStore.get(server).get(ownerOf(server, who), questId).task(index);
+    }
+
+    /**
+     * Sets the value of one task of a quest, from 0 to the task's target, for an owner online or not. An open quest whose tasks are
+     * all done then completes, through a member who is online, with the events and messages of any completion; an offline owner's
+     * quest completes at its next login. A locked quest keeps the value and completes once it opens. A task the book polls itself
+     * (items, statistics, a counter) may write over the value at its next poll.
+     *
+     * @return false when there is no such quest or task, or the quest is done or comes back later
+     */
+    public static boolean setTaskProgress(MinecraftServer server, UUID who, ResourceLocation questId, int index, int value) {
+        Quest quest = book().quests().get(questId);
+        if (quest == null || index < 0 || index >= quest.tasks().size()) {
+            return false;
+        }
+        UUID owner = ownerOf(server, who);
+        ProgressStore store = ProgressStore.get(server);
+        QuestProgress before = store.get(owner, questId);
+        if (before.completed() || before.coolingDown()) {
+            return false;
+        }
+        List<Integer> values = before.taskValues(quest.tasks().size());
+        int next = Math.max(0, Math.min(quest.tasks().get(index).target(), value));
+        if (values.get(index) == next) {
+            return true;
+        }
+        values.set(index, next);
+        boolean open = QuestLogic.isUnlocked(quest, id -> store.get(owner, id));
+        ServerPlayer member = open ? server.getPlayerList().getPlayers().stream().filter(player -> team(player).equals(owner)).findFirst().orElse(null) : null;
+        if (member != null) {
+            // Not the player's own doing: their chapter of the last completion stays, as with an operator's command.
+            apply(member, Map.of(questId, finish(quest, before, values)), false);
+        } else {
+            // Values only: the completion waits for the quest to open, or for a member to log in (mendStuck), so it is told as any other.
+            store.put(owner, Map.of(questId, QuestLogic.earlyPoll(before, values, true).orElseThrow()));
+            ACTIVE.remove(owner);
+            Outbox outbox = OUTBOX.computeIfAbsent(owner, key -> new Outbox());
+            outbox.quests.add(questId);
+        }
+        return true;
+    }
+
+    /** Adds to the value of one task of a quest, as {@link #setTaskProgress}. */
+    public static boolean addTaskProgress(MinecraftServer server, UUID who, ResourceLocation questId, int index, int delta) {
+        int current = taskProgress(server, who, questId, index);
+        return current >= 0 && setTaskProgress(server, who, questId, index, (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, (long) current + delta)));
     }
 
     /** The server stopped: the statistics kept of offline players belong to its world. */

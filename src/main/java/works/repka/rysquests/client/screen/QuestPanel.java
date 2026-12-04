@@ -977,6 +977,18 @@ final class QuestPanel {
                     row.progress((float) value / target);
                 }
             }
+            case works.repka.rysquests.task.CounterTask counter -> {
+                ItemStack icon = TaskText.icon(counter);
+                if (icon.isEmpty()) {
+                    row.glyph(Icons.Shape.CHART);
+                } else {
+                    row.item(icon, 1, done ? TaskRow.Slot.HAVE : TaskRow.Slot.PLAIN);
+                }
+                line = done ? t("rysquests.qpanel.line.ready") : t("rysquests.qpanel.line.counter", n(value), n(target)) + (teamCounts ? t("rysquests.qpanel.line.team_counts") : "");
+                if (!done && value > 0) {
+                    row.progress((float) value / target);
+                }
+            }
             case ScriptTask script -> {
                 row.glyph(Icons.Shape.GEAR);
                 line = done ? t("rysquests.qpanel.line.ready") : target > 1 ? t("rysquests.qpanel.line.script_count", n(value), n(target)) : t("rysquests.qpanel.line.script");
@@ -1019,6 +1031,7 @@ final class QuestPanel {
             case ScriptTask script -> t("rysquests.qpanel.task.script");
             case StatTask stat -> TaskText.name(stat);
             case works.repka.rysquests.task.ClaimTask claims -> t("rysquests.task.claims", n(claims.count()));
+            case works.repka.rysquests.task.CounterTask counter -> t("rysquests.qpanel.task.counter", TaskText.counterName(counter).getString() + times);
             default -> TaskText.name(task);
         };
     }
