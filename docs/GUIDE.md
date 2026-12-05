@@ -370,6 +370,7 @@ assets/<ns>/textures/guides/    картинки гайдов
 | `[[recipe:create:brass_ingot#create:mixing]]` | то же, с выбором категории JEI после `#`; без неё берётся первая, где предмет получается |
 | `[[structure:repys:assembly_hall\|подпись]]` | одна в строке: 3D-структура, см. раздел 10 |
 | `[[ponder:create:gearbox]]`, `[[ponder:id\|подпись]]` | ссылка, открывает размышление Ponder, выход возвращает на страницу |
+| `[[help:prolom:flow]]`, `[[help:id\|подпись]]` | ссылка на страницу справки просмотрщика без предмета («понятие»), открывает её; без просмотрщика просто текст |
 | `[[image:repys:textures/guides/wheel.png\|подпись]]` | картинка, одна в строке |
 | `[[quest:repys:power/wires]]`, `[[quest:id\|подпись]]` | ссылка на квест |
 | `[[guide:repys:create#rotation]]` | ссылка на гайд или его страницу |

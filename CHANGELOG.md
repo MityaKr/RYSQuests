@@ -178,3 +178,9 @@
   - New "counter" task (`rysquests:counter`): a target N whose value comes from code. Mods set it through the RYSCore library, KubeJS scripts through `RYSQuests.addCounter`, operators with `/rysquests counter`. The book shows "4 of 10" with a progress bar; a quest that opens later sees what was gathered before.
   - The value of any quest task can be set, raised and read from code and with `/rysquests task`.
   - Needs RYSCore 1.21.0 or newer.
+- 0.2.26 (черновик, 05.12.2026):
+  - Новая ссылка в тексте гайдов и квестов `[[help:id]]`: открывает страницу справки без предмета, «понятие» просмотрщика рецептов (например «Поток» или «Сдвиг» в RYSIndex). Без подписи показывается название страницы. Без просмотрщика ссылка остаётся текстом, проверка гайдов отмечает ссылку на страницу, которой нет.
+  - Нужен RYSCore 1.24.0 или новее.
+  EN (draft):
+  - New link in guide and quest text, `[[help:id]]`: opens a help page without an item, a "concept" of the recipe viewer (such as "Flow" or "Shift" in RYSIndex). Without a label it shows the page title. Without a viewer the link stays plain text; the guide check flags a link to a page that does not exist.
+  - Needs RYSCore 1.24.0 or newer.

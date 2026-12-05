@@ -29,7 +29,7 @@
   "guide.example.furnace.build.title": "How to build",
   "guide.example.furnace.build.text": "A furnace takes eight cobblestone:\n[[recipe:minecraft:furnace]]\n[[image:example:textures/guides/furnace.png|A furnace next to a chest]]\nThen see [[guide:example:furnace#next|what to smelt next]].",
   "guide.example.furnace.next.title": "What next",
-  "guide.example.furnace.next.text": "Once you have plenty of iron, build a [[item:minecraft:blast_furnace]]: it smelts twice as fast.",
+  "guide.example.furnace.next.text": "[[help:example:smelting|Smelting in depth]]: once you have plenty of iron, build a [[item:minecraft:blast_furnace]], it smelts twice as fast.",
   "guide.example.tools.title": "Tools",
   "guide.example.tools.pickaxe.title": "Pickaxe",
   "guide.example.tools.pickaxe.text": "Iron is mined with a stone pickaxe: [[item:minecraft:stone_pickaxe]].",

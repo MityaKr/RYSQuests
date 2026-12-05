@@ -181,6 +181,8 @@ public final class AutoTest {
             buildDesignScenario();
         } else if ("guides".equals(scenario)) {
             buildGuidesScenario();
+        } else if ("help_link".equals(scenario)) {
+            buildHelpLinkScenario();
         } else if ("editor".equals(scenario)) {
             buildEditorScenario();
         } else if ("shop".equals(scenario)) {
@@ -684,6 +686,63 @@ public final class AutoTest {
 
     /** Puts the book into the state of the mockups and photographs every screen, for comparing with them pixel by pixel. */
     /** What a player does with a guide, on the example pack. */
+    private static final ResourceLocation SMELTING = ResourceLocation.parse("example:smelting");
+    private static final List<ResourceLocation> HELP_REQUESTS = new java.util.ArrayList<>();
+
+    /** Viewer stand-in: a help page without an item, and whether it exists at all. */
+    private static void helpViewer(boolean withPage) {
+        works.repka.ryscore.links.HelpPages.provide(new works.repka.ryscore.links.HelpPages.Provider() {
+            @Override
+            public boolean exists(ResourceLocation id) {
+                return withPage && id.equals(SMELTING);
+            }
+
+            @Override
+            public Component title(ResourceLocation id) {
+                return exists(id) ? Component.literal("Smelting") : null;
+            }
+
+            @Override
+            public boolean open(ResourceLocation id) {
+                HELP_REQUESTS.add(id);
+                return exists(id);
+            }
+        });
+    }
+
+    /** [[help:id]] (0.2.26) on the third page of the example furnace guide: label, click, guide check. */
+    private static void buildHelpLinkScenario() {
+        ResourceLocation furnace = ResourceLocation.parse("example:furnace");
+        openWorld();
+        step("match the window of the mockups", () -> {
+            mc().options.guiScale().set(2);
+            mc().resizeDisplay();
+        }, 10);
+        step("a viewer with the help page", () -> helpViewer(true), 1);
+        step("open the page with the help link", () -> {
+            mc().setScreen(new BookScreen());
+            BookScreen.openGuideForTest(furnace, 2);
+        }, 40);
+        expect("the third page is open", () -> BookScreen.inGuidesForTest() && BookScreen.guidePageForTest() == 2);
+        screenshot("help_link_page");
+        step("click the help link", () -> mc().screen.mouseClicked(HELP_LINK_X, HELP_LINK_Y, GLFW.GLFW_MOUSE_BUTTON_LEFT), 3);
+        expect("the help link opens its page in the viewer", () -> HELP_REQUESTS.contains(SMELTING));
+        expect("the guides have no broken links", () -> BookScreen.guideIssuesForTest().stream().noneMatch(issue -> issue.contains("help:")));
+        step("a viewer without that page", () -> {
+            helpViewer(false);
+            BookScreen.recheckGuidesForTest();
+        }, 1);
+        expect("the guide check flags the missing help page", () -> BookScreen.guideIssuesForTest().stream().anyMatch(issue -> issue.contains("help:example:smelting")));
+        step("no viewer", () -> {
+            works.repka.ryscore.links.HelpPages.provide(null);
+            BookScreen.recheckGuidesForTest();
+        }, 1);
+        expect("without a viewer the link is plain text, not an issue", () -> BookScreen.guideIssuesForTest().stream().noneMatch(issue -> issue.contains("help:")));
+        step("close the book", () -> pressKey(GLFW.GLFW_KEY_ESCAPE), 8);
+    }
+
+    private static final double HELP_LINK_X = 235, HELP_LINK_Y = 93.5;
+
     private static void buildGuidesScenario() {
         ResourceLocation furnace = ResourceLocation.parse("example:furnace");
         openWorld();

@@ -29,7 +29,7 @@
   "guide.example.furnace.build.title": "Как собрать",
   "guide.example.furnace.build.text": "Печь собирается из восьми булыжников:\n[[recipe:minecraft:furnace]]\n[[image:example:textures/guides/furnace.png|Печь рядом с сундуком]]\nДальше смотри [[guide:example:furnace#next|что плавить потом]].",
   "guide.example.furnace.next.title": "Что дальше",
-  "guide.example.furnace.next.text": "Когда железа станет много, собери [[item:minecraft:blast_furnace]]: она плавит вдвое быстрее.",
+  "guide.example.furnace.next.text": "[[help:example:smelting|Плавка подробно]]: когда железа станет много, собери [[item:minecraft:blast_furnace]], она плавит вдвое быстрее.",
   "guide.example.tools.title": "Инструменты",
   "guide.example.tools.pickaxe.title": "Кирка",
   "guide.example.tools.pickaxe.text": "Железо добывается каменной киркой: [[item:minecraft:stone_pickaxe]].",

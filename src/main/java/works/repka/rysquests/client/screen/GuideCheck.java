@@ -41,6 +41,11 @@ final class GuideCheck {
         return new DevReports.Section(SECTION, found);
     }
 
+    /** Checks again on the next look: the viewer's help pages or the installed mods changed. */
+    static void forget() {
+        checkedFor = null;
+    }
+
     private static List<DevReports.Entry> check(QuestBook book) {
         List<DevReports.Entry> entries = new ArrayList<>();
         List<Guide> guides = new ArrayList<>(book.guides().values());
@@ -134,6 +139,8 @@ final class GuideCheck {
         return switch (span.kind()) {
             case "item", "recipe" -> BuiltInRegistries.ITEM.containsKey(id);
             case "ponder" -> !Ponders.installed() || Ponders.exists(id);
+            // a help page of the recipe viewer: without one the link is plain text, with one the page must exist
+            case Markup.HELP -> !works.repka.ryscore.links.HelpPages.present() || works.repka.ryscore.links.HelpPages.exists(id);
             case "structure" -> book.structures().containsKey(id);
             case "quest" -> book.quests().containsKey(id);
             case "image" -> ClientAssets.imageSize(id) != null || Minecraft.getInstance().getResourceManager().getResource(id).isPresent();

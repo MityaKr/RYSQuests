@@ -11,6 +11,17 @@ import works.repka.rysquests.client.markup.Markup.Span;
 
 class MarkupTest {
     @Test
+    void helpLinkIsALinkAndNamesItself() {
+        List<Paragraph> parsed = Markup.parse("See [[help:prolom:flow_rate]] first.");
+        Markup.Span link = parsed.get(0).spans().stream().filter(Markup.Span::isLink).findFirst().orElseThrow();
+        assertEquals(Markup.HELP, link.kind());
+        assertEquals("prolom:flow_rate", link.target());
+        assertEquals("Поток", Markup.helpLabel("Поток", "Flow", "prolom:flow_rate"), "the label of the link wins");
+        assertEquals("Flow", Markup.helpLabel("", "Flow", "prolom:flow_rate"), "then the title from the viewer");
+        assertEquals("flow rate", Markup.helpLabel("", null, "prolom:flow_rate"), "then the name in the id");
+    }
+
+    @Test
     void plainTextStaysOneSpan() {
         List<Paragraph> parsed = Markup.parse("hello world");
 

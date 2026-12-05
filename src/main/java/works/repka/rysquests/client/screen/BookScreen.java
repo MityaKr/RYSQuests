@@ -886,6 +886,10 @@ public final class BookScreen extends ScaledScreen implements BookHeader.Host {
         return BookState.inGuides();
     }
 
+    public static void recheckGuidesForTest() {
+        GuideCheck.forget();
+    }
+
     public static List<String> guideIssuesForTest() {
         return GuideCheck.section().entries().stream().map(entry -> entry.subject() + " " + entry.detail()).toList();
     }

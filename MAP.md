@@ -1,8 +1,8 @@
 # Карта проекта RYSQuests
 
-Собрана `_shared/tools/make-map.py` 2026-12-04. Руками не править: после структурных правок пересобрать.
+Собрана `_shared/tools/make-map.py` 2026-12-05. Руками не править: после структурных правок пересобрать.
 
-Java: 432 файлов, 79719 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `src/autotest/guides_pack/assets/design/lang/ru_ru.json`, `src/main/resources/assets/rysquests/lang/en_us.json`.
+Java: 432 файлов, 79826 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `src/autotest/guides_pack/assets/design/lang/ru_ru.json`, `src/main/resources/assets/rysquests/lang/en_us.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -27,7 +27,7 @@ Java: 432 файлов, 79719 строк. Переводы: `examples/example_pa
 - `ImportShowcase` 36 — What the server says at the end of an FTB import, without importing anything: the report and the failure of the ATM10 run of the "first" scenario, for the screenshots of the wizard…
 
 **dev** (28)
-- `AutoTest` 3012 — Drives the real client through a scenario: opens its own world, sends real input, takes screenshots and quits.
+- `AutoTest` 3071 — Drives the real client through a scenario: opens its own world, sends real input, takes screenshots and quits.
 - `CanvasBooks` 277 — The two books of the canvas scenario, read on the client without a server: RepYS from its files with the titles of its lang file, and ATM10 carried over from FTB Quests by the impo…
 - `CanvasTestScreen` 104 — A bare screen around the canvas for the canvas scenario: the canvas sits where the map area of the mockups is (1280×800 at GUI scale 2), so that screenshots lie over pictures 13 to…
 - `CheckMore` 1110 — The second half of check (24.11): the points the list of 23.11 left to the author, tried on the test copy of the live world.
@@ -161,7 +161,7 @@ Java: 432 файлов, 79719 строк. Переводы: `examples/example_pa
 
 **client.markup** (2)
 - `GuideTopics` 64 — What a guide page is about, gathered from its text: nobody has to list it by hand.
-- `Markup` 158 — Parses quest text: [[kind:target|label]] links as in RYSIndex, **bold**, __italic__, !!warning!!
+- `Markup` 176 — Parses quest text: [[kind:target|label]] links as in RYSIndex, **bold**, __italic__, !!warning!!
 
 **client.screen** (92)
 - `AboutView` 131 — The pages "О книге" (mockup _audit/chronicle/01_about_brand, ADR-60): opened by the book's name in the header as a page over the open tab, the way the settings open.
@@ -174,7 +174,7 @@ Java: 432 файлов, 79719 строк. Переводы: `examples/example_pa
 - `BookHeader` 385 — The header of the book (mockup .head, pictures 03, 08, 11, 32, 46): the book's icon and name ("Квесты" and the mod's icon when the book names none), the tabs with the badge on "Now…
 - `BookMessageLine` 147 — The book's message line (picture 48, plan section 3): the server's answer or refusal as one line over the bottom edge of the page, with a red border, its words, its actions and a c…
 - `BookRole` 42 — Who looks at the book.
-- `BookScreen` 1132 — The quest book window (plan, sections 2 and 7): one frame for everything.
+- `BookScreen` 1136 — The quest book window (plan, sections 2 and 7): one frame for everything.
 - `BookState` 291 — What the book shows.
 - `BookTabs` 133 — The tabs of the book, in the order of the header: Now, Map, Guides, Shop, Achievements (plan, section 2).
 - `BookTallies` 214 — The numbers the frame and the sidebar show: rewards waiting (the badge of "Now"), quests ready to hand in, and per chapter its main quests done and the chapter's state.
@@ -206,7 +206,7 @@ Java: 432 файлов, 79719 строк. Переводы: `examples/example_pa
 - `FirstRunHooks` 118 — The in-game autotest's handles on the first-run pages (pictures 06, 07, 09a, 10, 50).
 - `FirstRunParts` 387 — The pieces the first-run pages share, from the mockups' ui.css: the step marks of the import (.stepn), report rows (.lrow), rubrics, notes, tags, big buttons and the bar of actions…
 - `GridCard` 260 — A card of a grid: a shop offer, an achievement, a guide, a map form (mockup .gc, pictures 25, 28).
-- `GuideCheck` 144 — Checks the part of the guides only a client can see: translations, pictures and the links inside the text.
+- `GuideCheck` 151 — Checks the part of the guides only a client can see: translations, pictures and the links inside the text.
 - `GuideDraft` 199 — A guide or a section of pages while it is being edited: the texts themselves, next to the keys they are saved under.
 - `GuideEditorView` 439 — The editor's "Гайды" (picture 38): on the left the guide with its pages and "+ Страница" (or the list of guides), in the middle the page's title and its text with markup in a TextA…
 - `GuideLibraryView` 281 — The library of guides (plan, section 3, picture 23): to the right of the topics, a line that says what the guides are with the filters "Все | Непрочитанные | Новые", the guide to c…
@@ -253,7 +253,7 @@ Java: 432 файлов, 79719 строк. Переводы: `examples/example_pa
 - `TaskRow` 223 — A task of a quest in the detail panel (mockup .task, picture 20): the task's action as its title ("Получить: Электромеханизм"), one line of state under it, the progress written onc…
 - `TaskText` 152 — How tasks read and look on the screen and on the board.
 - `TextArea` 389 — An editable text in the interface's own font, in one line or wrapped.
-- `TextBlock` 398 — Lays out parsed quest text with word wrap, inline item icons, clickable links and spoilers.
+- `TextBlock` 406 — Lays out parsed quest text with word wrap, inline item icons, clickable links and spoilers.
 - `Ui` 835 — One frame of drawing.
 - `WebLinks` 49 — Opens a web address from a page of the book as the game's chat opens one: not at all when the player turned links off in the chat settings, through the game's own "Открыть ссылку?"…
 
@@ -468,7 +468,7 @@ Java: 432 файлов, 79719 строк. Переводы: `examples/example_pa
 - `SpiralCentreTest` 104 — Notes of the RepYS server on the spiral: the last epoch winds on to the book's finale in the middle; the marks of the epochs stand in the middle of the gap between chapters; the po…
 
 **client.markup** (1)
-- `MarkupTest` 141
+- `MarkupTest` 152
 
 **client.screen** (3)
 - `ExtrasLogicTest` 43 — The logic under the achievements' segments and the search's "может быть".

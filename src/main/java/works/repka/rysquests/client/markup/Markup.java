@@ -51,6 +51,24 @@ public final class Markup {
         return paragraphs;
     }
 
+    /** Link kind of a help page without an item in the recipe viewer (a concept, RYSCore 1.24 {@code HelpPages}). */
+    public static final String HELP = "help";
+
+    /**
+     * The words a {@code [[help:id]]} link shows: its own label, else the page title the viewer gives, else the name
+     * part of the id ({@code prolom:flow_rate} becomes "flow rate").
+     */
+    public static String helpLabel(String label, String title, String target) {
+        if (label != null && !label.isBlank()) {
+            return label;
+        }
+        if (title != null && !title.isBlank()) {
+            return title;
+        }
+        int colon = target.indexOf(':');
+        return (colon >= 0 ? target.substring(colon + 1) : target).replace('_', ' ');
+    }
+
     /** The item of a {@code [[recipe:]]} target, which may name a viewer's category: {@code create:brass_ingot#create:mixing}. */
     public static String recipeItem(String target) {
         int mark = target.indexOf('#');

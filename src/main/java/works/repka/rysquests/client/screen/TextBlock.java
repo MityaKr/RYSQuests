@@ -358,6 +358,14 @@ final class TextBlock {
                 }
                 click = reveal != null ? reveal : () -> BookState.select(quest);
             }
+        } else if (span.kind().equals(Markup.HELP) && ResourceLocation.tryParse(span.target().trim()) != null) {
+            // a help page without an item in the recipe viewer (RYSCore 1.24): opened by id, a plain word without one
+            ResourceLocation page = ResourceLocation.parse(span.target().trim());
+            Component title = works.repka.ryscore.links.HelpPages.title(page);
+            label = Markup.helpLabel(label, title == null ? null : title.getString(), page.toString());
+            if (works.repka.ryscore.links.HelpPages.exists(page)) {
+                click = reveal != null ? reveal : () -> works.repka.ryscore.links.HelpPages.open(page);
+            }
         } else if (span.kind().equals(Markup.URL) && Markup.isWebUrl(span.target())) {
             String url = span.target();
             if (label.isEmpty()) {
