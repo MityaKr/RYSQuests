@@ -178,6 +178,31 @@ public final class CanvasLayout {
     public record Arm(int epoch, float x, float y, float outX, float outY) {
     }
 
+    /** A frame round a chapter's workshop on an authored map; {@code chapter} its index on the map. */
+    public record Frame(int chapter, float x, float y, float w, float h, boolean dashed) {
+    }
+
+    /** A chapter group's title, from the left end {@code (x, y)} at the middle of its line. */
+    public record Caption(int chapter, int group, float x, float y) {
+    }
+
+    /** A line under the roads, {@code width} canvas units wide, through {@code pts = [x0, y0, x1, y1, ...]}. */
+    public record Line(BookLayout.LineStyle style, float width, float[] pts) {
+    }
+
+    /** What only an authored map has: its main tiles, frames, captions, lines and words. */
+    public record Extras(List<String> mains, List<Frame> frames, List<Caption> captions, List<Line> lines, List<BookLayout.Note> notes) {
+        public static final Extras NONE = new Extras(List.of(), List.of(), List.of(), List.of(), List.of());
+
+        public Extras {
+            mains = List.copyOf(mains);
+            frames = List.copyOf(frames);
+            captions = List.copyOf(captions);
+            lines = List.copyOf(lines);
+            notes = List.copyOf(notes);
+        }
+    }
+
     public final MapForm form;
     public final String hash;
     /** Node centres by quest index. */
@@ -191,6 +216,7 @@ public final class CanvasLayout {
     public final List<Mark> marks;
     public final List<Arm> arms;
     public final List<float[]> turns;
+    public final Extras extras;
     public final float minX;
     public final float minY;
     public final float maxX;
@@ -198,6 +224,11 @@ public final class CanvasLayout {
 
     CanvasLayout(MapForm form, String hash, float[] x, float[] y, byte[] kind, Region[] regions, Label[] labels, List<Ring> rings, List<Mark> marks,
             List<Arm> arms, List<float[]> turns) {
+        this(form, hash, x, y, kind, regions, labels, rings, marks, arms, turns, Extras.NONE);
+    }
+
+    CanvasLayout(MapForm form, String hash, float[] x, float[] y, byte[] kind, Region[] regions, Label[] labels, List<Ring> rings, List<Mark> marks,
+            List<Arm> arms, List<float[]> turns, Extras extras) {
         this.form = form;
         this.hash = hash;
         this.x = x;
@@ -209,6 +240,7 @@ public final class CanvasLayout {
         this.marks = List.copyOf(marks);
         this.arms = List.copyOf(arms);
         this.turns = List.copyOf(turns);
+        this.extras = extras;
         float x0 = Float.MAX_VALUE;
         float y0 = Float.MAX_VALUE;
         float x1 = -Float.MAX_VALUE;
@@ -221,6 +253,12 @@ public final class CanvasLayout {
             y0 = Math.min(y0, region.minY);
             x1 = Math.max(x1, region.maxX);
             y1 = Math.max(y1, region.maxY);
+        }
+        for (Frame frame : extras.frames()) {
+            x0 = Math.min(x0, frame.x());
+            y0 = Math.min(y0, frame.y());
+            x1 = Math.max(x1, frame.x() + frame.w());
+            y1 = Math.max(y1, frame.y() + frame.h());
         }
         for (int i = 0; i < x.length; i++) {
             x0 = Math.min(x0, x[i] - 12);
@@ -390,7 +428,24 @@ public final class CanvasLayout {
             }
             turnRows.add(row);
         }
-        return new BookLayout(form, hash, nodes, areas, new BookLayout.Decor(regionMap, labelMap, wheelRows, markRows, armRows, turnRows));
+        List<List<Float>> frameRows = new ArrayList<>();
+        for (Frame frame : extras.frames()) {
+            frameRows.add(List.of((float) frame.chapter(), tenth(frame.x()), tenth(frame.y()), tenth(frame.w()), tenth(frame.h()), frame.dashed() ? 1f : 0f));
+        }
+        List<List<Float>> captionRows = new ArrayList<>();
+        for (Caption caption : extras.captions()) {
+            captionRows.add(List.of((float) caption.chapter(), (float) caption.group(), tenth(caption.x()), tenth(caption.y())));
+        }
+        List<List<Float>> lineRows = new ArrayList<>();
+        for (Line line : extras.lines()) {
+            List<Float> row = new ArrayList<>(List.of((float) line.style().ordinal(), tenth(line.width())));
+            for (float v : line.pts()) {
+                row.add(tenth(v));
+            }
+            lineRows.add(row);
+        }
+        return new BookLayout(form, hash, nodes, areas, new BookLayout.Decor(regionMap, labelMap, wheelRows, markRows, armRows, turnRows, extras.mains(), frameRows,
+                captionRows, lineRows, extras.notes()));
     }
 
     /**
@@ -457,7 +512,48 @@ public final class CanvasLayout {
             }
             turns.add(pts);
         }
-        return new CanvasLayout(baked.form(), baked.hash(), xs, ys, kinds(book, baked.form()), regions, labels, rings, marks, arms, turns);
+        Extras extras = extras(book, baked.decor());
+        return new CanvasLayout(baked.form(), baked.hash(), xs, ys, kinds(book, baked.form(), extras.mains()), regions, labels, rings, marks, arms, turns, extras);
+    }
+
+    /** An authored map from the book's own {@code layout.json}, or null when the book has none that is fresh and whole. */
+    public static CanvasLayout authored(works.repka.rysquests.data.QuestBook book, MapBook map) {
+        return book.freshLayout().filter(layout -> layout.form() == MapForm.AUTHORED).map(layout -> fromBaked(map, layout)).orElse(null);
+    }
+
+    /** The parts only an authored map has; a row that is too short or names a chapter not on the map is left out. */
+    private static Extras extras(MapBook book, BookLayout.Decor decor) {
+        if (!decor.authoredParts()) {
+            return Extras.NONE;
+        }
+        int chapters = book.chapters().size();
+        List<Frame> frames = new ArrayList<>();
+        for (List<Float> row : decor.frames()) {
+            int chapter = row.isEmpty() ? -1 : Math.round(row.get(0));
+            if (row.size() >= 5 && chapter >= 0 && chapter < chapters) {
+                frames.add(new Frame(chapter, row.get(1), row.get(2), row.get(3), row.get(4), row.size() > 5 && Math.round(row.get(5)) == 1));
+            }
+        }
+        List<Caption> captions = new ArrayList<>();
+        for (List<Float> row : decor.captions()) {
+            int chapter = row.isEmpty() ? -1 : Math.round(row.get(0));
+            if (row.size() >= 4 && chapter >= 0 && chapter < chapters && row.get(1) >= 0) {
+                captions.add(new Caption(chapter, Math.round(row.get(1)), row.get(2), row.get(3)));
+            }
+        }
+        List<Line> lines = new ArrayList<>();
+        for (List<Float> row : decor.lines()) {
+            BookLayout.LineStyle style = row.isEmpty() ? null : BookLayout.LineStyle.of(Math.round(row.get(0)));
+            if (style == null || row.size() < 6 || row.size() % 2 != 0) {
+                continue;
+            }
+            float[] pts = new float[row.size() - 2];
+            for (int i = 0; i < pts.length; i++) {
+                pts[i] = row.get(2 + i);
+            }
+            lines.add(new Line(style, row.get(1), pts));
+        }
+        return new Extras(decor.mains(), frames, captions, lines, decor.texts());
     }
 
     private static Region region(List<Float> shape) {
@@ -494,12 +590,30 @@ public final class CanvasLayout {
 
     /** Main quests and milestones, told from the book as the wheels tell them. */
     static byte[] kinds(MapBook book, MapForm form) {
+        return kinds(book, form, List.of());
+    }
+
+    /**
+     * Main quests and milestones. An authored map names its main quests in {@code mains} (ids not on the map are passed over);
+     * without them they are told from the book as the wheels tell them. Milestones always come from the book.
+     */
+    static byte[] kinds(MapBook book, MapForm form, List<String> mains) {
         byte[] out = new byte[book.quests().size()];
-        Wheels.Style style = Wheels.style(book);
-        for (MapBook.Chap chapter : book.chapters()) {
-            for (Wheels.Wheel wheel : Wheels.of(book, chapter, style)) {
-                if (wheel.hub >= 0) {
-                    out[wheel.hub] |= HUB;
+        if (form == MapForm.AUTHORED && !mains.isEmpty()) {
+            for (String id : mains) {
+                net.minecraft.resources.ResourceLocation quest = net.minecraft.resources.ResourceLocation.tryParse(id);
+                int index = quest == null ? -1 : book.quest(quest);
+                if (index >= 0) {
+                    out[index] |= HUB;
+                }
+            }
+        } else {
+            Wheels.Style style = Wheels.style(book);
+            for (MapBook.Chap chapter : book.chapters()) {
+                for (Wheels.Wheel wheel : Wheels.of(book, chapter, style)) {
+                    if (wheel.hub >= 0) {
+                        out[wheel.hub] |= HUB;
+                    }
                 }
             }
         }
@@ -550,6 +664,17 @@ public final class CanvasLayout {
             Ring a = rings.get(i);
             Ring b = other.rings.get(i);
             if (a.x != b.x || a.y != b.y || a.chapter != b.chapter || !java.util.Arrays.equals(a.orbits, b.orbits)) {
+                return false;
+            }
+        }
+        if (!extras.mains().equals(other.extras.mains()) || !extras.frames().equals(other.extras.frames()) || !extras.captions().equals(other.extras.captions())
+                || !extras.notes().equals(other.extras.notes()) || extras.lines().size() != other.extras.lines().size()) {
+            return false;
+        }
+        for (int i = 0; i < extras.lines().size(); i++) {
+            Line a = extras.lines().get(i);
+            Line b = other.extras.lines().get(i);
+            if (a.style() != b.style() || a.width() != b.width() || !java.util.Arrays.equals(a.pts(), b.pts())) {
                 return false;
             }
         }

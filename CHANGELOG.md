@@ -184,3 +184,11 @@
   EN (draft):
   - New link in guide and quest text, `[[help:id]]`: opens a help page without an item, a "concept" of the recipe viewer (such as "Flow" or "Shift" in RYSIndex). Without a label it shows the page title. Without a viewer the link stays plain text; the guide check flags a link to a page that does not exist.
   - Needs RYSCore 1.24.0 or newer.
+- 0.2.27 (черновик, 10.12.2026):
+  - Своя раскладка карты: форма `authored` в `book.json`. Карту расставляет сборка в `layout.json`, мод только рисует: крупные плитки по списку файла, рамки цехов, названия групп, ленту под главной линией, пунктир стены пролома, зигзаг разлома, ремни и подписи поясов. Без свежего файла карта раскладывается как раньше, сама.
+  - Игра не пишет свою раскладку поверх такого файла.
+  - Для сборок: подпись файла `gradlew stampLayout -Pbook=<папка rysquests>`, она же проверяет, что в файле есть каждый квест карты.
+  EN (draft):
+  - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
+  - The game never writes its own layout over such a file.
+  - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.

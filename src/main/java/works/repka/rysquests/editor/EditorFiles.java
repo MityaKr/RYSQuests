@@ -343,6 +343,23 @@ public final class EditorFiles {
             appendRows(out, decor.arms());
             out.append(",\n    \"turns\": ");
             appendRows(out, decor.turns());
+            if (decor.authoredParts()) {
+                out.append(",\n    \"mains\": [").append(String.join(", ", decor.mains().stream().map(GSON::toJson).toList())).append(']');
+                out.append(",\n    \"frames\": ");
+                appendRows(out, decor.frames());
+                out.append(",\n    \"captions\": ");
+                appendRows(out, decor.captions());
+                out.append(",\n    \"lines\": ");
+                appendRows(out, decor.lines());
+                out.append(",\n    \"texts\": [");
+                String separator = "\n";
+                for (BookLayout.Note note : decor.texts()) {
+                    out.append(separator).append("      {\"at\": ").append(numbers(note.at())).append(", \"key\": ").append(GSON.toJson(note.key()))
+                            .append(", \"kind\": ").append(GSON.toJson(note.kind().getSerializedName())).append('}');
+                    separator = ",\n";
+                }
+                out.append(decor.texts().isEmpty() ? "]" : "\n    ]");
+            }
             out.append("\n  }");
         }
         out.append("\n}\n");

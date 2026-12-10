@@ -72,11 +72,29 @@ public final class MapLayouts {
         return get(book, MapForms.choose(book).form());
     }
 
-    public static State get(QuestBook book, MapForm form) {
+    /**
+     * The canvas in a form. An authored map is only ever read from the book's {@code layout.json}; when that is missing, stale or
+     * not whole, the map is laid out in the automatic form instead, as any other book would be.
+     */
+    public static State get(QuestBook book, MapForm asked) {
         MapBook map = mapOf(book);
         if (pausedForTest) {
-            return new State(map, form, null, () -> 0.62);
+            return new State(map, asked, null, () -> 0.62);
         }
+        if (asked == MapForm.AUTHORED) {
+            String key = key(map.hash(), asked);
+            CanvasLayout known = MEMORY.get(key);
+            if (known == null) {
+                known = authored(book, map);
+                if (known != null) {
+                    MEMORY.put(key, known);
+                }
+            }
+            if (known != null) {
+                return new State(map, asked, known, () -> 1);
+            }
+        }
+        MapForm form = MapForms.drawable(book, asked);
         String key = key(map.hash(), form);
         CanvasLayout known = MEMORY.get(key);
         if (known != null) {
@@ -118,6 +136,12 @@ public final class MapLayouts {
         }
         LayoutEngine.Job shown = job;
         return new State(map, form, null, shown::progress);
+    }
+
+    /** The authored map from the book's own file, or null when it has none that fits and is whole. */
+    @Nullable
+    public static CanvasLayout authored(QuestBook book, MapBook map) {
+        return CanvasLayout.authored(book, map);
     }
 
     /** All four forms for the form preview, the recommended one first (picture 07b). */

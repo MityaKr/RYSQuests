@@ -59,6 +59,13 @@ public final class ClientLayout {
             return false;
         }
         MapForm form = form(book);
+        // an authored map comes from the pack's own file: laying it out here would write an engine's form over it
+        if (form == MapForm.AUTHORED) {
+            if (Minecraft.getInstance().player != null) {
+                Minecraft.getInstance().player.displayClientMessage(Component.translatable("rysquests.layout.authored"), false);
+            }
+            return true;
+        }
         baker.bake(book, form).whenCompleteAsync((layout, failure) -> {
             if (failure != null) {
                 LOGGER.error("Could not lay the map out", failure);

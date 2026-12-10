@@ -18,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import works.repka.rysquests.client.layout.CanvasLayout;
 import works.repka.rysquests.client.layout.MapBook;
 import works.repka.rysquests.client.screen.TaskText;
+import works.repka.rysquests.data.BookLayout;
 import works.repka.rysquests.data.Chapter;
 import works.repka.rysquests.data.MapForm;
 import works.repka.rysquests.data.Quest;
@@ -665,11 +666,19 @@ public final class MapCanvas {
         if (level != Level.CLOSE) {
             drawRegions(g, t, f);
         }
-        if (level == Level.BOOK) {
+        boolean authored = layout.form == MapForm.AUTHORED;
+        if (authored) {
+            drawLines(g, t, f, level, true);
+            drawFrames(g, t, f, level);
+        }
+        if (level == Level.BOOK || authored && level == Level.EPOCH) {
             drawTurns(g, t, f);
         }
         if (level != Level.CLOSE) {
             drawMarkLines(g, t, f);
+        }
+        if (authored) {
+            drawLines(g, t, f, level, false);
         }
         if (s > 0.3 && showSide) {
             counts[3] = drawOrbits(g, t, f);
@@ -999,6 +1008,152 @@ public final class MapCanvas {
             }
             Draw.line(g, f.px(mark.x1()) / PER_GUI, f.py(mark.y1()) / PER_GUI, f.px(mark.x2()) / PER_GUI, f.py(mark.y2()) / PER_GUI, 1.2f / PER_GUI, color);
         }
+    }
+
+    // --- what only an authored map has: frames, lines, captions and words ---
+
+    /** Frames of the workshops, from the chapter level: a rounded outline, or a dashed one with square corners. */
+    private void drawFrames(GuiGraphics g, Theme t, Frame f, Level level) {
+        if (level.ordinal() < Level.CHAPTER.ordinal()) {
+            return;
+        }
+        int open = t.c("map.node.open");
+        int done = t.c("map.node.done");
+        for (CanvasLayout.Frame frame : layout.extras.frames()) {
+            if (!f.visibleBox(frame.x(), frame.y(), frame.x() + frame.w(), frame.y() + frame.h())) {
+                continue;
+            }
+            byte st = frame.chapter() < chapterState.length ? chapterState[frame.chapter()] : CH_LOCKED;
+            boolean lit = frame.chapter() == hoverChapter || frame.chapter() == openChapter;
+            int color = lit ? t.c("text.dim") : st == CH_DONE ? Draw.alpha(done, 0.16f) : st == CH_CURRENT ? Draw.alpha(open, 0.14f) : Draw.alpha(open, 0.07f);
+            float x = f.px(frame.x());
+            float y = f.py(frame.y());
+            float w = (float) (frame.w() * f.s);
+            float h = (float) (frame.h() * f.s);
+            if (frame.dashed()) {
+                float k = 1f / PER_GUI;
+                float[] c = {x, y, x + w, y, x + w, y + h, x, y + h, x, y};
+                for (int i = 0; i < 4; i++) {
+                    Draw.dashed(g, c[2 * i] * k, c[2 * i + 1] * k, c[2 * i + 2] * k, c[2 * i + 3] * k, k, 5 * k, 4 * k, color);
+                }
+            } else {
+                border(g, x, y, w, h, (float) Math.min(8 * f.s, 14), color, 1f);
+            }
+        }
+    }
+
+    /**
+     * Lines of an authored map. The ribbons go first, under everything but the chapters ({@code under}); walls, faults, belts and
+     * thin lines after the frames and marks. Walls and faults show from the epoch level, the rest from the chapter level.
+     */
+    private void drawLines(GuiGraphics g, Theme t, Frame f, Level level, boolean under) {
+        for (CanvasLayout.Line line : layout.extras.lines()) {
+            BookLayout.LineStyle style = line.style();
+            if ((style == BookLayout.LineStyle.RIBBON) != under || level.ordinal() < (style.fromEpoch() ? Level.EPOCH : Level.CHAPTER).ordinal()) {
+                continue;
+            }
+            float[] pts = line.pts();
+            int n = pts.length / 2;
+            float x0 = Float.MAX_VALUE;
+            float y0 = Float.MAX_VALUE;
+            float x1 = -Float.MAX_VALUE;
+            float y1 = -Float.MAX_VALUE;
+            for (int i = 0; i < n; i++) {
+                x0 = Math.min(x0, pts[2 * i]);
+                y0 = Math.min(y0, pts[2 * i + 1]);
+                x1 = Math.max(x1, pts[2 * i]);
+                y1 = Math.max(y1, pts[2 * i + 1]);
+            }
+            float half = line.width() / 2;
+            if (!f.visibleBox(x0 - half, y0 - half, x1 + half, y1 + half)) {
+                continue;
+            }
+            float[] xy = new float[2 * n];
+            for (int i = 0; i < n; i++) {
+                xy[2 * i] = f.px(pts[2 * i]) / PER_GUI;
+                xy[2 * i + 1] = f.py(pts[2 * i + 1]) / PER_GUI;
+            }
+            float px = (float) (line.width() * f.s);
+            switch (style) {
+                case THIN -> Draw.polyline(g, xy, n, false, Math.max(1f, px) / PER_GUI, t.c("text.dim"));
+                case WALL -> {
+                    float width = Math.max(1.4f, px) / PER_GUI;
+                    float dash = 6f / PER_GUI;
+                    float gap = 4f / PER_GUI;
+                    float along = 0;
+                    for (int i = 0; i + 1 < n; i++) {
+                        Draw.dashed(g, xy[2 * i], xy[2 * i + 1], xy[2 * i + 2], xy[2 * i + 3], width, dash, gap, along, t.c("state.warn"));
+                        along += (float) Math.hypot(xy[2 * i + 2] - xy[2 * i], xy[2 * i + 3] - xy[2 * i + 1]);
+                    }
+                }
+                case RIBBON -> {
+                    int color = Draw.mix(t.c("map.bg"), t.c("map.node.open"), 0.06f);
+                    float width = Math.max(2f, px) / PER_GUI;
+                    Draw.polyline(g, xy, n, false, width, color);
+                    roundJoins(g, xy, n, width / 2, color);
+                }
+                case FAULT -> Draw.polyline(g, xy, n, false, Math.max(1.6f, px) / PER_GUI, t.c("state.warn"));
+                case BELT -> Draw.polyline(g, xy, n, false, Math.max(1.2f, px) / PER_GUI, Draw.mix(t.c("scroll.thumb"), t.c("map.node.locked"), 0.5f));
+            }
+        }
+    }
+
+    /** Captions of chapter groups from the chapter level: the group's title in small capitals. */
+    private int drawCaptions(GuiGraphics g, Theme t, Frame f, Level level) {
+        if (level.ordinal() < Level.CHAPTER.ordinal()) {
+            return 0;
+        }
+        int count = 0;
+        for (CanvasLayout.Caption caption : layout.extras.captions()) {
+            float x = f.px(caption.x());
+            float y = f.py(caption.y());
+            if (x > vx + vw || y < vy - 10 || y > vy + vh + 10) {
+                continue;
+            }
+            Chapter data = book.chapters().get(map.chapters().get(caption.chapter()).id());
+            if (data == null || caption.group() >= data.groups().size()) {
+                continue;
+            }
+            String title = text(data.groups().get(caption.group()).title()).toUpperCase(java.util.Locale.ROOT);
+            float tracking = 0.6f;
+            float w = Draw.labelWidth(title, 9.5f, Type.Weight.SEMIBOLD, tracking / PER_GUI) * PER_GUI;
+            if (x + w < vx) {
+                continue;
+            }
+            Draw.label(g, title, x / PER_GUI, y / PER_GUI, 9.5f, Type.Weight.SEMIBOLD, t.c("text.muted"), tracking / PER_GUI);
+            labelBoxes.add(new float[] {x, y - 6, x + w, y + 6});
+            count++;
+        }
+        return count;
+    }
+
+    /** Words of an authored map: names of belts on the whole book and the epoch level, words at walls from the epoch level, notes from the chapter level. */
+    private int drawNotes(GuiGraphics g, Theme t, Frame f, Level level) {
+        int count = 0;
+        for (BookLayout.Note note : layout.extras.notes()) {
+            boolean shown = switch (note.kind()) {
+                case BELT -> level == Level.BOOK || level == Level.EPOCH;
+                case WALL -> level == Level.EPOCH || level == Level.CHAPTER;
+                case NOTE -> level.ordinal() >= Level.CHAPTER.ordinal();
+            };
+            float x = f.px(note.x());
+            float y = f.py(note.y());
+            if (!shown || y < vy - 20 || y > vy + vh + 20) {
+                continue;
+            }
+            String words = text(note.key());
+            float size = note.kind() == BookLayout.NoteKind.BELT ? 15 : note.kind() == BookLayout.NoteKind.WALL ? 11 : 10;
+            Type.Weight weight = note.kind() == BookLayout.NoteKind.BELT ? Type.Weight.DISPLAY : note.kind() == BookLayout.NoteKind.WALL ? Type.Weight.MEDIUM : Type.Weight.REGULAR;
+            int color = note.kind() == BookLayout.NoteKind.BELT ? t.c("text.secondary") : note.kind() == BookLayout.NoteKind.WALL ? t.c("state.warn") : t.c("text.muted");
+            float w = Draw.labelWidth(words, size, weight) * PER_GUI;
+            if (x + w / 2 < vx || x - w / 2 > vx + vw) {
+                continue;
+            }
+            label(g, words, x - w / 2, y, size, weight, color);
+            labelBoxes.add(new float[] {x - w / 2, y - size * 0.7f, x + w / 2, y + size * 0.7f});
+            count++;
+        }
+        return count;
     }
 
     private int drawOrbits(GuiGraphics g, Theme t, Frame f) {
@@ -1407,6 +1562,10 @@ public final class MapCanvas {
         }
         if (galaxy && level == Level.BOOK) {
             count += drawArmLabels(g, t, f);
+        }
+        if (layout.form == MapForm.AUTHORED) {
+            count += drawNotes(g, t, f, level);
+            count += drawCaptions(g, t, f, level);
         }
         for (int c = 0; c < layout.regions.length; c++) {
             CanvasLayout.Region region = layout.regions[c];

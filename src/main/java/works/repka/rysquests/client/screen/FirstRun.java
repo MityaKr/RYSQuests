@@ -194,7 +194,7 @@ final class FirstRun {
             case GALAXY -> advised == MapForm.GALAXY ? Text.of(base + "advised")
                     : book.chapters() < MapForms.GALAXY_MIN_CHAPTERS ? Text.of(base + "few", MapForms.GALAXY_MIN_CHAPTERS)
                     : Text.of(base + "linked", book.auto().crossLinks(), book.auto().links());
-            case AUTO -> Text.of(base + "advised");
+            case AUTO, AUTHORED -> Text.of(base + "advised");
         };
     }
 

@@ -83,8 +83,8 @@ public final class LayoutEngine {
     }
 
     CanvasLayout lay(MapBook book, MapForm form, Forms.Progress progress) {
-        if (form == MapForm.AUTO) {
-            throw new IllegalArgumentException("lay out in a form, not auto");
+        if (form == MapForm.AUTO || form == MapForm.AUTHORED) {
+            throw new IllegalArgumentException("lay out in a form of the engine, not " + form.getSerializedName());
         }
         trim();
         long start = System.nanoTime();
@@ -107,7 +107,7 @@ public final class LayoutEngine {
     public Map<MapForm, Job> layAll(MapBook book, MapForm first, Executor executor) {
         List<MapForm> order = new ArrayList<>(List.of(first));
         for (MapForm form : MapForm.values()) {
-            if (form != MapForm.AUTO && form != first) {
+            if (form != MapForm.AUTO && form != MapForm.AUTHORED && form != first) {
                 order.add(form);
             }
         }

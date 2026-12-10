@@ -98,6 +98,14 @@ public final class MapForms {
         return new Choice(MapForm.GENERATOR, Reason.OTHER, count, withEpoch, links, cross);
     }
 
+    /**
+     * The form the map is drawn in when the book's own form cannot be: an authored map without a fresh {@code layout.json} falls
+     * back to the automatic form. Any other form is drawn as it is.
+     */
+    public static MapForm drawable(QuestBook book, MapForm form) {
+        return form == MapForm.AUTHORED ? auto(book.meta(), List.copyOf(book.chapters().values()), List.copyOf(book.quests().values())).form() : form;
+    }
+
     /** A chapter of the story that is neither hidden nor set off the map. */
     public static boolean onMap(Chapter chapter) {
         return chapter.isStory() && !chapter.hidden() && !chapter.offMap();

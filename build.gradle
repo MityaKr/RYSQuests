@@ -190,6 +190,32 @@ test {
     }
 }
 
+// Signs an authored layout.json: gradlew stampLayout -Pbook=<the book's rysquests folder>. The tool is test code (tools.StampLayout),
+// so it never goes into the jar; the task is the test task with only the tool in it.
+def stamping = gradle.startParameter.taskNames.any { it == 'stampLayout' || it.endsWith(':stampLayout') }
+test {
+    if (stamping) {
+        if (!project.hasProperty('book')) {
+            throw new GradleException("stampLayout needs -Pbook=<the book's rysquests folder>")
+        }
+        systemProperty 'rysquests.stampBook', project.file(project.property('book')).absolutePath
+        filter {
+            includeTestsMatching 'works.repka.rysquests.tools.StampLayout'
+        }
+        testLogging {
+            showStandardStreams = true
+            exceptionFormat = 'full'
+            events 'failed'
+        }
+        outputs.upToDateWhen { false }
+    }
+}
+tasks.register('stampLayout') {
+    group = 'rysquests'
+    description = "Signs an authored layout.json with the book's layout hash: -Pbook=<the book's rysquests folder>"
+    dependsOn 'test'
+}
+
 tasks.named('check') {
     dependsOn 'autotestClasses'
 }

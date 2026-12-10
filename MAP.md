@@ -1,8 +1,8 @@
 # Карта проекта RYSQuests
 
-Собрана `_shared/tools/make-map.py` 2026-12-05. Руками не править: после структурных правок пересобрать.
+Собрана `_shared/tools/make-map.py` 2026-12-10. Руками не править: после структурных правок пересобрать.
 
-Java: 432 файлов, 79826 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `src/autotest/guides_pack/assets/design/lang/ru_ru.json`, `src/main/resources/assets/rysquests/lang/en_us.json`.
+Java: 435 файлов, 80737 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `src/autotest/guides_pack/assets/design/lang/ru_ru.json`, `src/main/resources/assets/rysquests/lang/en_us.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -18,7 +18,7 @@ Java: 432 файлов, 79826 строк. Переводы: `examples/example_pa
 - `run-a/` — 43 файлов
 - `run-b/` — 37 файлов
 - `run-map/` — 1 файлов
-- `src/` — 657 файлов
+- `src/` — 660 файлов
 - `tools/` — 3 файлов
 
 ## `src/autotest/java` — пакет `works.repka.rysquests.client`
@@ -109,7 +109,7 @@ Java: 432 файлов, 79826 строк. Переводы: `examples/example_pa
 - `ClientDev` 24 — The last book report sent by the server to this operator.
 - `ClientDrafts` 74 — Where this client keeps the quest editor's unsaved work: rysquests/drafts// in the game folder, so that drafts of one server never turn up on another.
 - `ClientImport` 107 — The client's side of the FTB Quests import wizard (plan, pictures 06, 07, 50): it starts the import and keeps what the server said last, for the wizard to draw.
-- `ClientLayout` 98 — The baked map on the client.
+- `ClientLayout` 105 — The baked map on the client.
 - `ClientMessages` 52 — The server's latest word about what the player did (plan, picture 48).
 - `ClientProgress` 242 — The client's copy of its own progress.
 - `ClientShop` 69 — The client's copy of its money.
@@ -118,8 +118,8 @@ Java: 432 файлов, 79826 строк. Переводы: `examples/example_pa
 
 **client.canvas** (4)
 - `Camera` 117 — Where the canvas looks: the canvas point in the middle of the view and the scale in mockup pixels per canvas unit.
-- `MapCanvas` 1971 — The canvas of the map ("Полотно"): a book laid out in one form, drawn in a rectangle with a camera over it.
-- `MapLayouts` 198 — Where the client gets a book's canvas, by the plan's order: the layout that came with the book when it fits (layout.json), else one laid out before and kept by the book's layout ha…
+- `MapCanvas` 2130 — The canvas of the map ("Полотно"): a book laid out in one form, drawn in a rectangle with a camera over it.
+- `MapLayouts` 222 — Where the client gets a book's canvas, by the plan's order: the layout that came with the book when it fits (layout.json), else one laid out before and kept by the book's layout ha…
 - `NodeGrid` 123 — Nodes of a layout in square cells, to find the node under the pointer and count nodes under a label without a scan.
 
 **client.hud** (7)
@@ -146,7 +146,7 @@ Java: 432 файлов, 79826 строк. Переводы: `examples/example_pa
 - `Recipes` 68 — The recipe viewer, if any.
 
 **client.layout** (12)
-- `CanvasLayout` 570 — The whole canvas of a book in one form: where every quest stands, the shapes of chapters, the orbits of wheels, the marks and labels of epochs and the trunk's turns.
+- `CanvasLayout` 695 — The whole canvas of a book in one form: where every quest stands, the shapes of chapters, the orbits of wheels, the marks and labels of epochs and the trunk's turns.
 - `ChapterLayout` 386 — The automatic layout of a chapter on the map (ADR-44).
 - `FormFacts` 20 — What the galaxy form makes of a book, for the words of the form preview (picture 07): "4 основные главы и 63 главы по отдельным модам ...
 - `Forms` 880 — The four forms of the canvas, ported from the approved Python layouts: serpentine: the story as one band laid in rows that turn, cut at epoch boundaries (quests-layouts-fable, auth…
@@ -265,7 +265,7 @@ Java: 432 файлов, 79826 строк. Переводы: `examples/example_pa
 - `BookAssets` 160 — The translations and pictures of the editor's folder that the book refers to.
 - `BookHash` 108 — SHA-256 of the canonical JSON of the linked book: sorted entries, sorted object keys.
 - `BookHolder` 37 — The book currently loaded on the server, replaced as a whole on each reload.
-- `BookLayout` 101 — The baked map of the book, rysquests/layout.json beside book.json.
+- `BookLayout` 206 — The baked map of the book, rysquests/layout.json beside book.json.
 - `BookLoader` 105 — Loads the book from datapacks.
 - `BookMeta` 204 — Book-wide settings, from book.json.
 - `BookParser` 205 — Turns the files of a datapack into a RawBook.
@@ -277,8 +277,8 @@ Java: 432 файлов, 79826 строк. Переводы: `examples/example_pa
 - `Guide` 53 — A guide: a title, an icon and pages of text.
 - `GuideRef` 32 — A link to a guide, or to one of its pages: example:furnace or example:furnace#fuel.
 - `Layout` 31 — Where a quest stands.
-- `MapForm` 31 — The shape of the book's map.
-- `MapForms` 106 — The rule of the automatic map form (plan, section 5), in the order the author set: most chapters on the map have an epoch: serpentine; few links between chapters and at least {@val…
+- `MapForm` 36 — The shape of the book's map.
+- `MapForms` 114 — The rule of the automatic map form (plan, section 5), in the order the author set: most chapters on the map have an epoch: serpentine; few links between chapters and at least {@val…
 - `MatrixSection` 201 — The "matrix" template: rows by columns, with ways of doing something in each cell.
 - `PagesSection` 50 — The "pages" template: a book of pages in the format of guides, without a library.
 - `ProgressMode` 25 — Who shares quest progress.
@@ -303,9 +303,9 @@ Java: 432 файлов, 79826 строк. Переводы: `examples/example_pa
 **editor** (8)
 - `BookDraft` 291 — Everything the editor changed in the book and has not saved yet (plan, section 6): whole chapters with their quests, the book's settings, shop offers, achievements, guides, the aut…
 - `EditorDrafts` 145 — Unsaved work of the quest editor, kept on disk between sessions so that closing the game loses nothing (plan, section 6).
-- `EditorFiles` 505 — Writes what the editor saves into a folder laid out like a pack.
+- `EditorFiles` 522 — Writes what the editor saves into a folder laid out like a pack.
 - `EditorFolder` 54 — The folder the editor writes to.
-- `EditorService` 391 — Saves what an author made in the book.
+- `EditorService` 396 — Saves what an author made in the book.
 - `OfferEdits` 249 — What the editor's "Магазин" (picture 39, ADR-58) changes in a trade, with no screen in it, so that the tests can check that every edit keeps what it does not touch: the line of the…
 - `QuestEdits` 225 — Changes to quests as new immutable values.
 - `SectionEdits` 237 — Changes to a section as new immutable values.
@@ -458,7 +458,8 @@ Java: 432 файлов, 79826 строк. Переводы: `examples/example_pa
 **client.integration** (1)
 - `ItemLinkIndexTest` 180 — The book's index for the recipe viewer's item links (plan _audit/ryscope-quests, step 2): which offers and quests an item leads to, in which role, and the spoiler rule: only what t…
 
-**client.layout** (7)
+**client.layout** (8)
+- `AuthoredLayoutTest` 188 — The form authored (plan of the Engine of Destruction's book, stage 1): a book drawn only from its own layout.json, with the main tiles, frames, captions, lines and words of the fil…
 - `CanvasLayoutTest` 273 — The canvas layout on made up books and on the real books of RepYS and ATM10: chapters never overlap, labels stay in their chapters, every quest on the map is placed inside its chap…
 - `ChapterLayoutTest` 217
 - `EmptyChapterLayoutTest` 30 — A book from nothing starts with one empty chapter: in every form it has a chapter's shape and room for its label, not a sliver.
@@ -548,3 +549,7 @@ Java: 432 файлов, 79826 строк. Переводы: `examples/example_pa
 
 **task** (1)
 - `XpTaskTest` 33
+
+**tools** (2)
+- `LayoutStamp` 238 — Signs a layout.json that a pack's generator or its author wrote: reads the book beside it as the server does, checks that the file holds the whole map and puts the book's layout ha…
+- `StampLayout` 30 — The task gradlew stampLayout -Pbook=: signs its layout.json with LayoutStamp.

@@ -285,6 +285,11 @@ public final class EditorService {
             reply(player, false, "rysquests.editor.error.invalid");
             return;
         }
+        // An authored layout.json is the pack's own work: an engine's layout never goes over it, even a stale one.
+        if (layout.form() != MapForm.AUTHORED && BookHolder.current().book().layout().filter(old -> old.form() == MapForm.AUTHORED).isPresent()) {
+            reply(player, false, "rysquests.layout.error.authored");
+            return;
+        }
         // Laid out for a book that has changed since: writing it would only make a stale file.
         if (!layout.hash().equals(BookHolder.current().book().layoutHash())) {
             reply(player, false, "rysquests.layout.error.stale");

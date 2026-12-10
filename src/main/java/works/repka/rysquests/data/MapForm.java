@@ -13,7 +13,12 @@ public enum MapForm implements StringRepresentable {
     /** Chapters placed by the generic graph layout. */
     GENERATOR("generator"),
     /** A main line in the middle and the sections of the book around it, for books with few links between chapters. */
-    GALAXY("galaxy");
+    GALAXY("galaxy"),
+    /**
+     * Drawn only from the book's own {@code layout.json}, where a pack's generator or its author put every quest. Without a fresh
+     * file the map falls back to the form {@link MapForms#auto} picks. The client never lays it out and never bakes over it.
+     */
+    AUTHORED("authored");
 
     public static final Codec<MapForm> CODEC = StringRepresentable.fromValues(MapForm::values);
 
