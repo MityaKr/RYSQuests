@@ -143,6 +143,10 @@ neoForge {
 
 neoForge.addModdingDependenciesTo(sourceSets.autotest)
 
+// Quiet test client: hidden window without focus, mouse never grabbed, no sound (_shared/tools/quietclient/README.md); -Pquiet=false for a normal window.
+apply from: file('../../_shared/tools/quietclient/quiet.gradle')
+quietClient('autotest', 'repysAutotest', 'teamClientA', 'teamClientB')
+
 dependencies {
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
