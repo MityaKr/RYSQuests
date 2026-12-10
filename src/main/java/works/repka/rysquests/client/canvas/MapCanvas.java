@@ -78,6 +78,15 @@ public final class MapCanvas {
     static final double EPOCH_FROM = 1.2;
     static final double CHAPTER_FROM = 2.7;
     static final double CLOSE_FROM = 4.2;
+    /**
+     * Where the chapter level of an authored map begins. Its chapters are drawn by hand for the book and a flight to one frames it
+     * whole beside its card: a chapter of sixty quests fits only further out than {@link #CHAPTER_FROM}, its quests then dots.
+     */
+    static final double AUTHORED_CHAPTER_FROM = 0.8;
+    /** How close the captions of workshops show: a frame keeps room for its caption from here on. */
+    static final double CAPTION_FROM = 1.6;
+    /** Notes of an authored map, smaller words than the captions and fewer. */
+    static final double NOTE_FROM = 1.2;
     /** How close the wheel and "+" go: tiles grow to their largest and the nodes keep drawing apart. */
     private static final double MAX_SCALE = 12;
     /** How close a flight frames on its own: a small chapter is not blown up past this. */
@@ -369,7 +378,7 @@ public final class MapCanvas {
         }
         boolean hub = layout.hub(q);
         boolean big = layout.milestone(q);
-        if (levelOf(camera.scale) != Level.BOOK && tilePx(hub || big, false) >= MIN_TILE) {
+        if (levelAt(camera.scale) != Level.BOOK && tilePx(hub || big, false) >= MIN_TILE) {
             return Math.max(MIN_TILE, tilePx(hub || big, big)) / 2;
         }
         return nodeRadiusPx(hub, big);
@@ -428,7 +437,7 @@ public final class MapCanvas {
         openChapter = c;
         focusEpoch = map.chapters().get(c).epoch();
         planWidth = width;
-        frame(region.minX(), region.minY(), region.maxX(), region.maxY(), false, CHAPTER_FROM);
+        frame(region.minX(), region.minY(), region.maxX(), region.maxY(), false, chapterFrom());
         planWidth = 0;
     }
 
@@ -462,11 +471,20 @@ public final class MapCanvas {
     }
 
     public Level level() {
-        return levelOf(camera.scale);
+        return levelAt(camera.scale);
     }
 
-    static Level levelOf(double s) {
-        return s >= CLOSE_FROM ? Level.CLOSE : s >= CHAPTER_FROM ? Level.CHAPTER : s >= EPOCH_FROM ? Level.EPOCH : Level.BOOK;
+    static Level levelOf(double s, double chapterFrom) {
+        return s >= CLOSE_FROM ? Level.CLOSE : s >= chapterFrom ? Level.CHAPTER : s >= EPOCH_FROM ? Level.EPOCH : Level.BOOK;
+    }
+
+    /** The level at scale {@code s} on this map: an authored one comes to its chapters sooner. */
+    private Level levelAt(double s) {
+        return levelOf(s, chapterFrom());
+    }
+
+    private double chapterFrom() {
+        return layout != null && layout.form == MapForm.AUTHORED ? AUTHORED_CHAPTER_FROM : CHAPTER_FROM;
     }
 
     public double scale() {
@@ -660,7 +678,7 @@ public final class MapCanvas {
         labelBoxes.clear();
         epochBoxes.clear();
         double s = camera.scale;
-        Level level = levelOf(s);
+        Level level = levelAt(s);
         Frame f = new Frame(s);
         int[] counts = new int[4];
         if (level != Level.CLOSE) {
@@ -1100,7 +1118,7 @@ public final class MapCanvas {
 
     /** Captions of chapter groups from the chapter level: the group's title in small capitals. */
     private int drawCaptions(GuiGraphics g, Theme t, Frame f, Level level) {
-        if (level.ordinal() < Level.CHAPTER.ordinal()) {
+        if (level.ordinal() < Level.CHAPTER.ordinal() || f.s < CAPTION_FROM) {
             return 0;
         }
         int count = 0;
@@ -1134,7 +1152,7 @@ public final class MapCanvas {
             boolean shown = switch (note.kind()) {
                 case BELT -> level == Level.BOOK || level == Level.EPOCH;
                 case WALL -> level == Level.EPOCH || level == Level.CHAPTER;
-                case NOTE -> level.ordinal() >= Level.CHAPTER.ordinal();
+                case NOTE -> level.ordinal() >= Level.CHAPTER.ordinal() && f.s >= NOTE_FROM;
             };
             float x = f.px(note.x());
             float y = f.py(note.y());
@@ -1217,24 +1235,44 @@ public final class MapCanvas {
                 continue;
             }
             drawn++;
+            // an authored chapter's trunk: a road to a quest on its row bends and runs along the row, as on a conveyor
+            int segs = 1;
+            seg[0] = x1;
+            seg[1] = y1;
+            float[] elbow = elbow(a, b);
+            if (elbow != null) {
+                seg[2] = f.px(elbow[0]) / PER_GUI;
+                seg[3] = f.py(elbow[1]) / PER_GUI;
+                seg[4] = seg[2];
+                seg[5] = seg[3];
+                segs = 2;
+            }
+            seg[4 * segs - 2] = x2;
+            seg[4 * segs - 1] = y2;
             if (onRoute) {
-                bufRoute = put(bufRoute, nRoute++, x1, y1, x2, y2);
+                bufRoute = putAll(bufRoute, nRoute, seg, segs);
+                nRoute += segs;
                 continue;
             }
             boolean trunk = layout.hub(a) && layout.hub(b);
             byte sa = state[a];
             byte sb = state[b];
             if (sa == DONE && sb == DONE) {
-                bufDone = put(bufDone, nDone++, x1, y1, x2, y2);
+                bufDone = putAll(bufDone, nDone, seg, segs);
+                nDone += segs;
                 if (trunk) {
-                    bufDoneTrunk = put(bufDoneTrunk, nDoneTrunk++, x1, y1, x2, y2);
+                    bufDoneTrunk = putAll(bufDoneTrunk, nDoneTrunk, seg, segs);
+                    nDoneTrunk += segs;
                 }
             } else if (sa == DONE && sb == OPEN) {
-                bufOpen = put(bufOpen, nOpen++, x1, y1, x2, y2);
+                bufOpen = putAll(bufOpen, nOpen, seg, segs);
+                nOpen += segs;
             } else if (trunk) {
-                bufLockedTrunk = put(bufLockedTrunk, nLockedTrunk++, x1, y1, x2, y2);
+                bufLockedTrunk = putAll(bufLockedTrunk, nLockedTrunk, seg, segs);
+                nLockedTrunk += segs;
             } else {
-                bufLocked = put(bufLocked, nLocked++, x1, y1, x2, y2);
+                bufLocked = putAll(bufLocked, nLocked, seg, segs);
+                nLocked += segs;
             }
         }
         float sw = (float) Math.min(2.0, Math.max(0.7, 0.9 * f.s)) / PER_GUI;
@@ -1271,7 +1309,7 @@ public final class MapCanvas {
      */
     private int drawCross(GuiGraphics g, Theme t, Frame f, List<MapBook.Edge> cross, float sw) {
         int drawn = 0;
-        Level level = levelOf(f.s);
+        Level level = levelAt(f.s);
         for (MapBook.Edge edge : cross) {
             int a = edge.from();
             int b = edge.to();
@@ -1306,6 +1344,41 @@ public final class MapCanvas {
         return drawn;
     }
 
+    /** Scratch for the one or two segments of a road. */
+    private final float[] seg = new float[8];
+    /** Trunk rows by chapter index, for {@link #layout} as it was when {@link #busFor} was taken. */
+    private float[][] buses = new float[0][];
+    @Nullable
+    private CanvasLayout busFor;
+
+    /**
+     * Where a road between quests {@code a} and {@code b} bends, in canvas units, or null when it runs straight: it bends when one
+     * of them stands on a trunk row of their chapter and the other off it, at the corner on that row under or over the other.
+     */
+    @Nullable
+    private float[] elbow(int a, int b) {
+        if (busFor != layout) {
+            busFor = layout;
+            int chapters = map.chapters().size();
+            buses = new float[chapters][];
+            for (int c = 0; c < chapters; c++) {
+                buses[c] = layout.extras.busesOf(c);
+            }
+        }
+        int c = map.quests().get(a).chapter();
+        if (c < 0 || c >= buses.length || buses[c].length == 0 || map.quests().get(b).chapter() != c) {
+            return null;
+        }
+        return CanvasLayout.elbow(buses[c], layout.x[a], layout.y[a], layout.x[b], layout.y[b]);
+    }
+
+    private static float[] putAll(float[] buf, int index, float[] seg, int segs) {
+        for (int k = 0; k < segs; k++) {
+            buf = put(buf, index + k, seg[4 * k], seg[4 * k + 1], seg[4 * k + 2], seg[4 * k + 3]);
+        }
+        return buf;
+    }
+
     private static float[] put(float[] buf, int index, float x1, float y1, float x2, float y2) {
         if (buf.length < (index + 1) * 4) {
             buf = Arrays.copyOf(buf, Math.max(buf.length * 2, (index + 1) * 4));
@@ -1337,7 +1410,7 @@ public final class MapCanvas {
      */
     private double reach(int q, double dx, double dy) {
         double s = camera.scale;
-        Level level = levelOf(s);
+        Level level = levelAt(s);
         boolean hub = layout.hub(q);
         boolean big = layout.milestone(q);
         boolean tile = level != Level.BOOK && tilePx(hub || big, false) >= MIN_TILE;
@@ -1745,7 +1818,7 @@ public final class MapCanvas {
         float h = 19;
         float px = f.px(anchor.x());
         float py = f.py(anchor.y());
-        if (levelOf(f.s) != Level.BOOK) {
+        if (levelAt(f.s) != Level.BOOK) {
             py = Math.max(py, vy + insetTop + 12);
         }
         px = Math.min(Math.max(px, vx + w / 2 + 4), vx + vw - w / 2 - 4);

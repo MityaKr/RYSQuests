@@ -174,10 +174,13 @@ final class MapView implements BookView {
     }
 
     void flyToChapter(ResourceLocation chapter) {
-        // flown again only as a camera move: a quest selected meanwhile stays selected
-        lastFlight = () -> canvas.flyToChapter(chapter);
-        // the chapter's card opens on arrival and narrows the canvas: the flight aims at the narrower canvas from the start
-        plannedW = fullW > 0 && !screen.compact() ? fullW - PANEL_W : fullW;
+        // flown again only as a camera move: a quest selected meanwhile stays selected. Again for the narrower canvas too: a panel
+        // open when the flight starts (a quest's) closes on the way out and the flight is flown again, and the card that opens on
+        // arrival would otherwise cover the right of a chapter framed for the whole width
+        lastFlight = () -> canvas.flyToChapter(chapter, plannedW);
+        // the chapter's card opens on arrival and narrows the canvas, or lies over its right in a compact window: either way the
+        // flight aims at the part the card leaves free from the start
+        plannedW = fullW > 0 ? fullW - PANEL_W : fullW;
         openChapter = chapter;
         focusEpoch = chapterEpoch(chapter);
         BookState.openChapter(chapter);

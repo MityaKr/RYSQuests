@@ -192,3 +192,11 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.28 (черновик, 10.12.2026):
+  - Своя раскладка карты: полёт к главе показывает её целиком рядом с карточкой главы, даже большую. Названия цехов появляются, когда приближаешь карту.
+  - Дороги к главной линии главы идут вдоль неё углом, а не диагоналями через всю главу (строки `buses` в `layout.json`).
+  - Исправлено: в небольшом окне полёт к главе ставил её по центру всей карты, и карточка главы закрывала правую часть. Теперь глава встаёт в свободной от карточки части, в любой форме карты.
+  EN (draft):
+  - Authored map layout: flying to a chapter shows all of it beside the chapter card, a big one too. Workshop titles appear as you zoom in.
+  - Roads to a chapter's main line bend and run along it instead of cutting across the chapter (rows `buses` in `layout.json`).
+  - Fixed: in a small window flying to a chapter centred it on the whole map and the chapter card covered its right side. Now the chapter lands in the part the card leaves free, in every map form.

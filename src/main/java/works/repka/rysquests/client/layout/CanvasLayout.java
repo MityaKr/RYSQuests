@@ -190,9 +190,13 @@ public final class CanvasLayout {
     public record Line(BookLayout.LineStyle style, float width, float[] pts) {
     }
 
-    /** What only an authored map has: its main tiles, frames, captions, lines and words. */
-    public record Extras(List<String> mains, List<Frame> frames, List<Caption> captions, List<Line> lines, List<BookLayout.Note> notes) {
-        public static final Extras NONE = new Extras(List.of(), List.of(), List.of(), List.of(), List.of());
+    /** A row of a chapter's trunk at height {@code y}: roads to it bend along it (see {@link BookLayout.Decor#buses}). */
+    public record Bus(int chapter, float y) {
+    }
+
+    /** What only an authored map has: its main tiles, frames, captions, lines, words and the rows of its trunks. */
+    public record Extras(List<String> mains, List<Frame> frames, List<Caption> captions, List<Line> lines, List<BookLayout.Note> notes, List<Bus> buses) {
+        public static final Extras NONE = new Extras(List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
 
         public Extras {
             mains = List.copyOf(mains);
@@ -200,7 +204,49 @@ public final class CanvasLayout {
             captions = List.copyOf(captions);
             lines = List.copyOf(lines);
             notes = List.copyOf(notes);
+            buses = List.copyOf(buses);
         }
+
+        /** The heights of the trunk rows of a chapter, empty when its roads all run straight. */
+        public float[] busesOf(int chapter) {
+            int n = 0;
+            for (Bus bus : buses) {
+                if (bus.chapter() == chapter) {
+                    n++;
+                }
+            }
+            float[] ys = new float[n];
+            n = 0;
+            for (Bus bus : buses) {
+                if (bus.chapter() == chapter) {
+                    ys[n++] = bus.y();
+                }
+            }
+            return ys;
+        }
+    }
+
+    /**
+     * Where a road from {@code (xa, ya)} to {@code (xb, yb)} bends on trunk rows at heights {@code rows}, or null when it runs
+     * straight: when one end stands on a row and the other off it, the road runs along the row to under or over the other end.
+     */
+    @org.jetbrains.annotations.Nullable
+    public static float[] elbow(float[] rows, float xa, float ya, float xb, float yb) {
+        boolean onA = onRow(rows, ya);
+        boolean onB = onRow(rows, yb);
+        if (onA == onB || Math.abs(xa - xb) < 0.5f) {
+            return null;
+        }
+        return onB ? new float[] {xa, yb} : new float[] {xb, ya};
+    }
+
+    private static boolean onRow(float[] rows, float y) {
+        for (float row : rows) {
+            if (Math.abs(row - y) < 0.6f) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public final MapForm form;
@@ -444,8 +490,12 @@ public final class CanvasLayout {
             }
             lineRows.add(row);
         }
+        List<List<Float>> busRows = new ArrayList<>();
+        for (Bus bus : extras.buses()) {
+            busRows.add(List.of((float) bus.chapter(), tenth(bus.y())));
+        }
         return new BookLayout(form, hash, nodes, areas, new BookLayout.Decor(regionMap, labelMap, wheelRows, markRows, armRows, turnRows, extras.mains(), frameRows,
-                captionRows, lineRows, extras.notes()));
+                captionRows, lineRows, extras.notes(), busRows));
     }
 
     /**
@@ -553,7 +603,14 @@ public final class CanvasLayout {
             }
             lines.add(new Line(style, row.get(1), pts));
         }
-        return new Extras(decor.mains(), frames, captions, lines, decor.texts());
+        List<Bus> buses = new ArrayList<>();
+        for (List<Float> row : decor.buses()) {
+            int chapter = row.isEmpty() ? -1 : Math.round(row.get(0));
+            if (row.size() >= 2 && chapter >= 0 && chapter < chapters) {
+                buses.add(new Bus(chapter, row.get(1)));
+            }
+        }
+        return new Extras(decor.mains(), frames, captions, lines, decor.texts(), buses);
     }
 
     private static Region region(List<Float> shape) {
@@ -668,7 +725,7 @@ public final class CanvasLayout {
             }
         }
         if (!extras.mains().equals(other.extras.mains()) || !extras.frames().equals(other.extras.frames()) || !extras.captions().equals(other.extras.captions())
-                || !extras.notes().equals(other.extras.notes()) || extras.lines().size() != other.extras.lines().size()) {
+                || !extras.notes().equals(other.extras.notes()) || !extras.buses().equals(other.extras.buses()) || extras.lines().size() != other.extras.lines().size()) {
             return false;
         }
         for (int i = 0; i < extras.lines().size(); i++) {

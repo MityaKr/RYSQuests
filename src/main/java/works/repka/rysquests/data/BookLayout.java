@@ -52,10 +52,12 @@ public record BookLayout(MapForm form, String hash, Map<String, Point> nodes, Ma
      *                 the chapter's {@code groups} from 0, {@code (x, y)} the left end of the caption at the middle of its line
      * @param lines lines under the roads: {@code [style, width, x0, y0, x1, y1, ...]}, width in canvas units; styles in {@link LineStyle}
      * @param texts words on the canvas from the book's lang: the name of a belt, a word at a wall, a note
+     * @param buses rows of a chapter's trunk: {@code [chapterIndex, y]}. A road inside the chapter between a quest on such a row and
+     *              one off it is drawn as an elbow, along the row and then straight across to the other quest
      */
     public record Decor(Map<String, List<Float>> regions, Map<String, List<Float>> labels, List<List<Float>> wheels, List<List<Float>> marks,
             List<List<Float>> arms, List<List<Float>> turns, List<String> mains, List<List<Float>> frames, List<List<Float>> captions,
-            List<List<Float>> lines, List<Note> texts) {
+            List<List<Float>> lines, List<Note> texts, List<List<Float>> buses) {
         public static final Decor EMPTY = new Decor(Map.of(), Map.of(), List.of(), List.of(), List.of(), List.of());
         private static final Codec<List<Float>> NUMBERS = Codec.FLOAT.listOf();
         public static final Codec<Decor> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -69,7 +71,8 @@ public record BookLayout(MapForm form, String hash, Map<String, Point> nodes, Ma
                 NUMBERS.listOf().optionalFieldOf("frames", List.of()).forGetter(Decor::frames),
                 NUMBERS.listOf().optionalFieldOf("captions", List.of()).forGetter(Decor::captions),
                 NUMBERS.listOf().optionalFieldOf("lines", List.of()).forGetter(Decor::lines),
-                Note.CODEC.listOf().optionalFieldOf("texts", List.of()).forGetter(Decor::texts)
+                Note.CODEC.listOf().optionalFieldOf("texts", List.of()).forGetter(Decor::texts),
+                NUMBERS.listOf().optionalFieldOf("buses", List.of()).forGetter(Decor::buses)
         ).apply(instance, Decor::new));
 
         public Decor {
@@ -84,12 +87,13 @@ public record BookLayout(MapForm form, String hash, Map<String, Point> nodes, Ma
             captions = List.copyOf(captions);
             lines = List.copyOf(lines);
             texts = List.copyOf(texts);
+            buses = List.copyOf(buses);
         }
 
         /** The decor the engine's own forms lay out, without the parts only an authored map has. */
         public Decor(Map<String, List<Float>> regions, Map<String, List<Float>> labels, List<List<Float>> wheels, List<List<Float>> marks,
                 List<List<Float>> arms, List<List<Float>> turns) {
-            this(regions, labels, wheels, marks, arms, turns, List.of(), List.of(), List.of(), List.of(), List.of());
+            this(regions, labels, wheels, marks, arms, turns, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
         }
 
         public boolean isEmpty() {
@@ -98,7 +102,7 @@ public record BookLayout(MapForm form, String hash, Map<String, Point> nodes, Ma
 
         /** Whether it holds any of the parts only an authored map has. */
         public boolean authoredParts() {
-            return !mains.isEmpty() || !frames.isEmpty() || !captions.isEmpty() || !lines.isEmpty() || !texts.isEmpty();
+            return !mains.isEmpty() || !frames.isEmpty() || !captions.isEmpty() || !lines.isEmpty() || !texts.isEmpty() || !buses.isEmpty();
         }
     }
 

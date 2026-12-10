@@ -359,6 +359,10 @@ public final class EditorFiles {
                     separator = ",\n";
                 }
                 out.append(decor.texts().isEmpty() ? "]" : "\n    ]");
+                if (!decor.buses().isEmpty()) {
+                    out.append(",\n    \"buses\": ");
+                    appendRows(out, decor.buses());
+                }
             }
             out.append("\n  }");
         }

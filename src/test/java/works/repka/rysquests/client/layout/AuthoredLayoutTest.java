@@ -1,5 +1,6 @@
 package works.repka.rysquests.client.layout;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -74,7 +75,8 @@ class AuthoredLayoutTest {
                   {"at": [40, -70], "key": "book.t.belt1", "kind": "belt"},
                   {"at": [100, -56], "key": "book.t.breach", "kind": "wall"},
                   {"at": [20, 20], "key": "book.t.note"}
-                ]
+                ],
+                "buses": [[0, 0], [1, 0], [9, 5]]
               }
             }
             """;
@@ -119,12 +121,28 @@ class AuthoredLayoutTest {
         assertEquals(BookLayout.NoteKind.NOTE, layout.extras.notes().get(2).kind(), "a word without a kind is a note");
         assertEquals(1, layout.rings.size());
         assertEquals(1, layout.turns.size());
+        assertEquals(2, layout.extras.buses().size(), "the trunk row of a chapter not on the map is left out");
+        assertEquals(1, layout.extras.busesOf(0).length);
+        assertEquals(0, layout.extras.busesOf(5).length);
+        assertTrue(report.contains("bus [9.0"), "a trunk row of a chapter not on the map is said: " + report);
 
         // what an operator's client keeps and sends is the same canvas again
         BookLayout baked = layout.toBaked(map);
         assertTrue(layout.sameAs(CanvasLayout.fromBaked(map, baked)), "toBaked and fromBaked keep every part");
         BookLayout reread = BookLayout.CODEC.parse(JsonOps.INSTANCE, TestBooks.json(EditorFiles.layoutText(baked))).getOrThrow();
         assertTrue(layout.sameAs(CanvasLayout.fromBaked(map, reread)), "the writer keeps every part: " + EditorFiles.layoutText(baked));
+    }
+
+    @Test
+    void aRoadToTheTrunkRunsAlongItsRow() {
+        float[] rows = {0, 80};
+        assertArrayEquals(new float[] {30, 0}, CanvasLayout.elbow(rows, 30, -40, 100, 0), "from a workshop down to the row, then along it");
+        assertArrayEquals(new float[] {60, 80}, CanvasLayout.elbow(rows, 10, 80, 60, 120), "from the second row along it, then out to the workshop");
+        assertNull(CanvasLayout.elbow(rows, 0, 0, 50, 0), "along the row itself: straight");
+        assertNull(CanvasLayout.elbow(rows, 0, 0, 50, 80), "from row to row: straight");
+        assertNull(CanvasLayout.elbow(rows, 0, -30, 50, -50), "inside a workshop: straight");
+        assertNull(CanvasLayout.elbow(rows, 20, -30, 20, 0), "right over the row: straight down");
+        assertNull(CanvasLayout.elbow(new float[0], 0, -30, 50, 0), "a chapter without rows: straight");
     }
 
     @Test
