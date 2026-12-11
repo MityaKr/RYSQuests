@@ -1324,13 +1324,19 @@ public final class MapCanvas {
     /**
      * Roads between chapters: only those of the hovered chapter and the open one, and on the epoch level those between the
      * chapters of the epoch in focus. Dashed, with a slight bow so that they read as links, not as roads inside a chapter.
+     * An authored map flies to a whole chapter, where a sheaf of them would cross its laid out roads: from the chapter level on
+     * it shows only those of the quest under the pointer and of the selected one. The chapter card names the chapters anyway.
      */
     private int drawCross(GuiGraphics g, Theme t, Frame f, List<MapBook.Edge> cross, float sw) {
         int drawn = 0;
         Level level = levelAt(f.s);
+        boolean ofQuest = layout.form == MapForm.AUTHORED && level.ordinal() >= Level.CHAPTER.ordinal();
         for (MapBook.Edge edge : cross) {
             int a = edge.from();
             int b = edge.to();
+            if (ofQuest && a != selected && b != selected && a != hoverQuest && b != hoverQuest) {
+                continue;
+            }
             int ca = map.quests().get(a).chapter();
             int cb = map.quests().get(b).chapter();
             boolean hovered = hoverChapter >= 0 && (ca == hoverChapter || cb == hoverChapter);

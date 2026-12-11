@@ -194,8 +194,10 @@
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
 - 0.2.29 (черновик, 11.12.2026):
   - Своя раскладка карты: сборка может задать путь каждой дороги внутри главы (`roads` в `layout.json`), и дороги обходят чужие квесты углами, а не пересекаются косыми линиями. Дорогу, которая ничего не добавляет к соседним, можно не рисовать, сама зависимость остаётся.
+  - На такой карте внутри главы пунктир к другим главам виден только у выбранного квеста и у того, на который навёл курсор.
   EN (draft):
   - Authored map layout: a pack can give every road inside a chapter its own way (`roads` in `layout.json`), so roads turn corners around other quests instead of crossing at a slant. A road that adds nothing to its neighbours can be left undrawn, the dependency stays.
+  - On such a map, inside a chapter, the dashed links to other chapters show only for the selected quest and the one under the pointer.
 - 0.2.28 (черновик, 10.12.2026):
   - Своя раскладка карты: полёт к главе показывает её целиком рядом с карточкой главы, даже большую. Названия цехов появляются, когда приближаешь карту.
   - Дороги к главной линии главы идут вдоль неё углом, а не диагоналями через всю главу (строки `buses` в `layout.json`).
