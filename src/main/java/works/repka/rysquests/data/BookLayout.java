@@ -54,10 +54,11 @@ public record BookLayout(MapForm form, String hash, Map<String, Point> nodes, Ma
      * @param texts words on the canvas from the book's lang: the name of a belt, a word at a wall, a note
      * @param buses rows of a chapter's trunk: {@code [chapterIndex, y]}. A road inside the chapter between a quest on such a row and
      *              one off it is drawn as an elbow, along the row and then straight across to the other quest
+     * @param roads the way of single roads inside a chapter, see {@link Road}; a road named here does not bend on the rows
      */
     public record Decor(Map<String, List<Float>> regions, Map<String, List<Float>> labels, List<List<Float>> wheels, List<List<Float>> marks,
             List<List<Float>> arms, List<List<Float>> turns, List<String> mains, List<List<Float>> frames, List<List<Float>> captions,
-            List<List<Float>> lines, List<Note> texts, List<List<Float>> buses) {
+            List<List<Float>> lines, List<Note> texts, List<List<Float>> buses, List<Road> roads) {
         public static final Decor EMPTY = new Decor(Map.of(), Map.of(), List.of(), List.of(), List.of(), List.of());
         private static final Codec<List<Float>> NUMBERS = Codec.FLOAT.listOf();
         public static final Codec<Decor> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -72,7 +73,8 @@ public record BookLayout(MapForm form, String hash, Map<String, Point> nodes, Ma
                 NUMBERS.listOf().optionalFieldOf("captions", List.of()).forGetter(Decor::captions),
                 NUMBERS.listOf().optionalFieldOf("lines", List.of()).forGetter(Decor::lines),
                 Note.CODEC.listOf().optionalFieldOf("texts", List.of()).forGetter(Decor::texts),
-                NUMBERS.listOf().optionalFieldOf("buses", List.of()).forGetter(Decor::buses)
+                NUMBERS.listOf().optionalFieldOf("buses", List.of()).forGetter(Decor::buses),
+                Road.CODEC.listOf().optionalFieldOf("roads", List.of()).forGetter(Decor::roads)
         ).apply(instance, Decor::new));
 
         public Decor {
@@ -88,12 +90,13 @@ public record BookLayout(MapForm form, String hash, Map<String, Point> nodes, Ma
             lines = List.copyOf(lines);
             texts = List.copyOf(texts);
             buses = List.copyOf(buses);
+            roads = List.copyOf(roads);
         }
 
         /** The decor the engine's own forms lay out, without the parts only an authored map has. */
         public Decor(Map<String, List<Float>> regions, Map<String, List<Float>> labels, List<List<Float>> wheels, List<List<Float>> marks,
                 List<List<Float>> arms, List<List<Float>> turns) {
-            this(regions, labels, wheels, marks, arms, turns, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+            this(regions, labels, wheels, marks, arms, turns, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
         }
 
         public boolean isEmpty() {
@@ -102,7 +105,30 @@ public record BookLayout(MapForm form, String hash, Map<String, Point> nodes, Ma
 
         /** Whether it holds any of the parts only an authored map has. */
         public boolean authoredParts() {
-            return !mains.isEmpty() || !frames.isEmpty() || !captions.isEmpty() || !lines.isEmpty() || !texts.isEmpty() || !buses.isEmpty();
+            return !mains.isEmpty() || !frames.isEmpty() || !captions.isEmpty() || !lines.isEmpty() || !texts.isEmpty() || !buses.isEmpty()
+                    || !roads.isEmpty();
+        }
+    }
+
+    /**
+     * The way of one road of an authored map.
+     *
+     * @param from id of the quest that is required
+     * @param to id of the quest that requires it
+     * @param via the points the road bends at, in order from {@code from}: {@code [x0, y0, x1, y1, ...]}; empty for a straight road
+     * @param hidden the road is not drawn: the same is told by the roads through a quest between the two. The dependency stays
+     */
+    public record Road(String from, String to, List<Float> via, boolean hidden) {
+        public static final Codec<Road> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("from").forGetter(Road::from),
+                Codec.STRING.fieldOf("to").forGetter(Road::to),
+                Codec.FLOAT.listOf().comapFlatMap(list -> list.size() % 2 == 0 ? DataResult.success(list) : DataResult.error(() -> "\"via\" is [x0, y0, x1, y1, ...]"), list -> list)
+                        .optionalFieldOf("via", List.of()).forGetter(Road::via),
+                Codec.BOOL.optionalFieldOf("hidden", false).forGetter(Road::hidden)
+        ).apply(instance, Road::new));
+
+        public Road {
+            via = List.copyOf(via);
         }
     }
 

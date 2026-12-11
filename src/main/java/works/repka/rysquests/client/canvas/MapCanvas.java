@@ -1224,7 +1224,22 @@ public final class MapCanvas {
                 cross.add(edge);
                 continue;
             }
-            if (!f.visibleBox(Math.min(x[a], x[b]), Math.min(y[a], y[b]), Math.max(x[a], x[b]), Math.max(y[a], y[b]))) {
+            CanvasLayout.Road road = road(a, b);
+            if (road != null && road.hidden() && !onRoute) {
+                continue;
+            }
+            float bx0 = Math.min(x[a], x[b]);
+            float by0 = Math.min(y[a], y[b]);
+            float bx1 = Math.max(x[a], x[b]);
+            float by1 = Math.max(y[a], y[b]);
+            int bends = road == null ? 0 : road.via().size() / 2;
+            for (int i = 0; i < bends; i++) {
+                bx0 = Math.min(bx0, road.via().get(2 * i));
+                by0 = Math.min(by0, road.via().get(2 * i + 1));
+                bx1 = Math.max(bx1, road.via().get(2 * i));
+                by1 = Math.max(by1, road.via().get(2 * i + 1));
+            }
+            if (!f.visibleBox(bx0, by0, bx1, by1)) {
                 continue;
             }
             float x1 = f.px(x[a]) / PER_GUI;
@@ -1235,17 +1250,20 @@ public final class MapCanvas {
                 continue;
             }
             drawn++;
-            // an authored chapter's trunk: a road to a quest on its row bends and runs along the row, as on a conveyor
+            // an authored map gives the road its own way; without one a road to a quest on the chapter's trunk row bends and
+            // runs along the row, as on a conveyor
+            if (seg.length < 4 * (bends + 1)) {
+                seg = new float[4 * (bends + 1)];
+            }
             int segs = 1;
             seg[0] = x1;
             seg[1] = y1;
-            float[] elbow = elbow(a, b);
+            for (int i = 0; i < bends; i++) {
+                bend(segs++, f.px(road.via().get(2 * i)) / PER_GUI, f.py(road.via().get(2 * i + 1)) / PER_GUI);
+            }
+            float[] elbow = road == null ? elbow(a, b) : null;
             if (elbow != null) {
-                seg[2] = f.px(elbow[0]) / PER_GUI;
-                seg[3] = f.py(elbow[1]) / PER_GUI;
-                seg[4] = seg[2];
-                seg[5] = seg[3];
-                segs = 2;
+                bend(segs++, f.px(elbow[0]) / PER_GUI, f.py(elbow[1]) / PER_GUI);
             }
             seg[4 * segs - 2] = x2;
             seg[4 * segs - 1] = y2;
@@ -1344,8 +1362,35 @@ public final class MapCanvas {
         return drawn;
     }
 
-    /** Scratch for the one or two segments of a road. */
-    private final float[] seg = new float[8];
+    /** Scratch for the segments of a road, four numbers each. */
+    private float[] seg = new float[16];
+
+    /** Ends segment {@code next - 1} of {@link #seg} at a point and starts the next one there. */
+    private void bend(int next, float x, float y) {
+        seg[4 * next - 2] = x;
+        seg[4 * next - 1] = y;
+        seg[4 * next] = x;
+        seg[4 * next + 1] = y;
+    }
+
+    /** The ways of roads by {@link #edgeKey}, for {@link #layout} as it was when {@link #roadsFor} was taken. */
+    private final Map<Long, CanvasLayout.Road> roads = new java.util.HashMap<>();
+    @Nullable
+    private CanvasLayout roadsFor;
+
+    /** The way an authored map gives the road from quest {@code a} to quest {@code b}, or null when it gives none. */
+    @Nullable
+    private CanvasLayout.Road road(int a, int b) {
+        if (roadsFor != layout) {
+            roadsFor = layout;
+            roads.clear();
+            for (CanvasLayout.Road road : layout.extras.roads()) {
+                roads.put(edgeKey(road.from(), road.to()), road);
+            }
+        }
+        return roads.isEmpty() ? null : roads.get(edgeKey(a, b));
+    }
+
     /** Trunk rows by chapter index, for {@link #layout} as it was when {@link #busFor} was taken. */
     private float[][] buses = new float[0][];
     @Nullable

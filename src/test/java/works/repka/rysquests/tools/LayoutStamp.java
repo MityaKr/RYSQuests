@@ -132,6 +132,15 @@ public final class LayoutStamp {
                 badRows.add("bus " + row);
             }
         }
+        for (BookLayout.Road road : layout.decor().roads()) {
+            ResourceLocation from = ResourceLocation.tryParse(road.from());
+            ResourceLocation to = ResourceLocation.tryParse(road.to());
+            int a = from == null ? -1 : map.quest(from);
+            int b = to == null ? -1 : map.quest(to);
+            if (a < 0 || b < 0 || map.edges().stream().noneMatch(edge -> edge.from() == a && edge.to() == b)) {
+                badRows.add("road " + road.from() + " -> " + road.to());
+            }
+        }
         for (List<Float> row : layout.decor().captions()) {
             if (row.size() < 4 || !inRange(row.get(0), chapters)) {
                 badRows.add("caption " + row);
@@ -223,9 +232,9 @@ public final class LayoutStamp {
         String out = matcher.find() ? text.substring(0, matcher.start()) + "\"hash\": \"" + hash + "\"" + text.substring(matcher.end()) : EditorFiles.layoutText(signed);
         Files.writeString(file, out, StandardCharsets.UTF_8);
         long mains = java.util.stream.IntStream.range(0, read.kind.length).filter(read::hub).count();
-        report.append(String.format("stamped %s: form %s, %d quests in %d chapters, %d main tiles, %d frames, %d captions, %d lines, %d words, %d trunk rows, hash %s",
+        report.append(String.format("stamped %s: form %s, %d quests in %d chapters, %d main tiles, %d frames, %d captions, %d lines, %d words, %d trunk rows, %d roads, hash %s",
                 file, signed.form().getSerializedName(), map.quests().size(), map.chapters().size(), mains, read.extras.frames().size(), read.extras.captions().size(),
-                read.extras.lines().size(), read.extras.notes().size(), read.extras.buses().size(), hash));
+                read.extras.lines().size(), read.extras.notes().size(), read.extras.buses().size(), read.extras.roads().size(), hash));
         return report.toString();
     }
 

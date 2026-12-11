@@ -363,6 +363,19 @@ public final class EditorFiles {
                     out.append(",\n    \"buses\": ");
                     appendRows(out, decor.buses());
                 }
+                if (!decor.roads().isEmpty()) {
+                    out.append(",\n    \"roads\": [");
+                    separator = "\n";
+                    for (BookLayout.Road road : decor.roads()) {
+                        out.append(separator).append("      {\"from\": ").append(GSON.toJson(road.from())).append(", \"to\": ").append(GSON.toJson(road.to()));
+                        if (!road.via().isEmpty()) {
+                            out.append(", \"via\": ").append(numbers(road.via()));
+                        }
+                        out.append(road.hidden() ? ", \"hidden\": true}" : "}");
+                        separator = ",\n";
+                    }
+                    out.append("\n    ]");
+                }
             }
             out.append("\n  }");
         }

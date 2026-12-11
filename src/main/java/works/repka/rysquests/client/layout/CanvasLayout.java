@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
 import works.repka.rysquests.data.BookLayout;
 import works.repka.rysquests.data.MapForm;
 
@@ -194,9 +195,14 @@ public final class CanvasLayout {
     public record Bus(int chapter, float y) {
     }
 
-    /** What only an authored map has: its main tiles, frames, captions, lines, words and the rows of its trunks. */
-    public record Extras(List<String> mains, List<Frame> frames, List<Caption> captions, List<Line> lines, List<BookLayout.Note> notes, List<Bus> buses) {
-        public static final Extras NONE = new Extras(List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+    /** The way of the road from quest {@code from} to quest {@code to}, by quest index: the points it bends at, or not drawn at all. */
+    public record Road(int from, int to, List<Float> via, boolean hidden) {
+    }
+
+    /** What only an authored map has: its main tiles, frames, captions, lines, words, the rows of its trunks and the ways of its roads. */
+    public record Extras(List<String> mains, List<Frame> frames, List<Caption> captions, List<Line> lines, List<BookLayout.Note> notes, List<Bus> buses,
+            List<Road> roads) {
+        public static final Extras NONE = new Extras(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
 
         public Extras {
             mains = List.copyOf(mains);
@@ -205,6 +211,7 @@ public final class CanvasLayout {
             lines = List.copyOf(lines);
             notes = List.copyOf(notes);
             buses = List.copyOf(buses);
+            roads = List.copyOf(roads);
         }
 
         /** The heights of the trunk rows of a chapter, empty when its roads all run straight. */
@@ -494,8 +501,13 @@ public final class CanvasLayout {
         for (Bus bus : extras.buses()) {
             busRows.add(List.of((float) bus.chapter(), tenth(bus.y())));
         }
+        List<BookLayout.Road> roadRows = new ArrayList<>();
+        for (Road road : extras.roads()) {
+            roadRows.add(new BookLayout.Road(book.quests().get(road.from()).id().toString(), book.quests().get(road.to()).id().toString(),
+                    road.via().stream().map(CanvasLayout::tenth).toList(), road.hidden()));
+        }
         return new BookLayout(form, hash, nodes, areas, new BookLayout.Decor(regionMap, labelMap, wheelRows, markRows, armRows, turnRows, extras.mains(), frameRows,
-                captionRows, lineRows, extras.notes(), busRows));
+                captionRows, lineRows, extras.notes(), busRows, roadRows));
     }
 
     /**
@@ -610,7 +622,20 @@ public final class CanvasLayout {
                 buses.add(new Bus(chapter, row.get(1)));
             }
         }
-        return new Extras(decor.mains(), frames, captions, lines, decor.texts(), buses);
+        List<Road> roads = new ArrayList<>();
+        for (BookLayout.Road road : decor.roads()) {
+            int from = quest(book, road.from());
+            int to = quest(book, road.to());
+            if (from >= 0 && to >= 0) {
+                roads.add(new Road(from, to, road.via(), road.hidden()));
+            }
+        }
+        return new Extras(decor.mains(), frames, captions, lines, decor.texts(), buses, roads);
+    }
+
+    private static int quest(MapBook book, String id) {
+        ResourceLocation key = ResourceLocation.tryParse(id);
+        return key == null ? -1 : book.quest(key);
     }
 
     private static Region region(List<Float> shape) {
@@ -725,7 +750,8 @@ public final class CanvasLayout {
             }
         }
         if (!extras.mains().equals(other.extras.mains()) || !extras.frames().equals(other.extras.frames()) || !extras.captions().equals(other.extras.captions())
-                || !extras.notes().equals(other.extras.notes()) || !extras.buses().equals(other.extras.buses()) || extras.lines().size() != other.extras.lines().size()) {
+                || !extras.notes().equals(other.extras.notes()) || !extras.buses().equals(other.extras.buses()) || !extras.roads().equals(other.extras.roads())
+                || extras.lines().size() != other.extras.lines().size()) {
             return false;
         }
         for (int i = 0; i < extras.lines().size(); i++) {

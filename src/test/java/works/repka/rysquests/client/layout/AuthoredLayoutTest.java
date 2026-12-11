@@ -76,7 +76,12 @@ class AuthoredLayoutTest {
                   {"at": [100, -56], "key": "book.t.breach", "kind": "wall"},
                   {"at": [20, 20], "key": "book.t.note"}
                 ],
-                "buses": [[0, 0], [1, 0], [9, 5]]
+                "buses": [[0, 0], [1, 0], [9, 5]],
+                "roads": [
+                  {"from": "t:c1/a", "to": "t:c1/b", "via": [0, 12.5, 30, 12.5]},
+                  {"from": "t:c1/b", "to": "t:c1/c", "hidden": true},
+                  {"from": "t:c1/a", "to": "t:gone"}
+                ]
               }
             }
             """;
@@ -124,6 +129,10 @@ class AuthoredLayoutTest {
         assertEquals(2, layout.extras.buses().size(), "the trunk row of a chapter not on the map is left out");
         assertEquals(1, layout.extras.busesOf(0).length);
         assertEquals(0, layout.extras.busesOf(5).length);
+        assertEquals(2, layout.extras.roads().size(), "a road to a quest not on the map is left out");
+        assertEquals(List.of(0f, 12.5f, 30f, 12.5f), layout.extras.roads().get(0).via());
+        assertTrue(layout.extras.roads().get(1).hidden());
+        assertTrue(report.contains("road t:c1/a -> t:gone"), "a road no dependency draws is said: " + report);
         assertTrue(report.contains("bus [9.0"), "a trunk row of a chapter not on the map is said: " + report);
 
         // what an operator's client keeps and sends is the same canvas again
