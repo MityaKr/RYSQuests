@@ -101,10 +101,7 @@ final class QuestFacts {
     }
 
     static ItemStack stack(ItemReward reward) {
-        ItemStack stack = reward.components().isPresent() ? new ItemStack(BuiltInRegistries.ITEM.get(reward.item()), reward.count())
-                : TaskText.stackOf(reward.item()).copyWithCount(reward.count());
-        reward.components().ifPresent(stack::applyComponents);
-        return stack;
+        return TaskText.rewardStack(reward);
     }
 
     /** Whether the task takes something with the submit button: items, fluid or experience. */

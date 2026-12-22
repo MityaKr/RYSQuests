@@ -96,6 +96,28 @@ public record ItemTask(
         return true;
     }
 
+    /**
+     * The stack the book shows for this task: the given picture with the components the task asks for, so that an item
+     * named by a component reads by its own name (a RYSMachines controller of one machine, not "Machine controller").
+     * Without components the picture is returned as it is; removals in the patch are not shown, as {@link #matches} skips them.
+     */
+    public net.minecraft.world.item.ItemStack shown(net.minecraft.world.item.ItemStack picture) {
+        Optional<DataComponentPatch> patch = nbt.flatMap(ComponentMatch::components);
+        if (picture.isEmpty() || patch.isEmpty() || patch.get().isEmpty()) {
+            return picture;
+        }
+        net.minecraft.world.item.ItemStack stack = picture.copy();
+        for (var entry : patch.get().entrySet()) {
+            entry.getValue().ifPresent(value -> put(stack, entry.getKey(), value));
+        }
+        return stack;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> void put(net.minecraft.world.item.ItemStack stack, net.minecraft.core.component.DataComponentType<T> type, Object value) {
+        stack.set(type, (T) value);
+    }
+
     @Override
     public List<ItemRef> itemRefs() {
         List<ItemRef> refs = new ArrayList<>(anyOf);

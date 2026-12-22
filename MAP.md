@@ -1,8 +1,8 @@
 # Карта проекта RYSQuests
 
-Собрана `_shared/tools/make-map.py` 2026-12-10. Руками не править: после структурных правок пересобрать.
+Собрана `_shared/tools/make-map.py` 2026-12-22. Руками не править: после структурных правок пересобрать.
 
-Java: 435 файлов, 80737 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `src/autotest/guides_pack/assets/design/lang/ru_ru.json`, `src/main/resources/assets/rysquests/lang/en_us.json`.
+Java: 436 файлов, 81126 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `src/autotest/guides_pack/assets/design/lang/ru_ru.json`, `src/main/resources/assets/rysquests/lang/en_us.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -18,7 +18,7 @@ Java: 435 файлов, 80737 строк. Переводы: `examples/example_pa
 - `run-a/` — 43 файлов
 - `run-b/` — 37 файлов
 - `run-map/` — 1 файлов
-- `src/` — 660 файлов
+- `src/` — 661 файлов
 - `tools/` — 3 файлов
 
 ## `src/autotest/java` — пакет `works.repka.rysquests.client`
@@ -118,7 +118,7 @@ Java: 435 файлов, 80737 строк. Переводы: `examples/example_pa
 
 **client.canvas** (4)
 - `Camera` 117 — Where the canvas looks: the canvas point in the middle of the view and the scale in mockup pixels per canvas unit.
-- `MapCanvas` 2130 — The canvas of the map ("Полотно"): a book laid out in one form, drawn in a rectangle with a camera over it.
+- `MapCanvas` 2254 — The canvas of the map ("Полотно"): a book laid out in one form, drawn in a rectangle with a camera over it.
 - `MapLayouts` 222 — Where the client gets a book's canvas, by the plan's order: the layout that came with the book when it fits (layout.json), else one laid out before and kept by the book's layout ha…
 - `NodeGrid` 123 — Nodes of a layout in square cells, to find the node under the pointer and count nodes under a label without a scan.
 
@@ -146,7 +146,7 @@ Java: 435 файлов, 80737 строк. Переводы: `examples/example_pa
 - `Recipes` 68 — The recipe viewer, if any.
 
 **client.layout** (12)
-- `CanvasLayout` 695 — The whole canvas of a book in one form: where every quest stands, the shapes of chapters, the orbits of wheels, the marks and labels of epochs and the trunk's turns.
+- `CanvasLayout` 778 — The whole canvas of a book in one form: where every quest stands, the shapes of chapters, the orbits of wheels, the marks and labels of epochs and the trunk's turns.
 - `ChapterLayout` 386 — The automatic layout of a chapter on the map (ADR-44).
 - `FormFacts` 20 — What the galaxy form makes of a book, for the words of the form preview (picture 07): "4 основные главы и 63 главы по отдельным модам ...
 - `Forms` 880 — The four forms of the canvas, ported from the approved Python layouts: serpentine: the story as one band laid in rows that turn, cut at epoch boundaries (quests-layouts-fable, auth…
@@ -187,7 +187,7 @@ Java: 435 файлов, 80737 строк. Переводы: `examples/example_pa
 - `ClosedBookLine` 50 — "Книга закрыта для игроков" (picture 08, plan section 4): a narrow line under the header while the book is closed, for operators only.
 - `DetailPanel` 223 — The detail panel on the right: a quest, a chapter, an offer, an achievement, an issue of the check (mockup .panel, pictures 11, 16, 17, 25, 28).
 - `DispenserScreen` 644 — The window of the dispenser (shop plan, section 4.2, mockup 06): on the left the trades a dispenser can buy, with a search; on the right where the coins come from, where the goods …
-- `EdText` 176 — Tasks, rewards and types of quests in the editor's plain words (pictures 33, 34, 35b): "Получить: Медная катушка ×1", "25 опыта".
+- `EdText` 182 — Tasks, rewards and types of quests in the editor's plain words (pictures 33, 34, 35b): "Получить: Медная катушка ×1", "25 опыта".
 - `EdUi` 588 — The small pieces the editor's pages share, at the sizes of the mockups (ui.css): an input (.inp), a field with its label (.fld), buttons (.btn, .btn.sm, .tb), the dashed "+" button…
 - `EditorBook` 687 — The editor's draft on this client (plan, section 6): one for the book, whatever editor page is open.
 - `EditorChecks` 242 — What "Проверка" finds in the draft (pictures 37, 37b), in the author's words, each with ways to fix it: errors a player runs into (a link to a page that is not there, a quest waiti…
@@ -221,13 +221,13 @@ Java: 435 файлов, 80737 строк. Переводы: `examples/example_pa
 - `MapFormPage` 241 — "Вид карты" (picture 36): the four forms laid out on the author's own quests, dots coloured by epoch, a line of reason under each.
 - `MapFormStep` 541 — "Какой будет карта?" (pictures 07, 07b): the four forms laid out on the book's own quests by the map's engine (preview), the advised one first and the others in turn, each with a l…
 - `MapTab` 135 — The "Map" tab: the Sidebar on the left and, right of it, the map (MapView, the canvas with its tools and the QuestPanel) or the list (QuestListView with its own panel).
-- `MapView` 1144 — The map ("Полотно", pictures 13 to 18, 22, 41 to 47, 49): the MapCanvas with the tools over it and the panel on the right.
+- `MapView` 1147 — The map ("Полотно", pictures 13 to 18, 22, 41 to 47, 49): the MapCanvas with the tools over it and the panel on the right.
 - `MatrixView` 612 — The matrix template: design/Mining.dc.html, and with compact the grid of design/Atlas.dc.html.
 - `NewBookView` 289 — "Новая книга" (picture 09a): the book's name, an icon from the hand, and one question that may go unanswered, "Как устроена сборка?": the answer picks the map form (FirstRun.Answer…
 - `NowView` 687 — "Now" (plan, section 3; pictures 11, 12, 12b, 12c, 46b): the next step of the book in a card, rewards to take and quests in work on the left, what can be done in the current chapte…
 - `Plural` 38 — Word forms for a number written in full ("2 400 монет", "1 монета"), with the .one, .few, .many keys that counted reads.
 - `PublishQuestion` 125 — "Открыть книгу игрокам?" (picture 10, plan section 4): before the book opens, the question says whether the check found errors, how many chapters and quests players will see and in…
-- `QuestFacts` 249 — What the pages of the book need to know about a quest and do with it, without drawing anything: tasks done, what it takes and what the player holds of it, its rewards as items, cla…
+- `QuestFacts` 246 — What the pages of the book need to know about a quest and do with it, without drawing anything: tasks done, what it takes and what the player holds of it, its rewards as items, cla…
 - `QuestForm` 385 — The form of a quest on the right of the editor's map (pictures 33, 34, 33c; compact 46e): name and icon, the type as one switch "Основной | Побочный | Веха", "+ Следующий", "+ Побо…
 - `QuestListView` 945 — The list mode of the "Map" tab (plan, section 3, "List"; pictures 19, 19b, 19c): the same sidebar, "Карта | Список" above, and the level the sidebar chose.
 - `QuestPanel` 1538 — The quest panel (plan, section 3, "Quest"; pictures 17, 20, 21, 21b, 22): one panel for the map, the list and "Now".
@@ -251,7 +251,7 @@ Java: 435 файлов, 80737 строк. Переводы: `examples/example_pa
 - `TabsEditorView` 488 — The editor's "Вкладки" (picture 40): the sidebar lists the book's tabs as players see them and the author's tabs inside "Гайды", the matrices "Атлас сборки" and "Атлас добычи" amon…
 - `TaskPicker` 457 — "Что нужно сделать?" (picture 34): the kinds of tasks in plain words on the left, the form of the chosen kind on the right with the line "Игрок увидит: …", and "Добавить задачу".
 - `TaskRow` 223 — A task of a quest in the detail panel (mockup .task, picture 20): the task's action as its title ("Получить: Электромеханизм"), one line of state under it, the progress written onc…
-- `TaskText` 152 — How tasks read and look on the screen and on the board.
+- `TaskText` 160 — How tasks read and look on the screen and on the board.
 - `TextArea` 389 — An editable text in the interface's own font, in one line or wrapped.
 - `TextBlock` 406 — Lays out parsed quest text with word wrap, inline item icons, clickable links and spoilers.
 - `Ui` 835 — One frame of drawing.
@@ -265,7 +265,7 @@ Java: 435 файлов, 80737 строк. Переводы: `examples/example_pa
 - `BookAssets` 160 — The translations and pictures of the editor's folder that the book refers to.
 - `BookHash` 108 — SHA-256 of the canonical JSON of the linked book: sorted entries, sorted object keys.
 - `BookHolder` 37 — The book currently loaded on the server, replaced as a whole on each reload.
-- `BookLayout` 206 — The baked map of the book, rysquests/layout.json beside book.json.
+- `BookLayout` 236 — The baked map of the book, rysquests/layout.json beside book.json.
 - `BookLoader` 105 — Loads the book from datapacks.
 - `BookMeta` 204 — Book-wide settings, from book.json.
 - `BookParser` 205 — Turns the files of a datapack into a RawBook.
@@ -303,7 +303,7 @@ Java: 435 файлов, 80737 строк. Переводы: `examples/example_pa
 **editor** (8)
 - `BookDraft` 291 — Everything the editor changed in the book and has not saved yet (plan, section 6): whole chapters with their quests, the book's settings, shop offers, achievements, guides, the aut…
 - `EditorDrafts` 145 — Unsaved work of the quest editor, kept on disk between sessions so that closing the game loses nothing (plan, section 6).
-- `EditorFiles` 522 — Writes what the editor saves into a folder laid out like a pack.
+- `EditorFiles` 539 — Writes what the editor saves into a folder laid out like a pack.
 - `EditorFolder` 54 — The folder the editor writes to.
 - `EditorService` 396 — Saves what an author made in the book.
 - `OfferEdits` 249 — What the editor's "Магазин" (picture 39, ADR-58) changes in a trade, with no screen in it, so that the tests can check that every edit keeps what it does not touch: the line of the…
@@ -433,7 +433,7 @@ Java: 435 файлов, 80737 строк. Переводы: `examples/example_pa
 - `CounterTask` 43 — Done when a named counter of the owner of progress reaches a value (task 8.4 of the Engine of Destruction).
 - `FluidTask` 45 — Requires an amount of a fluid in containers the player carries, in millibuckets.
 - `ItemRef` 37 — An item id or, written with a leading #, an item tag.
-- `ItemTask` 106 — Requires an item, a tag, or any of several of them.
+- `ItemTask` 128 — Requires an item, a tag, or any of several of them.
 - `KillTask` 30 — Completed after killing a number of entities of one type.
 - `ScriptTask` 30 — Progress comes from a script, asked on the same schedule as other polled tasks.
 - `StatTask` 31 — Completed when a player statistic reaches a value.
@@ -459,7 +459,7 @@ Java: 435 файлов, 80737 строк. Переводы: `examples/example_pa
 - `ItemLinkIndexTest` 180 — The book's index for the recipe viewer's item links (plan _audit/ryscope-quests, step 2): which offers and quests an item leads to, in which role, and the spoiler rule: only what t…
 
 **client.layout** (8)
-- `AuthoredLayoutTest` 188 — The form authored (plan of the Engine of Destruction's book, stage 1): a book drawn only from its own layout.json, with the main tiles, frames, captions, lines and words of the fil…
+- `AuthoredLayoutTest` 215 — The form authored (plan of the Engine of Destruction's book, stage 1): a book drawn only from its own layout.json, with the main tiles, frames, captions, lines and words of the fil…
 - `CanvasLayoutTest` 273 — The canvas layout on made up books and on the real books of RepYS and ATM10: chapters never overlap, labels stay in their chapters, every quest on the map is placed inside its chap…
 - `ChapterLayoutTest` 217
 - `EmptyChapterLayoutTest` 30 — A book from nothing starts with one empty chapter: in every form it has a chapter's shape and room for its label, not a sliver.
@@ -547,9 +547,10 @@ Java: 435 файлов, 80737 строк. Переводы: `examples/example_pa
 - `TradeCoreTest` 374 — The trade without a player (shop plan, step M5): an owner who is offline, a treasury spent without the right, no room, a trade made as many times as it can, a delivery, the history…
 - `TreasuryRightTest` 81 — The team's treasury is spent only with the team's right to it (ADR-52); putting money in needs none.
 
-**task** (1)
+**task** (2)
+- `ItemTaskShownTest` 58 — The book names a task's item by the stack the task asks for, components included: a RYSMachines controller carries its machine in a component and takes its name from it, so a bare …
 - `XpTaskTest` 33
 
 **tools** (2)
-- `LayoutStamp` 238 — Signs a layout.json that a pack's generator or its author wrote: reads the book beside it as the server does, checks that the file holds the whole map and puts the book's layout ha…
+- `LayoutStamp` 252 — Signs a layout.json that a pack's generator or its author wrote: reads the book beside it as the server does, checks that the file holds the whole map and puts the book's layout ha…
 - `StampLayout` 30 — The task gradlew stampLayout -Pbook=: signs its layout.json with LayoutStamp.

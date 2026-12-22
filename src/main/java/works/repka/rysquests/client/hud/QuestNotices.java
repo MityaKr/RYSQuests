@@ -161,7 +161,7 @@ public final class QuestNotices {
             } else if (reward instanceof CurrencyReward coins) {
                 parts.add("coin".equals(coins.id()) ? word("rysquests.plural.coin", coins.amount()) : coins.amount() + " " + coins.id());
             } else if (reward instanceof ItemReward item) {
-                parts.add(TaskText.stackOf(item.item()).getHoverName().getString() + (item.count() > 1 ? " ×" + item.count() : ""));
+                parts.add(TaskText.rewardStack(item).getHoverName().getString() + (item.count() > 1 ? " ×" + item.count() : ""));
             } else {
                 return "";
             }
@@ -242,7 +242,7 @@ public final class QuestNotices {
                 case XpReward xp when xp.points().isPresent() -> Notice.Chip.xp(String.valueOf(xp.points().get()));
                 case XpReward xp when xp.levels().isPresent() -> Notice.Chip.xp(word("rysquests.plural.level", xp.levels().get()));
                 case CurrencyReward coins -> Notice.Chip.coins(String.valueOf(coins.amount()));
-                case ItemReward item -> Notice.Chip.item(TaskText.stackOf(item.item()), item.count() > 1 ? "×" + item.count() : "");
+                case ItemReward item -> Notice.Chip.item(TaskText.rewardStack(item).copyWithCount(1), item.count() > 1 ? "×" + item.count() : "");
                 case RandomReward random -> Notice.Chip.random();
                 case LootTableReward loot -> Notice.Chip.random();
                 case ChoiceReward choice -> Notice.Chip.choice(t("rysquests.notice.choice_chip", choice.of().size()));

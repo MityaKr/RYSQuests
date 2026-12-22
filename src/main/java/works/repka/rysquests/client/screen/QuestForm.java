@@ -189,9 +189,9 @@ final class QuestForm {
                 ui.labelFit(Ui.counted("rysquests.ed.reward.coins", coins.amount()), pen, cy, x + w - 30 - pen, 12.5f, Ui.REGULAR, ui.c("text.primary"));
             }
             case ItemReward item -> {
-                ui.item(TaskText.stackOf(item.item()), pen - 2, cy - 8, 16);
+                ui.item(TaskText.rewardStack(item).copyWithCount(1), pen - 2, cy - 8, 16);
                 pen += 16 + 6;
-                ui.labelFitTip(EdText.item(item.item()) + (item.count() > 1 ? " ×" + item.count() : ""), pen, cy, x + w - 30 - pen, 12.5f, Ui.REGULAR, ui.c("text.primary"));
+                ui.labelFitTip(TaskText.rewardStack(item).getHoverName().getString() + (item.count() > 1 ? " ×" + item.count() : ""), pen, cy, x + w - 30 - pen, 12.5f, Ui.REGULAR, ui.c("text.primary"));
             }
             default -> ui.labelFitTip(EdText.rewardShort(reward), pen, cy, x + w - 30 - pen, 12.5f, Ui.REGULAR, ui.c("text.primary"));
         }

@@ -84,12 +84,20 @@ public final class TaskText {
         }
         ItemRef ref = item.itemRefs().getFirst();
         if (!ref.tag()) {
-            return stackOf(ref.id());
+            return item.shown(stackOf(ref.id()));
         }
-        return BuiltInRegistries.ITEM.getTag(TagKey.create(Registries.ITEM, ref.id()))
+        return item.shown(BuiltInRegistries.ITEM.getTag(TagKey.create(Registries.ITEM, ref.id()))
                 .filter(tag -> tag.size() > 0)
                 .map(tag -> display(tag.get(0).value()))
-                .orElse(ItemStack.EMPTY);
+                .orElse(ItemStack.EMPTY));
+    }
+
+    /** A reward's item as it will be given: with its components, so it reads by the name the stack will have. */
+    public static ItemStack rewardStack(works.repka.rysquests.reward.ItemReward reward) {
+        ItemStack stack = reward.components().isPresent() ? new ItemStack(BuiltInRegistries.ITEM.get(reward.item()), reward.count())
+                : stackOf(reward.item()).copyWithCount(reward.count());
+        reward.components().ifPresent(stack::applyComponents);
+        return stack;
     }
 
     private static final java.util.Map<TaskDef, String> NAMES = new java.util.concurrent.ConcurrentHashMap<>();

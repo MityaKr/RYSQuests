@@ -192,6 +192,10 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.30 (черновик, 22.12.2026):
+  - Исправлено: задача на предмет с компонентами называла его именем голого предмета. Контроллер машины RYSMachines в задаче читался «Контроллер машины», теперь по имени своей машины («Контроллер Трофейной кузни»). Так же теперь называют и показывают предмет иконка квеста, стикер, подсказка «Как сделать», поиск, редактор и уведомление о награде с компонентами.
+  EN (draft):
+  - Fixed: a task for an item with components named it as the bare item. A RYSMachines machine controller read "Machine controller" in a task, now it reads by its machine ("Trophy Forge controller"). The quest icon, the sticker, the "How to make" hint, the search, the editor and the notice of a reward with components now name and show the item the same way.
 - 0.2.29 (черновик, 11.12.2026):
   - Своя раскладка карты: сборка может задать путь каждой дороги внутри главы (`roads` в `layout.json`), и дороги обходят чужие квесты углами, а не пересекаются косыми линиями. Дорогу, которая ничего не добавляет к соседним, можно не рисовать, сама зависимость остаётся.
   - На такой карте внутри главы пунктир к другим главам виден только у выбранного квеста и у того, на который навёл курсор.

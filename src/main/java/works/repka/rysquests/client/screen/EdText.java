@@ -43,6 +43,12 @@ final class EdText {
         return TaskText.stackOf(id).getHoverName().getString();
     }
 
+    /** An item task's item by the name its stack has, components included (a controller of one machine). */
+    private static String shownName(ItemTask item) {
+        ItemStack stack = TaskText.icon(item);
+        return stack.isEmpty() ? item.itemRefs().getFirst().id().toString() : stack.getHoverName().getString();
+    }
+
     /** What the task asks, as the task row and the table say it. */
     static String task(TaskDef task) {
         if (task.title().isPresent()) {
@@ -50,7 +56,7 @@ final class EdText {
         }
         return switch (task) {
             case ItemTask item -> {
-                String name = item.itemRefs().isEmpty() ? "?" : item.itemRefs().getFirst().tag() ? "#" + item.itemRefs().getFirst().id() : item(item.itemRefs().getFirst().id());
+                String name = item.itemRefs().isEmpty() ? "?" : item.itemRefs().getFirst().tag() ? "#" + item.itemRefs().getFirst().id() : shownName(item);
                 String key = switch (item.mode()) {
                     case CONSUME -> "rysquests.ed.task.text.submit";
                     case CRAFT -> "rysquests.ed.task.text.craft";
