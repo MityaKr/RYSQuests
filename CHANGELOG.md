@@ -192,6 +192,14 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.31 (черновик, 24.12.2026):
+  - Книга закрывается клавишей инвентаря (E), как и клавишей Esc: сначала раскрытый список, панель или страница, потом сама книга. В поиске, в редакторе и в имени новой книги буква печатается.
+  - Окна приёмника и раздатчика: E сначала закрывает раскрытый список.
+  - Нужно ядро RYSCore 1.29.0.
+  EN (draft):
+  - The inventory key (E) now closes the quest book, just like Esc: an open list, panel or page first, then the book. In the search, the editor and the name of a new book the letter is typed.
+  - Receiver and dispenser windows: E closes an open list first.
+  - Requires RYSCore 1.29.0.
 - 0.2.30 (черновик, 22.12.2026):
   - Исправлено: задача на предмет с компонентами называла его именем голого предмета. Контроллер машины RYSMachines в задаче читался «Контроллер машины», теперь по имени своей машины («Контроллер Трофейной кузни»). Так же теперь называют и показывают предмет иконка квеста, стикер, подсказка «Как сделать», поиск, редактор и уведомление о награде с компонентами.
   EN (draft):

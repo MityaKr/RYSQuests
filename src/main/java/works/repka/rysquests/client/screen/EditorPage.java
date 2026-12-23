@@ -80,6 +80,11 @@ abstract class EditorPage implements BookView, EditorSession {
     }
 
     @Override
+    public boolean typing() {
+        return fields.typing();
+    }
+
+    @Override
     public boolean key(int key) {
         if (key == 256 && choices.anyOpen()) {
             choices.close();

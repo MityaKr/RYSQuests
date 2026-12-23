@@ -18,8 +18,8 @@ import org.lwjgl.glfw.GLFW;
 import works.repka.ryscore.ui.Draw;
 import works.repka.ryscore.ui.Field;
 import works.repka.ryscore.ui.Icons;
+import works.repka.ryscore.ui.KeyedScreen;
 import works.repka.ryscore.ui.Kit;
-import works.repka.ryscore.ui.ScaledScreen;
 import works.repka.rysquests.block.ComparatorMode;
 import works.repka.rysquests.block.Dispenser;
 import works.repka.rysquests.block.DispenserMenu;
@@ -41,7 +41,7 @@ import works.repka.rysquests.network.DispenserConfigPayload;
  * <p>The window shows what the server sent ({@link DispenserView}); a change sends the whole settings, which the server checks and
  * sends back within a tick. A number field is not overwritten while the player types in it.
  */
-public final class DispenserScreen extends ScaledScreen implements MenuAccess<DispenserMenu> {
+public final class DispenserScreen extends KeyedScreen implements MenuAccess<DispenserMenu> {
     private static final int W = 860;
     private static final int H = 608;
     private static final int HEAD = 58;
@@ -141,7 +141,8 @@ public final class DispenserScreen extends ScaledScreen implements MenuAccess<Di
         return out;
     }
 
-    private boolean typing() {
+    @Override
+    protected boolean typing() {
         if (search != null && search.isFocused()) {
             return true;
         }
@@ -171,20 +172,15 @@ public final class DispenserScreen extends ScaledScreen implements MenuAccess<Di
     }
 
     @Override
-    public boolean keyPressed(int key, int scan, int modifiers) {
+    protected boolean onKey(int key, int scan, int modifiers) {
         if (outputList.keyPressed(key)) {
             return true;
         }
-        boolean typing = typing();
-        if (typing && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)) {
+        if (typing() && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)) {
             unfocusAll();
             return true;
         }
-        if (!typing && minecraft != null && minecraft.options.keyInventory.matches(key, scan)) {
-            onClose();
-            return true;
-        }
-        return super.keyPressed(key, scan, modifiers);
+        return super.onKey(key, scan, modifiers);
     }
 
     // --- what the server is asked ---
@@ -581,7 +577,7 @@ public final class DispenserScreen extends ScaledScreen implements MenuAccess<Di
     // --- input ---
 
     @Override
-    protected boolean onClick(double mouseX, double mouseY, int button) {
+    protected boolean onPress(double mouseX, double mouseY, int button) {
         if (kitHits.click(mouseX, mouseY, button)) {
             unfocusAll();
             return true;
@@ -607,7 +603,7 @@ public final class DispenserScreen extends ScaledScreen implements MenuAccess<Di
                 unfocusAll();
             }
         }
-        return super.onClick(mouseX, mouseY, button);
+        return super.onPress(mouseX, mouseY, button);
     }
 
     @Override

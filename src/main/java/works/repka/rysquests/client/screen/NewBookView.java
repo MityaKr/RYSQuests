@@ -280,6 +280,11 @@ final class NewBookView implements BookView {
     }
 
     @Override
+    public boolean typing() {
+        return name.focused();
+    }
+
+    @Override
     public void press(double x, double y, int button) {
         if (!name.contains(x, y)) {
             name.focus(false);

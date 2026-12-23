@@ -32,6 +32,11 @@ interface BookView {
         return false;
     }
 
+    /** The player types in a field of the view: the inventory key is a letter there, elsewhere it does what Esc does. */
+    default boolean typing() {
+        return false;
+    }
+
     /** A mouse button went down at this point, before any hit runs. */
     default void press(double x, double y, int button) {
     }

@@ -25,8 +25,8 @@ import works.repka.rysquests.data.ViewMode;
 import works.repka.rysquests.network.QuestActionPayload;
 import works.repka.ryscore.ui.Draw;
 import works.repka.ryscore.ui.Field;
+import works.repka.ryscore.ui.KeyedScreen;
 import works.repka.ryscore.ui.Kit;
-import works.repka.ryscore.ui.ScaledScreen;
 
 /**
  * The quest book window (plan, sections 2 and 7): one frame for everything. The {@link BookHeader} on top, under it the body: the
@@ -37,7 +37,7 @@ import works.repka.ryscore.ui.ScaledScreen;
  * <p>The screen keeps no page logic of its own: views come from {@link BookTabs}, numbers from {@link BookTallies}, lookups from
  * {@link BookData}, and the editor of the book from {@link EditorPages}. Small screens get the family's compact base 480×270.
  */
-public final class BookScreen extends ScaledScreen implements BookHeader.Host {
+public final class BookScreen extends KeyedScreen implements BookHeader.Host {
     private static final float DIM = 0.6f;
     private static final float WINDOW_W = 0.9375f;
     private static final float WINDOW_H = 0.91f;
@@ -521,12 +521,12 @@ public final class BookScreen extends ScaledScreen implements BookHeader.Host {
 
     // --- input ---
 
-    private boolean typing() {
+    private boolean fieldFocused() {
         return searchBox != null && searchBox.isFocused() || sectionSearch != null && sectionSearch.isFocused();
     }
 
     @Override
-    protected boolean onClick(double mouseX, double mouseY, int button) {
+    protected boolean onPress(double mouseX, double mouseY, int button) {
         if (dialog != null) {
             kitHits.click(mouseX, mouseY, button);
             return true;
@@ -554,7 +554,7 @@ public final class BookScreen extends ScaledScreen implements BookHeader.Host {
                 if (searchBox != null && searching == searchBox.isFocused()) {
                     searchBox.setFocused(false);
                 }
-                if (!typing()) {
+                if (!fieldFocused()) {
                     setFocused(null);
                 }
                 return true;
@@ -564,7 +564,7 @@ public final class BookScreen extends ScaledScreen implements BookHeader.Host {
             Recipes.showUsages(lastHovered);
             return true;
         }
-        return super.onClick(mouseX, mouseY, button);
+        return super.onPress(mouseX, mouseY, button);
     }
 
     /** Backspace and the mouse's back button: a page closes, otherwise the book goes back in its history. */
@@ -620,18 +620,30 @@ public final class BookScreen extends ScaledScreen implements BookHeader.Host {
     }
 
     @Override
-    public boolean charTyped(char c, int modifiers) {
+    protected boolean onChar(char c, int modifiers) {
         if (dialog != null) {
             return true;
         }
-        if (typing()) {
-            return super.charTyped(c, modifiers);
+        if (fieldFocused()) {
+            return super.onChar(c, modifiers);
         }
-        return shown != null && shown.typed(c) || super.charTyped(c, modifiers);
+        return shown != null && shown.typed(c) || super.onChar(c, modifiers);
+    }
+
+    /** Letters go to the search, to a field of the editor or to the name of a new book; the inventory key types there. */
+    @Override
+    protected boolean typing() {
+        return dialog == null && (fieldFocused() || shown != null && shown.typing());
+    }
+
+    /** The mouse's back button goes back first. */
+    @Override
+    protected boolean ownButton(int button) {
+        return button == GLFW.GLFW_MOUSE_BUTTON_4 || super.ownButton(button);
     }
 
     @Override
-    public boolean keyPressed(int key, int scan, int modifiers) {
+    protected boolean onKey(int key, int scan, int modifiers) {
         if (dialog != null) {
             return dialog.keyPressed(key);
         }
@@ -658,10 +670,10 @@ public final class BookScreen extends ScaledScreen implements BookHeader.Host {
                 setFocused(null);
                 return true;
             }
-            return super.keyPressed(key, scan, modifiers);
+            return super.onKey(key, scan, modifiers);
         }
-        if (typing()) {
-            return super.keyPressed(key, scan, modifiers);
+        if (fieldFocused()) {
+            return super.onKey(key, scan, modifiers);
         }
         if (searchPopover.key(key, false)) {
             return true;
@@ -688,7 +700,7 @@ public final class BookScreen extends ScaledScreen implements BookHeader.Host {
             BookData.togglePin(BookState.quest);
             return true;
         }
-        return super.keyPressed(key, scan, modifiers);
+        return super.onKey(key, scan, modifiers);
     }
 
     // --- hooks for the in-game autotest ---

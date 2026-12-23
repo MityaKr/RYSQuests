@@ -18,8 +18,8 @@ import org.lwjgl.glfw.GLFW;
 import works.repka.ryscore.ui.Draw;
 import works.repka.ryscore.ui.Field;
 import works.repka.ryscore.ui.Icons;
+import works.repka.ryscore.ui.KeyedScreen;
 import works.repka.ryscore.ui.Kit;
-import works.repka.ryscore.ui.ScaledScreen;
 import works.repka.rysquests.block.ComparatorMode;
 import works.repka.rysquests.block.ModBlocks;
 import works.repka.rysquests.block.ReceiverMenu;
@@ -42,7 +42,7 @@ import works.repka.rysquests.network.ReceiverConfigPayload;
  * <p>The window shows what the server sent ({@link ReceiverView}); a click asks the server, which checks it and sends the new view
  * back within a tick.
  */
-public final class ReceiverScreen extends ScaledScreen implements MenuAccess<ReceiverMenu> {
+public final class ReceiverScreen extends KeyedScreen implements MenuAccess<ReceiverMenu> {
     private static final int W = 860;
     private static final int H = 608;
     private static final int HEAD = 58;
@@ -124,13 +124,8 @@ public final class ReceiverScreen extends ScaledScreen implements MenuAccess<Rec
     }
 
     @Override
-    public boolean keyPressed(int key, int scan, int modifiers) {
-        boolean typing = search != null && search.isFocused();
-        if (!typing && minecraft != null && minecraft.options.keyInventory.matches(key, scan)) {
-            onClose();
-            return true;
-        }
-        return super.keyPressed(key, scan, modifiers);
+    protected boolean typing() {
+        return search != null && search.isFocused();
     }
 
     // --- what the server is asked ---
@@ -529,7 +524,7 @@ public final class ReceiverScreen extends ScaledScreen implements MenuAccess<Rec
     // --- input ---
 
     @Override
-    protected boolean onClick(double mouseX, double mouseY, int button) {
+    protected boolean onPress(double mouseX, double mouseY, int button) {
         if (button == 0 && kitHits.click(mouseX, mouseY, button)) {
             return true;
         }
@@ -555,7 +550,7 @@ public final class ReceiverScreen extends ScaledScreen implements MenuAccess<Rec
             search.setFocused(false);
             setFocused(null);
         }
-        return super.onClick(mouseX, mouseY, button);
+        return super.onPress(mouseX, mouseY, button);
     }
 
     @Override
