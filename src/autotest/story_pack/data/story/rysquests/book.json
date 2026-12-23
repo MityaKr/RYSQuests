@@ -1,0 +1,20 @@
+{
+  "progress_mode": "team",
+  "default_theme": "ryscore:slate",
+  "title": "book.story.title",
+  "icon": "minecraft:compass",
+  "chapter_order": [
+    "story:first_day",
+    "story:side"
+  ],
+  "hud": {
+    "max_pinned": 3,
+    "story": [
+      "story:first_day"
+    ]
+  },
+  "sections": [
+    "story"
+  ],
+  "published": true
+}

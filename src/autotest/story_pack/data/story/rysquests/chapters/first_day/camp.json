@@ -1,0 +1,27 @@
+{
+  "id": "story:first_day/camp",
+  "chapter": "story:first_day",
+  "title": "book.story.camp",
+  "subtitle": "book.story.camp.sub",
+  "icon": "minecraft:campfire",
+  "requires": [
+    "story:first_day/smelt"
+  ],
+  "tasks": [
+    {
+      "type": "rysquests:visit",
+      "pos": [
+        -40,
+        -40,
+        40
+      ],
+      "radius": 6
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rysquests:xp",
+      "levels": 1
+    }
+  ]
+}

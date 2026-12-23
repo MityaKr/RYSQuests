@@ -38,8 +38,26 @@ final class QuestSticker implements Sticker {
 
     private final Quest quest;
 
+    /** The story's step (ADR-69) rather than the player's own pin: it wears another mark and stands after the pins. */
+    private final boolean story;
+
     QuestSticker(Quest quest) {
+        this(quest, false);
+    }
+
+    QuestSticker(Quest quest, boolean story) {
         this.quest = quest;
+        this.story = story;
+    }
+
+    @Override
+    public Quest quest() {
+        return quest;
+    }
+
+    @Override
+    public int priority() {
+        return story ? -1 : 0;
     }
 
     @Override
@@ -140,7 +158,11 @@ final class QuestSticker implements Sticker {
         for (int i = 0; i < lines.size(); i++) {
             ui.label(lines.get(i), textX, textTop + i * HudLook.TITLE_LINE + HudLook.TITLE_LINE / 2f, HudLook.TITLE_PX, Ui.SEMIBOLD, HudLook.primary(ui));
         }
-        ui.icon(Icons.Shape.PIN, right - 13, headTop + HudLook.TITLE_LINE / 2f - 6.5f, 13, HudLook.muted(ui));
+        // Under an open chat the mark is a cross: the card can be taken off right there.
+        boolean cross = StickerBoard.clickable();
+        boolean hot = cross && StickerBoard.overCross(x, y, width);
+        ui.icon(cross ? Icons.Shape.CROSS : story ? Icons.Shape.TARGET : Icons.Shape.PIN, right - 13, headTop + HudLook.TITLE_LINE / 2f - 6.5f, 13,
+                hot ? HudLook.primary(ui) : HudLook.muted(ui));
         if (folded) {
             return;
         }

@@ -192,6 +192,22 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.32 (черновик, 24.12.2026):
+  - Книга может сама подсказывать, что делать дальше. Ближайший шаг сюжета висит на экране, выполнил его, и на его месте уже следующий. Твои закреплённые квесты всегда стоят первыми.
+  - Не нужна подсказка? Сними её булавкой в книге или крестиком на карточке, когда открыт чат. Сама она не вернётся. Включить обратно: настройки книги, «Подсказывать, что дальше».
+  - Квест может показать дорогу: стрелка у края экрана, название места и сколько блоков осталось. Дошёл, и указатель пропал. Место и выключатель в окне «Расположение HUD».
+  - Щелчок по карточке при открытом чате открывает книгу на этом квесте.
+  - Авторам сборок: список `hud.story` в `book.json` включает подсказку, поле `pointer` квеста даёт место (имя из мода или координаты). В книгах без этих полей ничего не меняется. Другие моды могут открыть книгу на нужном квесте.
+  - Исправлено: после смены языка в игре названия задач оставались на прежнем языке.
+  - Нужен RYSCore 1.30. Обновить надо и сервер, и клиент.
+  EN (draft):
+  - The book can now tell you what to do next. The nearest step of the story stays on your screen; finish it and the next one takes its place. Quests you pinned yourself always come first.
+  - Don't need the hint? Take it off with the pin in the book or the cross on the card while the chat is open. It will not come back by itself. To turn it on again: book settings, "Show what comes next".
+  - A quest can show the way: an arrow at the edge of the screen, the name of the place and how many blocks are left. It goes away once you arrive. Move it or turn it off in the HUD layout window.
+  - Click a card while the chat is open to open the book on that quest.
+  - For pack authors: the list `hud.story` in `book.json` turns the hint on, and a quest's `pointer` names its place (a name given by a mod, or coordinates). Books without these fields work as before. Other mods can open the book on a quest.
+  - Fixed: after switching the language in the game, task names stayed in the old one.
+  - Needs RYSCore 1.30. Update both the server and the client.
 - 0.2.31 (черновик, 24.12.2026):
   - Книга закрывается клавишей инвентаря (E), как и клавишей Esc: сначала раскрытый список, панель или страница, потом сама книга. В поиске, в редакторе и в имени новой книги буква печатается.
   - Окна приёмника и раздатчика: E сначала закрывает раскрытый список.

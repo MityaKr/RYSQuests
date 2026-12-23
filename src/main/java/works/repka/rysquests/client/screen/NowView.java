@@ -10,6 +10,7 @@ import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 import works.repka.rysquests.client.ClientConfig;
 import works.repka.rysquests.client.ClientProgress;
+import works.repka.rysquests.client.ClientStory;
 import works.repka.rysquests.data.Achievement;
 import works.repka.rysquests.data.Chapter;
 import works.repka.rysquests.data.Guide;
@@ -93,7 +94,9 @@ final class NowView implements BookView {
             // With nothing done (a reset, a new team) the mark is stale: the rule's second half, as for a new player.
             Optional<ResourceLocation> last = ClientProgress.lastChapter().filter(id -> BookData.book().chapters().containsKey(id)
                     && BookData.book().chapters().get(id).isStory() && anythingDone());
-            cachedStep = NextStep.choose(last, BookTallies::questsOf, order, ClientProgress::get, Epochs::isOpen);
+            // A book with a story says one thing everywhere: the page, the card on the screen and other mods name the same step.
+            Optional<Quest> story = ClientStory.step().filter(quest -> quest.chapter().isPresent());
+            cachedStep = story.isPresent() ? Optional.of(new NextStep.Result(story.get(), story.get().chapter().get(), false)) : NextStep.choose(last, BookTallies::questsOf, order, ClientProgress::get, Epochs::isOpen);
         }
         return cachedStep;
     }
@@ -458,7 +461,7 @@ final class NowView implements BookView {
                 if (ratio > 0) {
                     row.progress(ratio);
                 }
-                if (ClientProgress.pinned().contains(quest.id())) {
+                if (ClientStory.isPinned(quest.id())) {
                     row.right(Icons.Shape.PIN, null, "text.muted");
                 }
                 pen += row.render(ui, x, pen, w) + ROW_GAP;
@@ -555,7 +558,7 @@ final class NowView implements BookView {
             }
             break;
         }
-        if (ClientProgress.pinned().contains(quest.id())) {
+        if (ClientStory.isPinned(quest.id())) {
             parts.add(t("rysquests.now.pinned"));
         }
         return String.join(" · ", parts);

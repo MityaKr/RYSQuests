@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import works.repka.rysquests.client.ClientBook;
+import works.repka.rysquests.client.ClientProgress;
 import works.repka.rysquests.client.ClientConfig;
 import works.repka.rysquests.client.input.QuestKeys;
 import works.repka.rysquests.client.integration.Recipes;
@@ -493,6 +494,20 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
         } else if (EditorBook.get().saving()) {
             EditorBook.get().onResult(null, ok, reason, args);
         }
+    }
+
+    /**
+     * Opens the book on a quest for another mod (RYSCore {@code quest.QuestsApi.openQuest}).
+     *
+     * @return false, and nothing opens, when the book has no such quest or it is still a secret to this player
+     */
+    public static boolean openFor(ResourceLocation id) {
+        Quest quest = ClientBook.received() ? BookData.book().quests().get(id) : null;
+        if (quest == null || !quest.options().live() || !BookData.shown(quest) || ClientProgress.isStageLocked(id) || BookData.book().isEpochReward(id)) {
+            return false;
+        }
+        openAt(id);
+        return true;
     }
 
     /** Opens the book on a quest, from a link in chat. */

@@ -1,0 +1,23 @@
+{
+  "id": "story:first_day/smelt",
+  "chapter": "story:first_day",
+  "title": "book.story.smelt",
+  "subtitle": "book.story.smelt.sub",
+  "icon": "minecraft:furnace",
+  "requires": [
+    "story:first_day/rock"
+  ],
+  "tasks": [
+    {
+      "type": "rysquests:item",
+      "item": "minecraft:iron_ingot",
+      "count": 8
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rysquests:xp",
+      "levels": 1
+    }
+  ]
+}

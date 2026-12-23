@@ -1,0 +1,29 @@
+{
+  "id": "story:side/portal",
+  "chapter": "story:side",
+  "title": "book.story.portal",
+  "subtitle": "book.story.portal.sub",
+  "icon": "minecraft:obsidian",
+  "optional": true,
+  "pointer": {
+    "pos": [
+      0,
+      64,
+      0
+    ],
+    "dimension": "minecraft:the_nether"
+  },
+  "tasks": [
+    {
+      "type": "rysquests:item",
+      "item": "minecraft:obsidian",
+      "count": 10
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rysquests:xp",
+      "levels": 1
+    }
+  ]
+}

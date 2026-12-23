@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "description": "RYSQuests autotest: the story's step on the screen and the pointer to its place (ADR-72)",
+    "pack_format": 48,
+    "supported_formats": [
+      34,
+      48
+    ]
+  }
+}

@@ -806,6 +806,11 @@ public final class ProgressService {
             }
             return;
         }
+        if (payload.action() == QuestActionPayload.STORY) {
+            ProgressStore.get(player.server).setStoryOff(player.getUUID(), payload.value() == 0);
+            sendPinned(player);
+            return;
+        }
         if (payload.action() == QuestActionPayload.READ_GUIDE_PAGE) {
             readGuidePage(player, payload.quest(), payload.value());
             return;
@@ -947,7 +952,14 @@ public final class ProgressService {
             }
         }
         store.setPinned(player.getUUID(), pinned);
-        PacketDistributor.sendToPlayer(player, new PinnedPayload(List.copyOf(pinned), store.pinnedWays(player.getUUID())));
+        sendPinned(player);
+    }
+
+    /** What hangs on the player's screen: their pins, and whether the story's step may. */
+    private static void sendPinned(ServerPlayer player) {
+        ProgressStore store = ProgressStore.get(player.server);
+        UUID id = player.getUUID();
+        PacketDistributor.sendToPlayer(player, new PinnedPayload(store.pinned(id), store.pinnedWays(id), store.storyOff(id)));
     }
 
     /** Pinned quests that still show on the board: a finished one leaves the board and frees its place. */
@@ -972,7 +984,7 @@ public final class ProgressService {
             }
         }
         store.setPinnedWays(player.getUUID(), ways);
-        PacketDistributor.sendToPlayer(player, new PinnedPayload(store.pinned(player.getUUID()), List.copyOf(ways)));
+        sendPinned(player);
     }
 
     private static boolean isOpen(ServerPlayer player, Quest quest) {
@@ -1287,7 +1299,7 @@ public final class ProgressService {
         Map<ResourceLocation, QuestProgress> view = new HashMap<>();
         store.team(team(player)).forEach((id, progress) -> view.put(id, viewFor(player, id, progress)));
         PacketDistributor.sendToPlayer(player, new ProgressPayload(true, view, store.lastChapter(player.getUUID())));
-        PacketDistributor.sendToPlayer(player, new PinnedPayload(store.pinned(player.getUUID()), store.pinnedWays(player.getUUID())));
+        sendPinned(player);
         ShopService.send(player);
         claimAchievements(player);
         AchievementService.send(player);

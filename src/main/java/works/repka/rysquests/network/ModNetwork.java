@@ -16,7 +16,7 @@ import works.repka.rysquests.progress.ProgressService;
 public final class ModNetwork {
     // 11: the shop's state carries what the team delivered, and a request to deliver (0.2.7).
     // 12: the window of the intake block, its view and its settings (0.2.7).
-    private static final String VERSION = "13";
+    private static final String VERSION = "14";
 
     private static BiConsumer<BookSyncPayload, RegistryAccess> clientBookHandler = (payload, registries) -> {
     };

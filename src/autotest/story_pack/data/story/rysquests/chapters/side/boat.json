@@ -1,0 +1,30 @@
+{
+  "id": "story:side/boat",
+  "chapter": "story:side",
+  "title": "book.story.boat",
+  "subtitle": "book.story.boat.sub",
+  "icon": "minecraft:oak_boat",
+  "optional": true,
+  "pointer": {
+    "pos": [
+      60,
+      -50,
+      80
+    ],
+    "label": "book.story.lake",
+    "radius": 8
+  },
+  "tasks": [
+    {
+      "type": "rysquests:item",
+      "item": "minecraft:oak_boat",
+      "count": 1
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rysquests:xp",
+      "levels": 1
+    }
+  ]
+}

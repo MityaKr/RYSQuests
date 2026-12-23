@@ -35,6 +35,7 @@ public final class ProgressStore extends SavedData {
     private static final String APPLIED = "applied_migrations";
     private static final String GUIDE_PAGES = "guide_pages";
     private static final String PINNED_WAYS = "pinned_ways";
+    private static final String STORY_OFF = "story_off";
     private static final String WALLETS = "wallets";
     private static final String SHOP_USAGE = "shop_usage";
     private static final String COUNTED_USAGE = "counted_usage";
@@ -68,6 +69,8 @@ public final class ProgressStore extends SavedData {
     private final List<String> applied = new ArrayList<>();
     private final Map<UUID, Set<String>> guidePages = new HashMap<>();
     private final Map<UUID, List<String>> pinnedWays = new HashMap<>();
+    /** Players who took the story's step off the screen (ADR-69): it stays off until they put it back. */
+    private final Set<UUID> storyOff = new HashSet<>();
     private final Map<UUID, Map<String, Long>> wallets = new HashMap<>();
     private final Map<UUID, Map<String, ShopLimits.Usage>> shopUsage = new HashMap<>();
     /**
@@ -150,6 +153,9 @@ public final class ProgressStore extends SavedData {
         if (tag.contains(PINNED_WAYS)) {
             GUIDE_PAGES_CODEC.parse(NbtOps.INSTANCE, tag.get(PINNED_WAYS)).resultOrPartial(LOGGER::error).ifPresent(store.pinnedWays::putAll);
         }
+        if (tag.contains(STORY_OFF)) {
+            UUIDUtil.STRING_CODEC.listOf().parse(NbtOps.INSTANCE, tag.get(STORY_OFF)).resultOrPartial(LOGGER::error).ifPresent(store.storyOff::addAll);
+        }
         if (tag.contains(TITLES)) {
             GUIDE_PAGES_CODEC.parse(NbtOps.INSTANCE, tag.get(TITLES)).resultOrPartial(LOGGER::error).ifPresent(saved -> saved.forEach((player, owned) -> store.titles.put(player, new HashSet<>(owned))));
         }
@@ -195,6 +201,9 @@ public final class ProgressStore extends SavedData {
         guidePages.forEach((player, read) -> pages.put(player, read.stream().sorted().toList()));
         tag.put(GUIDE_PAGES, GUIDE_PAGES_CODEC.encodeStart(NbtOps.INSTANCE, pages).getOrThrow());
         tag.put(PINNED_WAYS, GUIDE_PAGES_CODEC.encodeStart(NbtOps.INSTANCE, pinnedWays).getOrThrow());
+        if (!storyOff.isEmpty()) {
+            tag.put(STORY_OFF, UUIDUtil.STRING_CODEC.listOf().encodeStart(NbtOps.INSTANCE, storyOff.stream().sorted().toList()).getOrThrow());
+        }
         Map<UUID, List<String>> owned = new HashMap<>();
         titles.forEach((player, names) -> owned.put(player, names.stream().sorted().toList()));
         tag.put(TITLES, GUIDE_PAGES_CODEC.encodeStart(NbtOps.INSTANCE, owned).getOrThrow());
@@ -586,6 +595,17 @@ public final class ProgressStore extends SavedData {
     }
 
     /** The ways of matrix sections a player keeps on the screen. */
+    /** Whether the player took the story's step off the screen (ADR-69). */
+    public boolean storyOff(UUID player) {
+        return storyOff.contains(player);
+    }
+
+    public void setStoryOff(UUID player, boolean off) {
+        if (off ? storyOff.add(player) : storyOff.remove(player)) {
+            setDirty();
+        }
+    }
+
     public List<String> pinnedWays(UUID player) {
         return pinnedWays.getOrDefault(player, List.of());
     }

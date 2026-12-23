@@ -3,6 +3,7 @@ package works.repka.rysquests.client;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import works.repka.rysquests.client.integration.Ponders;
+import works.repka.rysquests.client.integration.StepPointers;
 import works.repka.rysquests.client.screen.BookScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
@@ -65,6 +66,31 @@ public final class RYSQuestsClient {
         works.repka.rysquests.client.integration.BookLinks.register();
         // The goals of quests on the family's map and their labels in the world (RYSMap, step T3; RYSCore 1.13 map.MapApi).
         works.repka.rysquests.client.integration.QuestGoals.register();
+        // The book for other mods of the family: open it, open it on a quest, the story's step (RYSCore 1.30 quest.QuestsApi).
+        works.repka.rysquests.progress.QuestCounters.screen(new works.repka.rysquests.progress.QuestCounters.Screen() {
+            @Override
+            public boolean openBook() {
+                BookScreen.open();
+                return true;
+            }
+
+            @Override
+            public boolean openQuest(ResourceLocation quest) {
+                return BookScreen.openFor(quest);
+            }
+
+            @Override
+            public ResourceLocation storyStep() {
+                return ClientStory.step().map(works.repka.rysquests.data.Quest::id).orElse(null);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> StepPointers.tick());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ScreenEvent.MouseButtonPressed.Pre event) -> {
+            if (event.getScreen() instanceof net.minecraft.client.gui.screens.ChatScreen
+                    && StickerBoard.click(works.repka.ryscore.ui.UiScale.fromGui(event.getMouseX()), works.repka.ryscore.ui.UiScale.fromGui(event.getMouseY()), event.getButton())) {
+                event.setCanceled(true);
+            }
+        });
         ModNetwork.setClientImportHandlers(ClientImport::receiveProgress, ClientImport::receiveReport, ClientImport::receiveError);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> QuestKeys.tick());
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> Ponders.tick());
@@ -80,6 +106,7 @@ public final class RYSQuestsClient {
             ClientMessages.clear();
             ClientLayout.clear();
             ClientImport.clear();
+            StepPointers.clear();
         });
     }
 

@@ -16,6 +16,12 @@ public interface Sticker {
         return StickerBoard.WIDTH;
     }
 
+    /** The quest the card is about, or null when it is about something else. */
+    @org.jetbrains.annotations.Nullable
+    default works.repka.rysquests.data.Quest quest() {
+        return null;
+    }
+
     /** Higher comes first. */
     default int priority() {
         return 0;

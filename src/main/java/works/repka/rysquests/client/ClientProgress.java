@@ -26,6 +26,7 @@ public final class ClientProgress {
     private static Set<ResourceLocation> guideLocked = Set.of();
     private static Set<String> openStages = Set.of();
     private static List<String> pinnedWays = List.of();
+    private static boolean storyOff;
     private static final Set<String> GUIDE_PAGES = new HashSet<>();
     private static int teamSize = 1;
     private static String teamName = "";
@@ -158,6 +159,12 @@ public final class ClientProgress {
         statusVersion++;
         pinned = payload.quests();
         pinnedWays = payload.ways();
+        storyOff = payload.storyOff();
+    }
+
+    /** The player took the story's step off the screen (ADR-69). */
+    public static boolean storyOff() {
+        return storyOff;
     }
 
     static void receiveStageLocks(StageLocksPayload payload) {
@@ -233,6 +240,7 @@ public final class ClientProgress {
         guideLocked = Set.of();
         openStages = Set.of();
         pinnedWays = List.of();
+        storyOff = false;
         GUIDE_PAGES.clear();
         // Another server may have another team: until its word comes the player counts as alone.
         teamSize = 1;

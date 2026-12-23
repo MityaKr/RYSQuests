@@ -33,6 +33,8 @@ public record QuestActionPayload(int action, ResourceLocation quest, int value, 
      * {@link #CLAIM}. The checkboxes the quest still lacks are ticked first, when they are all it lacks.
      */
     public static final int CLAIM_EPOCH = 10;
+    /** The story's step on the screen (ADR-69): {@code value} 0 takes it off, 1 puts it back. */
+    public static final int STORY = 11;
     /** Quest id for actions that apply to the whole book. */
     public static final ResourceLocation ALL = ResourceLocation.fromNamespaceAndPath(RYSQuests.MODID, "all");
 

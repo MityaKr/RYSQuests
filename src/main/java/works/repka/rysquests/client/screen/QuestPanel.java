@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 import works.repka.rysquests.client.ClientProgress;
+import works.repka.rysquests.client.ClientStory;
 import works.repka.rysquests.client.integration.Recipes;
 import works.repka.rysquests.data.Chapter;
 import works.repka.rysquests.data.Quest;
@@ -453,7 +454,8 @@ final class QuestPanel {
         ItemStack icon = QuestFacts.icon(quest);
         Runnable close = look.closable() ? events::close : null;
         float headH = DetailPanel.header(ui, x, pen, w, icon.isEmpty() ? null : icon, QuestFacts.plain(Component.translatable(quest.title()).getString()),
-                subtitle(f), () -> BookData.togglePin(quest.id()), ClientProgress.pinned().contains(quest.id()), close, BookRole.operator() ? (bx, by) -> moreButton(ui, quest, bx, by) : null);
+                subtitle(f), () -> BookData.togglePin(quest.id()), ClientStory.isPinned(quest.id()), close, BookRole.operator() ? (bx, by) -> moreButton(ui, quest, bx, by) : null,
+                ClientStory.isStep(quest.id()) ? "rysquests.book.unpin_story" : null);
         if (f.status == QuestStatus.LOCKED && !icon.isEmpty()) {
             ui.veil(x + 1, pen + 1, 44, 44, 6, ui.c("slot.bg"), 0.55f);
         }

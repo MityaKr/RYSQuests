@@ -11,6 +11,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import works.repka.rysquests.client.ClientBook;
 import works.repka.rysquests.client.ClientProgress;
+import works.repka.rysquests.client.ClientStory;
 import works.repka.rysquests.data.Chapter;
 import works.repka.rysquests.data.Quest;
 import works.repka.rysquests.data.QuestBook;
@@ -104,6 +105,6 @@ final class BookData {
     }
 
     static void togglePin(ResourceLocation quest) {
-        PacketDistributor.sendToServer(new QuestActionPayload(QuestActionPayload.PIN, quest, 0, List.of()));
+        ClientStory.togglePin(quest);
     }
 }

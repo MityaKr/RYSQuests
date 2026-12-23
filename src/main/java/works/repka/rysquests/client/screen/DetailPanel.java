@@ -156,6 +156,12 @@ final class DetailPanel {
     /** The head with one more button of the caller's, {@code more}, left of the cross. */
     static float header(Ui ui, float x, float y, float w, @Nullable ItemStack icon, String title, @Nullable String sub,
             @Nullable Runnable pin, boolean pinned, @Nullable Runnable close, @Nullable HeadButton more) {
+        return header(ui, x, y, w, icon, title, sub, pin, pinned, close, more, null);
+    }
+
+    /** The head whose pin says something else than "pin" or "unpin". @param pinWords the lang key of the pin's words, or null */
+    static float header(Ui ui, float x, float y, float w, @Nullable ItemStack icon, String title, @Nullable String sub,
+            @Nullable Runnable pin, boolean pinned, @Nullable Runnable close, @Nullable HeadButton more, @Nullable String pinWords) {
         float size = 46;
         float pen = x;
         if (icon != null) {
@@ -182,7 +188,7 @@ final class DetailPanel {
             boolean over = ui.over(bx, y + 6, 34, 34);
             ui.box(bx, y + 6, 34, 34, 9, over ? ui.c("slot.hover") : ui.c("button.bg"), ui.c(pinned ? "text.secondary" : "button.border"));
             ui.icon(Icons.Shape.PIN, bx + 9, y + 15, 16, ui.c(pinned ? "text.primary" : "text.secondary"));
-            ui.tooltipIfOver(bx, y + 6, 34, 34, Component.translatable(pinned ? "rysquests.book.unpin" : "rysquests.book.pin"));
+            ui.tooltipIfOver(bx, y + 6, 34, 34, Component.translatable(pinWords != null ? pinWords : pinned ? "rysquests.book.unpin" : "rysquests.book.pin"));
             ui.hit(bx, y + 6, 34, 34, pin);
             buttons += 34 + 8;
         }

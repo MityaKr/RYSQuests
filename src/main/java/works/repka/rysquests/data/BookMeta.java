@@ -34,10 +34,19 @@ public record BookMeta(
         Optional<About> about,
         boolean preComplete) {
 
-    public record Hud(int maxPinned) {
-        static final Hud DEFAULT = new Hud(3);
+    /**
+     * What the book hangs over the game.
+     *
+     * @param maxPinned how many cards the player may pin
+     * @param story     the story the book leads the player through (ADR-69): quests in their order, or chapters for all their main
+     *                  quests. The current step hangs on the screen by itself until the player takes it off. Empty: no story, as in
+     *                  every book before the field
+     */
+    public record Hud(int maxPinned, List<ResourceLocation> story) {
+        static final Hud DEFAULT = new Hud(3, List.of());
         static final Codec<Hud> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("max_pinned", DEFAULT.maxPinned).forGetter(Hud::maxPinned)
+                ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("max_pinned", DEFAULT.maxPinned).forGetter(Hud::maxPinned),
+                ResourceLocation.CODEC.listOf().optionalFieldOf("story", List.of()).forGetter(Hud::story)
         ).apply(instance, Hud::new));
     }
 

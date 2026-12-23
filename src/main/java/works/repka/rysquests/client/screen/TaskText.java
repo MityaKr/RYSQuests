@@ -102,13 +102,14 @@ public final class TaskText {
 
     private static final java.util.Map<TaskDef, String> NAMES = new java.util.concurrent.ConcurrentHashMap<>();
     private static Object namesBook;
-    private static String namesLanguage;
+    private static Object namesLanguage;
 
     /** {@link #describe} as a string, kept per book and language: the board and the card ask for it every frame. */
     public static String name(TaskDef task) {
         Object book = works.repka.rysquests.client.ClientBook.current();
-        String language = net.minecraft.client.Minecraft.getInstance().getLanguageManager().getSelected();
-        if (book != namesBook || !language.equals(namesLanguage)) {
+        // The loaded language itself, not the chosen code: the code changes before the words of the new language are there.
+        Object language = net.minecraft.locale.Language.getInstance();
+        if (book != namesBook || language != namesLanguage) {
             NAMES.clear();
             namesBook = book;
             namesLanguage = language;

@@ -15,6 +15,7 @@ import net.minecraft.util.ExtraCodecs;
  *              over in full; the server neither sends it to players nor counts it
  * @param archived taken out of the book without deleting the file: players never see it and quests that needed it no longer wait
  * @param preComplete whether the tasks count while the quest is still locked (ADR-66); empty takes the chapter's, then the book's
+ * @param pointer where the quest sends the player: the pointer on the screen while the quest's card hangs there (ADR-69)
  */
 public record QuestOptions(
         Layout layout,
@@ -26,7 +27,8 @@ public record QuestOptions(
         List<String> tags,
         boolean draft,
         boolean archived,
-        Optional<Boolean> preComplete) {
+        Optional<Boolean> preComplete,
+        Optional<PointerDef> pointer) {
 
     public static final QuestOptions DEFAULT = new QuestOptions(Layout.DEFAULT, false, false, false, Optional.empty(), false, List.of(), false, false);
 
@@ -34,6 +36,12 @@ public record QuestOptions(
     public QuestOptions(Layout layout, boolean milestone, boolean optional, boolean hidden, Optional<Repeatable> repeatable, boolean page,
             List<String> tags, boolean draft, boolean archived) {
         this(layout, milestone, optional, hidden, repeatable, page, tags, draft, archived, Optional.empty());
+    }
+
+    /** The fields as they were before the pointer (ADR-69): the quest leads nowhere. */
+    public QuestOptions(Layout layout, boolean milestone, boolean optional, boolean hidden, Optional<Repeatable> repeatable, boolean page,
+            List<String> tags, boolean draft, boolean archived, Optional<Boolean> preComplete) {
+        this(layout, milestone, optional, hidden, repeatable, page, tags, draft, archived, preComplete, Optional.empty());
     }
 
     public record Repeatable(int cooldownMinutes) {
@@ -60,9 +68,10 @@ public record QuestOptions(
             Codec.BOOL.optionalFieldOf("draft", false).forGetter(QuestOptions::draft),
             Codec.BOOL.optionalFieldOf("archived", false).forGetter(QuestOptions::archived),
             // Absent: as the chapter says, and the chapter as the book says (ADR-66).
-            Codec.BOOL.optionalFieldOf("pre_complete").forGetter(QuestOptions::preComplete)
-    ).apply(instance, (layout, size, milestone, optional, hidden, repeatable, page, tags, draft, archived, preComplete) ->
-            new QuestOptions(layout, milestone || size >= 2, optional, hidden, repeatable, page, tags, draft, archived, preComplete)));
+            Codec.BOOL.optionalFieldOf("pre_complete").forGetter(QuestOptions::preComplete),
+            PointerDef.CODEC.optionalFieldOf("pointer").forGetter(QuestOptions::pointer)
+    ).apply(instance, (layout, size, milestone, optional, hidden, repeatable, page, tags, draft, archived, preComplete, pointer) ->
+            new QuestOptions(layout, milestone || size >= 2, optional, hidden, repeatable, page, tags, draft, archived, preComplete, pointer)));
 
     /** Players see the quest and the server counts it: neither a draft nor in the archive. */
     public boolean live() {
@@ -70,26 +79,26 @@ public record QuestOptions(
     }
 
     public QuestOptions withLayout(Layout newLayout) {
-        return new QuestOptions(newLayout, milestone, optional, hidden, repeatable, page, tags, draft, archived, preComplete);
+        return new QuestOptions(newLayout, milestone, optional, hidden, repeatable, page, tags, draft, archived, preComplete, pointer);
     }
 
     public QuestOptions withMilestone(boolean value) {
-        return new QuestOptions(layout, value, optional, hidden, repeatable, page, tags, draft, archived, preComplete);
+        return new QuestOptions(layout, value, optional, hidden, repeatable, page, tags, draft, archived, preComplete, pointer);
     }
 
     public QuestOptions withOptional(boolean value) {
-        return new QuestOptions(layout, milestone, value, hidden, repeatable, page, tags, draft, archived, preComplete);
+        return new QuestOptions(layout, milestone, value, hidden, repeatable, page, tags, draft, archived, preComplete, pointer);
     }
 
     public QuestOptions withDraft(boolean value) {
-        return new QuestOptions(layout, milestone, optional, hidden, repeatable, page, tags, value, archived, preComplete);
+        return new QuestOptions(layout, milestone, optional, hidden, repeatable, page, tags, value, archived, preComplete, pointer);
     }
 
     public QuestOptions withPreComplete(Optional<Boolean> value) {
-        return new QuestOptions(layout, milestone, optional, hidden, repeatable, page, tags, draft, archived, value);
+        return new QuestOptions(layout, milestone, optional, hidden, repeatable, page, tags, draft, archived, value, pointer);
     }
 
     public QuestOptions withArchived(boolean value) {
-        return new QuestOptions(layout, milestone, optional, hidden, repeatable, page, tags, draft, value, preComplete);
+        return new QuestOptions(layout, milestone, optional, hidden, repeatable, page, tags, draft, value, preComplete, pointer);
     }
 }

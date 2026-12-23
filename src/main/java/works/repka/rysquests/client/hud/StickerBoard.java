@@ -12,6 +12,7 @@ import works.repka.rysquests.RYSQuests;
 import works.repka.rysquests.client.ClientBook;
 import works.repka.rysquests.client.ClientConfig;
 import works.repka.rysquests.client.ClientProgress;
+import works.repka.rysquests.client.ClientStory;
 import works.repka.rysquests.client.screen.BookScreen;
 import works.repka.rysquests.client.screen.Ui;
 import works.repka.rysquests.data.MatrixSection;
@@ -30,6 +31,10 @@ import works.repka.ryscore.ui.UiScale;
  * item's name, the action line) stay free. The scale never goes under 75 %; when the window is low (under 540 pixels) the stack holds
  * two cards instead of three. A pinned quest that is done stays and says "награда ждёт · K" instead of raising a message. On the very
  * first entry, before the book was ever opened, a hint of its key stands where the stack will be.
+ *
+ * <p>In a book with a story (ADR-69) its current step hangs here too, after the player's own pins and only when they leave room: they
+ * are never pushed out. There the stack also stays under an open chat, where a card can be clicked: the cross takes it off, the rest
+ * opens the book on the quest.
  */
 public final class StickerBoard {
     static final int WIDTH = 250;
@@ -98,6 +103,7 @@ public final class StickerBoard {
                     stickers.add(new QuestSticker(quest));
                 }
             }
+            ClientStory.pinned().ifPresent(quest -> stickers.add(new QuestSticker(quest, true)));
             for (String key : ClientProgress.pinnedWays()) {
                 MatrixSection.findPinned(ClientBook.current(), key).ifPresent(pinned -> stickers.add(new WaySticker(key, pinned)));
             }
@@ -112,7 +118,8 @@ public final class StickerBoard {
             ClientConfig.KEY_HINT_SHOWN.set(true);
             ClientConfig.KEY_HINT_SHOWN.save();
         }
-        if (mc.screen != null || mc.options.hideGui || mc.player == null) {
+        HITS.clear();
+        if (mc.screen != null && !clickable() || mc.options.hideGui || mc.player == null) {
             return;
         }
         boolean fighting = mc.player.tickCount - mc.player.getLastHurtByMobTimestamp() < RECENT_DAMAGE_TICKS && mc.player.getLastHurtByMob() != null;
@@ -153,10 +160,70 @@ public final class StickerBoard {
         int x = ClientConfig.HUD_RIGHT.get() ? Math.round(screenW - widest - MARGIN) : Math.round(place[0] * 2 / k);
         int y = Math.round(place[1] * 2 / k) + shift;
         for (Sticker sticker : stack) {
+            int h = sticker.height(ui, WIDTH, collapsed);
+            if (clickable()) {
+                mouseX = UiScale.mouseX() * 2 / k;
+                mouseY = UiScale.mouseY() * 2 / k;
+                if (sticker.quest() != null) {
+                    HITS.add(new Hit(sticker.quest().id(), x, y, h, k));
+                }
+            }
             sticker.render(ui, x, y, WIDTH, collapsed);
-            y += sticker.height(ui, WIDTH, collapsed) + GAP;
+            y += h + GAP;
         }
         g.pose().popPose();
+    }
+
+    // --- the cards under an open chat ---
+
+    /** A card drawn under the chat, in the stack's own pixels; {@code k} is the stack's scale. */
+    record Hit(ResourceLocation quest, int x, int y, int h, float k) {
+    }
+
+    static final List<Hit> HITS = new ArrayList<>();
+    /** The cross with some room around it: the corner of the card this large takes the click. */
+    static final int CROSS = 34;
+    private static double mouseX;
+    private static double mouseY;
+
+    /** Whether the cards take clicks now: under an open chat, in a book with a story. Elsewhere the stack hides under any window. */
+    static boolean clickable() {
+        return Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.ChatScreen && ClientStory.present();
+    }
+
+    static boolean overCross(int x, int y, int width) {
+        return mouseX >= x + width - CROSS && mouseX < x + width && mouseY >= y && mouseY < y + CROSS;
+    }
+
+    /** A click under the open chat, in the family's units. @return whether a card took it */
+    public static boolean click(double x, double y, int button) {
+        if (button != 0 || !clickable()) {
+            return false;
+        }
+        for (Hit hit : HITS) {
+            double px = x * 2 / hit.k;
+            double py = y * 2 / hit.k;
+            if (px >= hit.x && px < hit.x + WIDTH && py >= hit.y && py < hit.y + hit.h) {
+                if (px >= hit.x + WIDTH - CROSS && py < hit.y + CROSS) {
+                    ClientStory.togglePin(hit.quest);
+                } else {
+                    BookScreen.openAt(hit.quest);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The quests whose cards the stack holds now, in its order: what leads the player to a place ({@code StepPointers}). */
+    public static List<Quest> quests() {
+        List<Quest> out = new ArrayList<>();
+        for (Sticker sticker : cards()) {
+            if (sticker.quest() != null) {
+                out.add(sticker.quest());
+            }
+        }
+        return out;
     }
 
     /** For the in-game autotest: a finished quest's message without finishing it, as if {@code done} said so. */

@@ -5,17 +5,56 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.jetbrains.annotations.Nullable;
 import works.repka.ryscore.quest.QuestsApi;
 
 /**
  * The book behind RYSCore's {@code quest.QuestsApi} (task 8.4 of the Engine of Destruction): other mods of the family, such as
  * RYSMachines and the Breach, set counters and task progress without depending on this mod. Without a running server reads answer
- * nothing and writes do nothing, as without the book.
+ * nothing and writes do nothing, as without the book. The calls of RYSCore 1.30 that open the book belong to the client: it hands
+ * them over at its start ({@link #screen}), and a dedicated server answers that there is no book to open.
  */
 public final class QuestCounters implements QuestsApi {
     public static final QuestCounters INSTANCE = new QuestCounters();
 
+    /** The book on the player's screen, for the calls only a client can answer. */
+    public interface Screen {
+        boolean openBook();
+
+        boolean openQuest(ResourceLocation quest);
+
+        @Nullable
+        ResourceLocation storyStep();
+    }
+
+    @Nullable
+    private static volatile Screen screen;
+
     private QuestCounters() {
+    }
+
+    /** Called by the client's entry point. */
+    public static void screen(Screen client) {
+        screen = client;
+    }
+
+    @Override
+    public boolean openBook() {
+        Screen client = screen;
+        return client != null && client.openBook();
+    }
+
+    @Override
+    public boolean openQuest(ResourceLocation quest) {
+        Screen client = screen;
+        return client != null && quest != null && client.openQuest(quest);
+    }
+
+    @Override
+    @Nullable
+    public ResourceLocation storyStep() {
+        Screen client = screen;
+        return client == null ? null : client.storyStep();
     }
 
     @Override

@@ -203,6 +203,8 @@ public final class AutoTest {
             GoalsScenario.build();
         } else if ("early".equals(scenario)) {
             EarlyScenario.build();
+        } else if ("story".equals(scenario)) {
+            StoryScenario.build();
         } else if ("counter".equals(scenario)) {
             CounterScenario.build();
         } else if ("constructor".equals(scenario)) {

@@ -8,6 +8,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.network.chat.Component;
 import works.repka.rysquests.client.ClientConfig;
+import works.repka.rysquests.client.ClientProgress;
+import works.repka.rysquests.client.ClientStory;
 import works.repka.rysquests.client.input.QuestKeys;
 import works.repka.ryscore.theme.Theme;
 import works.repka.ryscore.theme.ThemeManager;
@@ -87,6 +89,11 @@ final class SettingsView implements BookView {
         pen = rubric(ui, left, pen, column, t("rysquests.settings.over_game"), null, null);
         pen = toggleRow(ui, left, pen, column, t("rysquests.settings.pinned"), t("rysquests.settings.pinned_sub"),
                 ClientConfig.HUD_PINNED::get, on -> set(ClientConfig.HUD_PINNED, on));
+        // Only a book with a story has something to lead through (ADR-69).
+        if (ClientStory.present()) {
+            pen = toggleRow(ui, left, pen, column, t("rysquests.settings.story"), t("rysquests.settings.story_sub"),
+                    () -> !ClientProgress.storyOff(), ClientStory::follow);
+        }
         // The cards over the world cannot be clicked (they show only with no window open), so folding them is a setting here.
         pen = toggleRow(ui, left, pen, column, t("rysquests.settings.collapsed"), t("rysquests.settings.collapsed_sub"),
                 ClientConfig.HUD_COLLAPSED::get, on -> set(ClientConfig.HUD_COLLAPSED, on));

@@ -1,0 +1,21 @@
+{
+  "id": "story:first_day/rock",
+  "chapter": "story:first_day",
+  "title": "book.story.rock",
+  "subtitle": "book.story.rock.sub",
+  "icon": "minecraft:iron_ore",
+  "pointer": "autotest:rock",
+  "tasks": [
+    {
+      "type": "rysquests:item",
+      "item": "minecraft:raw_iron",
+      "count": 8
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rysquests:xp",
+      "levels": 1
+    }
+  ]
+}

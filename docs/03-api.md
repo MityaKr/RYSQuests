@@ -13,9 +13,32 @@
 | `TaskType`, `RewardType` | обе | тип задачи или награды: кодек для `type` в JSON |
 | `StageProvider` | сервер | источник стадий для `stage_required` |
 | `ScriptHooks` | сервер | как скриптовый мод отвечает за задачи и награды `rysquests:script` |
-| `ryscore.quest.QuestsApi` | сервер | контракт ядра для модов семьи: счётчики и прогресс задач без зависимости от RYSQuests |
+| `ryscore.quest.QuestsApi` | сервер и клиент | контракт ядра для модов семьи: счётчики и прогресс задач, на клиенте «открыть книгу на квесте», без зависимости от RYSQuests |
 
 Всё серверное вызывается из потока сервера.
+
+## Открыть книгу из мода (0.2.32)
+
+Клиент, главный поток, зависимость только от RYSCore 1.30.
+
+```java
+QuestsApi quests = QuestsApi.get();
+ResourceLocation step = quests.storyStep();                // текущий шаг сюжета или null
+if (step != null) {
+    quests.openQuest(step);                                // книга на этом квесте
+} else {
+    quests.openBook();                                     // книга, как её клавишей
+}
+```
+
+`openQuest` отвечает `false` и ничего не открывает, если такого квеста нет, книга ещё не пришла с сервера или игроку рано о нём знать (скрытый, за стадией). Без RYSQuests все три вызова отвечают «нет». `storyStep` не зависит от того, снял ли игрок шаг с экрана.
+
+**Место для квеста.** Мод даёт месту имя, квест пишет его в `"pointer"`:
+
+```java
+Places.provide(ResourceLocation.parse("corebreaker:iron_rock"), () -> rock == null ? null
+    : Places.Place.builder(Level.OVERWORLD, rock.getCenter()).name(Component.translatable("corebreaker.place.iron_rock")).radius(8).build());
+```
 
 ## Счётчики и прогресс задачи из кода (0.2.25)
 

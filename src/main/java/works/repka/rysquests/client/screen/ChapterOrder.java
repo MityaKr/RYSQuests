@@ -11,11 +11,11 @@ import works.repka.rysquests.data.Quest;
 import works.repka.rysquests.data.QuestBook;
 
 /** Orders a chapter's quests so that each comes after the ones it depends on; ties keep book order. */
-final class ChapterOrder {
+public final class ChapterOrder {
     private ChapterOrder() {
     }
 
-    static List<Quest> of(QuestBook book, ResourceLocation chapter) {
+    public static List<Quest> of(QuestBook book, ResourceLocation chapter) {
         List<Quest> quests = book.quests().values().stream()
                 .filter(quest -> quest.chapter().filter(chapter::equals).isPresent())
                 .toList();

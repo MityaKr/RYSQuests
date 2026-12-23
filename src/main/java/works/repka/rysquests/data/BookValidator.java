@@ -51,6 +51,7 @@ public final class BookValidator {
         checkHiddenDependencies(quests, issues);
         checkEpochRewards(raw.meta(), quests, issues);
         checkAbout(raw.meta(), guides, issues);
+        checkStory(raw.meta(), chapters, quests, issues);
 
         List<Quest> valid = quests.values().stream().filter(quest -> !broken.contains(quest.id())).toList();
         List<Chapter> ordered = orderChapters(raw.meta(), chapters, issues);
@@ -90,6 +91,21 @@ public final class BookValidator {
                 issues.add(warning("epoch_quest_hidden", id, epoch));
             }
             first.putIfAbsent(id, i + 1);
+        }
+    }
+
+    /** The story's steps (ADR-69): each is a quest players see or a chapter of the book, and is named once. */
+    private static void checkStory(BookMeta meta, Map<ResourceLocation, Chapter> chapters, Map<ResourceLocation, Quest> quests, List<Issue> issues) {
+        Set<ResourceLocation> seen = new HashSet<>();
+        for (ResourceLocation id : meta.hud().story()) {
+            Quest quest = quests.get(id);
+            if (quest == null && !chapters.containsKey(id)) {
+                issues.add(warning("story_unknown", id, ""));
+            } else if (!seen.add(id)) {
+                issues.add(warning("story_twice", id, ""));
+            } else if (quest != null && !quest.options().live()) {
+                issues.add(warning("story_hidden", id, ""));
+            }
         }
     }
 
