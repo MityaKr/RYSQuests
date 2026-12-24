@@ -2,7 +2,7 @@
 
 Собрана `_shared/tools/make-map.py` 2026-12-24. Руками не править: после структурных правок пересобрать.
 
-Java: 470 файлов, 85569 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `run-eod/pack/assets/eod/lang/en_us.json`, `run-eod/pack/assets/eod/lang/ru_ru.json`.
+Java: 472 файлов, 85699 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `run-eod/pack/assets/eod/lang/en_us.json`, `run-eod/pack/assets/eod/lang/ru_ru.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -20,7 +20,7 @@ Java: 470 файлов, 85569 строк. Переводы: `examples/example_pa
 - `run-build/` — 70 файлов
 - `run-eod/` — 701 файлов
 - `run-map/` — 56 файлов
-- `src/` — 733 файлов
+- `src/` — 735 файлов
 - `tools/` — 4 файлов
 
 ## `src/autotest/java` — пакет `works.repka.rysquests.client`
@@ -132,7 +132,7 @@ Java: 470 файлов, 85569 строк. Переводы: `examples/example_pa
 
 **client.canvas** (4)
 - `Camera` 117 — Where the canvas looks: the canvas point in the middle of the view and the scale in mockup pixels per canvas unit.
-- `MapCanvas` 2271 — The canvas of the map ("Полотно"): a book laid out in one form, drawn in a rectangle with a camera over it.
+- `MapCanvas` 2283 — The canvas of the map ("Полотно"): a book laid out in one form, drawn in a rectangle with a camera over it.
 - `MapLayouts` 222 — Where the client gets a book's canvas, by the plan's order: the layout that came with the book when it fits (layout.json), else one laid out before and kept by the book's layout ha…
 - `NodeGrid` 123 — Nodes of a layout in square cells, to find the node under the pointer and count nodes under a label without a scan.
 
@@ -190,8 +190,8 @@ Java: 470 файлов, 85569 строк. Переводы: `examples/example_pa
 - `BookHeader` 385 — The header of the book (mockup .head, pictures 03, 08, 11, 32, 46): the book's icon and name ("Квесты" and the mod's icon when the book names none), the tabs with the badge on "Now…
 - `BookMessageLine` 147 — The book's message line (picture 48, plan section 3): the server's answer or refusal as one line over the bottom edge of the page, with a red border, its words, its actions and a c…
 - `BookRole` 42 — Who looks at the book.
-- `BookScreen` 1240 — The quest book window (plan, sections 2 and 7): one frame for everything.
-- `BookState` 291 — What the book shows.
+- `BookScreen` 1250 — The quest book window (plan, sections 2 and 7): one frame for everything.
+- `BookState` 317 — What the book shows.
 - `BookTabs` 133 — The tabs of the book, in the order of the header: Now, Map, Guides, Shop, Achievements (plan, section 2).
 - `BookTallies` 222 — The numbers the frame and the sidebar show: rewards waiting (the badge of "Now"), quests ready to hand in, and per chapter its main quests done and the chapter's state.
 - `BookView` 80 — Something the book shows in its window: the content of a tab, a page such as the settings, a first-run step.
@@ -241,7 +241,7 @@ Java: 470 файлов, 85569 строк. Переводы: `examples/example_pa
 - `MapFormPage` 241 — "Вид карты" (picture 36): the four forms laid out on the author's own quests, dots coloured by epoch, a line of reason under each.
 - `MapFormStep` 541 — "Какой будет карта?" (pictures 07, 07b): the four forms laid out on the book's own quests by the map's engine (preview), the advised one first and the others in turn, each with a l…
 - `MapTab` 135 — The "Map" tab: the Sidebar on the left and, right of it, the map (MapView, the canvas with its tools and the QuestPanel) or the list (QuestListView with its own panel).
-- `MapView` 1129 — The map ("Полотно", pictures 13 to 18, 22, 41 to 47, 49): the MapCanvas with the tools over it and the panel on the right.
+- `MapView` 1152 — The map ("Полотно", pictures 13 to 18, 22, 41 to 47, 49): the MapCanvas with the tools over it and the panel on the right.
 - `MatrixView` 612 — The matrix template: design/Mining.dc.html, and with compact the grid of design/Atlas.dc.html.
 - `NewBookView` 294 — "Новая книга" (picture 09a): the book's name, an icon from the hand, and one question that may go unanswered, "Как устроена сборка?": the answer picks the map form (FirstRun.Answer…
 - `NowView` 659 — "Now" (plan, section 3; pictures 11, 12, 12b, 12c, 46b): the next step of the book in a card, rewards to take and quests in work on the left, what can be done in the current chapte…
@@ -487,6 +487,9 @@ Java: 470 файлов, 85569 строк. Переводы: `examples/example_pa
 - `BuildNeedsTest` 55 — The missing blocks of a machine against the inventory (ADR-74): what has to be got first, what is carried already after it.
 - `StandingChangedTest` 46 — The version of statuses (logic review 19.11): a statistic that counts on every second leaves the caches that walk the whole book alone; only what changes how a quest stands moves t…
 
+**client.canvas** (1)
+- `CanvasAimTest` 26 — 0.2.38: a flight to a quest aims at the part of the map the panel leaves free, and arrives there whether the canvas narrows or not.
+
 **client.hud** (1)
 - `QuestStickerTest` 29
 
@@ -506,7 +509,8 @@ Java: 470 файлов, 85569 строк. Переводы: `examples/example_pa
 **client.markup** (1)
 - `MarkupTest` 152
 
-**client.screen** (4)
+**client.screen** (5)
+- `BookStateTest` 33 — 0.2.38: the list opens on the chapter of the current step until the player opens one.
 - `ExtrasLogicTest` 43 — The logic under the achievements' segments and the search's "может быть".
 - `FirstRunTest` 144 — What the first-run pages say (plan, sections 4 and 5), worked out without the game.
 - `FramePartsTest` 37 — The frame's small rules that need no game: numbers, the bold sentence of a message, the color of a level.
