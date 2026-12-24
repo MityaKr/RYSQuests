@@ -541,12 +541,22 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
         if (quest == null || !quest.options().live() || !BookData.shown(quest) || ClientProgress.isStageLocked(id) || BookData.book().isEpochReward(id)) {
             return false;
         }
+        openOver(id);
+        return true;
+    }
+
+    /** Opens the book on a quest over the window on screen: Esc goes back to it. */
+    static void openOver(ResourceLocation id) {
+        over(() -> openAt(id));
+    }
+
+    /** Opens the book by {@code open} and leaves it the window it was opened over. */
+    private static void over(Runnable open) {
         Screen under = windowUnder();
-        openAt(id);
+        open.run();
         if (Minecraft.getInstance().screen instanceof BookScreen screen) {
             screen.back = under;
         }
-        return true;
     }
 
     /** Opens the book on a quest, from a link in chat. */
@@ -573,7 +583,7 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
             return;
         }
         BookScreen screen = new BookScreen();
-        Minecraft.getInstance().setScreen(screen);
+        over(() -> Minecraft.getInstance().setScreen(screen));
         screen.openTab(BookTabs.byId(BookTabs.SHOP));
         screen.shopView().show(id);
     }

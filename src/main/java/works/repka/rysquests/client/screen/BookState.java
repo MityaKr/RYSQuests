@@ -27,6 +27,9 @@ import works.repka.rysquests.progress.QuestStatus;
 final class BookState {
     @Nullable
     static ResourceLocation chapter;
+    /** The chapter {@link #ensureChapter} chose by itself: until the player opens one, it follows the current step. */
+    @Nullable
+    private static ResourceLocation followed;
     @Nullable
     static ResourceLocation quest;
     /** The open view of the story: {@link ViewMode#HOME} is "Now", {@link ViewMode#MAP} and {@link ViewMode#LIST} are the "Map" tab. */
@@ -136,6 +139,7 @@ final class BookState {
         quest = selected.id();
         section = Chapter.STORY;
         selected.chapter().ifPresent(id -> chapter = id);
+        followed = null;
     }
 
     /** The sections with something to show, in book order: built-in ones first, then the author's own tabs. */
@@ -248,16 +252,38 @@ final class BookState {
         return 0;
     }
 
-    /** Keeps the open chapter one the book shows: the first story chapter when it is gone or was never set. */
+    /**
+     * Keeps the open chapter one the book shows. When it is gone or was never set, it is the chapter of the current step, where the
+     * map says "you are here", and it moves on with the step until the player opens a chapter; a list on screen is not turned.
+     */
     static void ensureChapter() {
         var open = chapter == null ? null : ClientBook.current().chapters().get(chapter);
-        if (open == null || !open.isStory()) {
-            chapter = BookData.chapters().stream().findFirst().map(Chapter::id).orElse(null);
+        if (!keeps(open != null && open.isStory(), chapter, followed, view == ViewMode.LIST)) {
+            ResourceLocation before = chapter;
+            Quest step = CurrentStep.quest();
+            chapter = startChapter(step == null ? null : step.chapter().orElse(null), BookData.chapters().stream().map(Chapter::id).toList());
+            followed = chapter;
+            if (last != null && !java.util.Objects.equals(before, chapter)) {
+                // the book moved by itself: not a step for Backspace
+                last = null;
+            }
         }
+    }
+
+    /** Whether the open chapter stays: the player's own, or the book's while its list is on screen. */
+    static boolean keeps(boolean shown, @Nullable ResourceLocation open, @Nullable ResourceLocation followed, boolean listOpen) {
+        return shown && (listOpen || !open.equals(followed));
+    }
+
+    /** The chapter to start with: the current step's when the book shows it, else the first one. */
+    @Nullable
+    static ResourceLocation startChapter(@Nullable ResourceLocation step, List<ResourceLocation> chapters) {
+        return step != null && chapters.contains(step) ? step : chapters.isEmpty() ? null : chapters.getFirst();
     }
 
     static void openChapter(ResourceLocation id) {
         chapter = id;
+        followed = null;
         showDone = false;
         showRest = false;
     }

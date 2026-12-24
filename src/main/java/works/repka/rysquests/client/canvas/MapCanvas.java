@@ -450,8 +450,15 @@ public final class MapCanvas {
     /** The width {@link #frame} frames for, when not the rectangle's own. */
     private float planWidth;
 
-    /** A close up of the quest, framed with the quest it hangs on so that the road between them shows. */
     public void flyToQuest(ResourceLocation quest) {
+        flyToQuest(quest, 0);
+    }
+
+    /**
+     * A close up of the quest, framed with the quest it hangs on so that the road between them shows. {@code width} as in
+     * {@link #flyToChapter(ResourceLocation, float)}: the part of the canvas the panel will leave free.
+     */
+    public void flyToQuest(ResourceLocation quest, float width) {
         if (layout == null || map == null) {
             return;
         }
@@ -468,7 +475,7 @@ public final class MapCanvas {
         }
         openChapter = map.quests().get(q).chapter();
         double s = Math.max(CLOSE_FROM + 0.3, camera.targetScale());
-        camera.fly(x, y + (insetTop - insetBottom) / 2 / s * -1, s);
+        camera.fly(x + aside(vw, width, s), y + (insetTop - insetBottom) / 2 / s * -1, s);
     }
 
     /** "−" and "+": zoom about the middle of the view. */
@@ -809,7 +816,7 @@ public final class MapCanvas {
         double s = Math.max(minScale, Math.min((planW - 2 * insetSide) / w, (vh - top - insetBottom) / h));
         s = Math.min(s, FRAME_MAX);
         // framed in the middle of the planned rectangle, which shares the left edge of this one
-        double cx = (x0 + x1) / 2 + (vw - planW) / 2 / s;
+        double cx = (x0 + x1) / 2 + aside(vw, planW, s);
         // the tools take the top of the view: what is framed sits below them
         double cy = (y0 + y1) / 2 - (top - insetBottom) / 2 / s;
         if (jump) {
@@ -817,6 +824,11 @@ public final class MapCanvas {
         } else {
             camera.fly(cx, cy, s);
         }
+    }
+
+    /** How far the camera stands to the side for its point to lie in the middle of the planned width of a canvas {@code vw} wide. */
+    static double aside(double vw, double planned, double scale) {
+        return planned > 0 ? (vw - planned) / 2 / scale : 0;
     }
 
     private double fitScale(double x0, double y0, double x1, double y1) {

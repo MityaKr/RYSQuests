@@ -194,13 +194,43 @@ final class MapView implements BookView {
         if (found == null) {
             return;
         }
-        lastFlight = () -> canvas.flyToQuest(quest);
-        plannedW = -1;
+        aimAtQuest(quest);
         BookState.select(found);
         openChapter = found.chapter().orElse(null);
         focusEpoch = openChapter == null ? 0 : chapterEpoch(openChapter);
         panelClosed = false;
-        canvas.flyToQuest(quest);
+        canvas.flyToQuest(quest, plannedW);
+    }
+
+    /** A flight to a quest ends with a panel on the right, the quest's or its chapter's: it aims at the part the panel leaves free. */
+    private void aimAtQuest(ResourceLocation quest) {
+        lastFlight = () -> canvas.flyToQuest(quest, plannedW);
+        plannedW = fullW > 0 ? fullW - PANEL_W : fullW;
+    }
+
+    /** "К моему квесту": the current step in a close up, with the card of its chapter; the list opens on that chapter then too. */
+    private void flyToMine() {
+        Quest quest = here == null ? null : BookData.book().quests().get(here);
+        if (quest == null) {
+            return;
+        }
+        openChapter = quest.chapter().orElse(null);
+        focusEpoch = openChapter == null ? 0 : chapterEpoch(openChapter);
+        if (openChapter != null) {
+            BookState.openChapter(openChapter);
+        }
+        panelClosed = false;
+        aimAtQuest(here);
+        canvas.flyToQuest(here, plannedW);
+    }
+
+    /** "Список" from the map: the list of the chapter the map stands on; on the whole book it stays where the book keeps it. */
+    private void toList() {
+        ResourceLocation shown = selectedChapter();
+        if (shown != null && !shown.equals(BookState.chapter)) {
+            BookState.openChapter(shown);
+        }
+        BookState.view = ViewMode.LIST;
     }
 
     /** A quest "Показать на карте" asked for from the list, "Now" or search: flown to when the map is next drawn and laid out. */
@@ -377,7 +407,7 @@ final class MapView implements BookView {
         ui.fill(sx - 2, sy - 2, segW + 4, Segments.HEIGHT + 4, 11, ui.c("map.bg"));
         Segments.render(ui, sx, sy, items, 0, index -> {
             if (index == 1) {
-                BookState.view = ViewMode.LIST;
+                toList();
             }
         });
         tools.add(new float[] {sx, sy, segW, Segments.HEIGHT});
@@ -514,14 +544,7 @@ final class MapView implements BookView {
         ui.face(mx, my, mw, TB, 9, over ? ui.mix("button.bg", "text.primary", 0.08f) : ui.c("button.bg"), ui.c("button.border"));
         ui.icon(Icons.Shape.TARGET, mx + 10, my + 8, 14, ui.c(over ? "text.primary" : "text.secondary"));
         ui.label(mine, mx + 30, my + TB / 2f, 12, Ui.MEDIUM, ui.c(over ? "text.primary" : "text.secondary"));
-        ui.hit(mx, my, mw, TB, () -> {
-            if (here != null) {
-                Quest quest = BookData.book().quests().get(here);
-                openChapter = quest == null ? null : quest.chapter().orElse(null);
-                focusEpoch = openChapter == null ? 0 : chapterEpoch(openChapter);
-                canvas.flyToQuest(here);
-            }
-        });
+        ui.hit(mx, my, mw, TB, this::flyToMine);
         tools.add(new float[] {mx, my, mw, TB});
         // the legend line on the whole book; closer in its corner is the minimap's
         // the compact layout keeps the legend and the side quests' switch in the help only (picture 46)

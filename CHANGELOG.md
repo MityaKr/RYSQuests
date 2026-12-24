@@ -192,6 +192,14 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.38 (черновик, 24.12.2026):
+  - «К моему квесту» и «Показать на карте» прилетают так, что квест стоит посередине свободной части карты, а не под панелью справа.
+  - «Список» открывается на главе, где ты сейчас, а с карты на той, что открыта на ней. Выбрал главу сам, она и останется.
+  - Книга, открытая из карточки рецепта, по Esc возвращает в то окно, откуда её открыли.
+  EN (draft):
+  - "To my quest" and "Show on map" land with the quest in the middle of the free part of the map, not under the panel on the right.
+  - "List" opens on the chapter you are in now, and from the map on the chapter open there. A chapter you pick yourself stays.
+  - The book opened from a recipe card goes back on Esc to the window it was opened from.
 - 0.2.37 (черновик, 24.12.2026):
   - Книга везде зовёт на один и тот же квест: «Сейчас», карточка на экране, «ты здесь», «К моему квесту» и «Продолжить» на карте, панель списка и точка в содержании.
   - Номер шага («шаг 2 из 28») растёт в том порядке, в каком ведёт сюжет. В том же порядке стоят список главы и «Можно делать».

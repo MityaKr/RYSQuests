@@ -74,7 +74,7 @@ public final class LinkCards {
     // --- actions ---
 
     public static Action openQuest(Quest quest) {
-        return new Action(tr("rysquests.links.open_book"), () -> BookScreen.openAt(quest.id()));
+        return new Action(tr("rysquests.links.open_book"), () -> BookScreen.openOver(quest.id()));
     }
 
     public static Action openOffer(ShopOffer offer) {
@@ -83,7 +83,7 @@ public final class LinkCards {
 
     /** "Квест «Первый Осколок Врат»" under a lock: opens the book on the quest. */
     private static Action questLink(Quest quest) {
-        return new Action(tr("rysquests.links.quest_link", tr(quest.title())), () -> BookScreen.openAt(quest.id()));
+        return new Action(tr("rysquests.links.quest_link", tr(quest.title())), () -> BookScreen.openOver(quest.id()));
     }
 
     // --- the shop ---
