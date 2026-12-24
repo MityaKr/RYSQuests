@@ -68,6 +68,7 @@ final class EdText {
             case KillTask kill -> tr("rysquests.ed.task.text.kill", BuiltInRegistries.ENTITY_TYPE.get(kill.entity()).getDescription().getString()) + (kill.count() > 1 ? " ×" + kill.count() : "");
             case VisitTask visit -> tr("rysquests.ed.task.text.visit", visit.structure().map(Object::toString).or(() -> visit.biome().map(Object::toString))
                     .or(() -> visit.dimension().map(Object::toString)).orElse("?"));
+            case works.repka.rysquests.task.BuildTask build -> tr("rysquests.ed.task.text.build", TaskText.name(build));
             case StatTask stat -> tr("rysquests.ed.task.text.stat", stat.entry().getPath(), stat.count());
             case XpTask xp -> tr(xp.points() ? "rysquests.ed.task.text.xp_points" : "rysquests.ed.task.text.xp_levels", xp.amount());
             case CheckboxTask box -> tr("rysquests.ed.task.text.checkbox");
@@ -89,6 +90,7 @@ final class EdText {
             case FluidTask fluid -> tr(fluid.mode() == ItemTask.Mode.CONSUME ? "rysquests.ed.task.sub.taken" : "rysquests.ed.task.sub.kept");
             case KillTask kill -> tr("rysquests.ed.task.sub.kill");
             case CheckboxTask box -> tr("rysquests.ed.task.sub.checkbox");
+            case works.repka.rysquests.task.BuildTask build -> BuildText.known(build) ? null : BuildText.missing();
             default -> null;
         };
     }
@@ -108,6 +110,7 @@ final class EdText {
             case ScriptTask script -> Icons.Shape.SPARK;
             case works.repka.rysquests.task.ClaimTask claims -> Icons.Shape.SHIELD;
             case works.repka.rysquests.task.CounterTask counter -> Icons.Shape.CHART;
+            case works.repka.rysquests.task.BuildTask build -> Icons.Shape.CUBE;
             default -> null;
         };
     }

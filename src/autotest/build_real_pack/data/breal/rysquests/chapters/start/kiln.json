@@ -1,0 +1,12 @@
+{
+  "id": "breal:start/kiln",
+  "chapter": "breal:start",
+  "title": "Первый обжиг",
+  "icon": "minecraft:bricks",
+  "tasks": [
+    {
+      "type": "rysquests:build",
+      "build": "mypack:kiln"
+    }
+  ]
+}

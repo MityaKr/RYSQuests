@@ -28,6 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import works.repka.rysquests.data.BookHolder;
 import works.repka.rysquests.data.BookReport;
+import works.repka.rysquests.data.BuildCheck;
 import works.repka.rysquests.data.Quest;
 import works.repka.rysquests.data.QuestBook;
 import works.repka.rysquests.data.RequiresMode;
@@ -76,8 +77,8 @@ public final class DevReports {
     private DevReports() {
     }
 
-    /** What the report needs from the world's progress, copied on the server thread. */
-    public record Standing(List<Set<ResourceLocation>> teams, Set<String> appliedMigrations) {
+    /** What the report needs from the world's progress and from the mods with machines, copied on the server thread. */
+    public record Standing(List<Set<ResourceLocation>> teams, Set<String> appliedMigrations, List<ResourceLocation> builds) {
     }
 
     public static Standing standing(MinecraftServer server) {
@@ -92,15 +93,18 @@ public final class DevReports {
             });
             teams.add(finished);
         });
-        return new Standing(teams, new HashSet<>(snapshot.applied()));
+        return new Standing(teams, new HashSet<>(snapshot.applied()), works.repka.ryscore.builds.Builds.all());
     }
 
     public static Report build(MinecraftServer server, Standing standing) {
         BookHolder.Loaded loaded = BookHolder.current();
         QuestBook book = loaded.book();
+        List<BookReport.Issue> found = new ArrayList<>(loaded.report().issues());
+        found.addAll(BuildCheck.issues(book, standing.builds()));
+        BookReport report = new BookReport(found);
         List<Section> sections = new ArrayList<>();
-        sections.add(new Section("errors", issues(loaded.report(), BookReport.Severity.ERROR)));
-        sections.add(new Section("warnings", issues(loaded.report(), BookReport.Severity.WARNING)));
+        sections.add(new Section("errors", issues(report, BookReport.Severity.ERROR)));
+        sections.add(new Section("warnings", issues(report, BookReport.Severity.WARNING)));
         sections.add(new Section("unreachable", unreachable(server, book)));
         sections.add(new Section("no_recipe", withoutRecipe(server, book)));
         sections.add(new Section("shop_cycles", shopCycles(book)));
@@ -277,6 +281,7 @@ public final class DevReports {
         out.add("biomes", ids(server.registryAccess().registryOrThrow(Registries.BIOME)));
         out.add("structures", ids(server.registryAccess().registryOrThrow(Registries.STRUCTURE)));
         out.add("advancements", tags(server.getAdvancements().getAllAdvancements().stream().map(holder -> holder.id()).toList()));
+        out.add("builds", tags(works.repka.ryscore.builds.Builds.all()));
         out.add("custom_stats", ids(BuiltInRegistries.CUSTOM_STAT));
         Path file = server.getServerDirectory().resolve("logs").resolve(REGISTRY_JSON);
         try {

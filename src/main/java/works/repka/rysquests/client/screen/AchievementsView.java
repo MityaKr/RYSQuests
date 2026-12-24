@@ -766,11 +766,6 @@ final class AchievementsView implements BookView {
         return Component.translatable("rysquests.achievements.not_collected").withStyle(ChatFormatting.GRAY);
     }
 
-    /** How a vanilla statistic is counted for players: ticks as hours or minutes, centimetres as kilometres or metres, damage in tenths as points. */
-    private record Unit(double scale, @Nullable String key) {
-        static final Unit NONE = new Unit(1, null);
-    }
-
     /** The statistic an achievement counts, or null when it counts something else. */
     @Nullable
     private static StatTask statTask(Achievement achievement) {
@@ -781,40 +776,14 @@ final class AchievementsView implements BookView {
         return quest != null && !quest.tasks().isEmpty() && quest.tasks().get(0) instanceof StatTask stat ? stat : null;
     }
 
-    private static Unit unit(Achievement achievement) {
-        StatTask stat = statTask(achievement);
-        if (stat == null || !stat.stat().equals(ResourceLocation.withDefaultNamespace("custom"))) {
-            return Unit.NONE;
-        }
-        String path = stat.entry().getPath();
-        int top = achievement.tiers().get(achievement.tiers().size() - 1).amount();
-        if (path.endsWith("_one_cm")) {
-            return top >= 100_000 ? new Unit(1e-5, "rysquests.unit.km") : new Unit(0.01, "rysquests.unit.m");
-        }
-        if (path.contains("time")) {
-            return top >= 72_000 ? new Unit(1 / 72_000.0, "rysquests.unit.h") : new Unit(1 / 1_200.0, "rysquests.unit.min");
-        }
-        if (path.startsWith("damage_")) {
-            return new Unit(0.1, null);
-        }
-        return Unit.NONE;
-    }
-
     /** An amount of the achievement's counter in its units, without the unit: "18.4", "4.4k" on a card, "4 400" in the panel. */
     private static String amount(Achievement achievement, long value, boolean compact) {
-        Unit unit = unit(achievement);
-        if (unit.scale() == 1) {
-            return compact ? Numbers.compact(value) : Sidebar.full(value);
-        }
-        double scaled = value * unit.scale();
-        return scaled >= 1000 ? (compact ? Numbers.compact(scaled) : Sidebar.full(Math.round(scaled))) : Numbers.trim(scaled);
+        return StatUnits.of(achievement).amount(value, compact);
     }
 
     /** The same with its unit: "50 км", "24 ч". */
     private static String withUnit(Achievement achievement, long value, boolean compact) {
-        Unit unit = unit(achievement);
-        String number = amount(achievement, value, compact);
-        return unit.key() == null ? number : text(unit.key(), number);
+        return StatUnits.of(achievement).withUnit(value, compact);
     }
 
     /** One level (mockup {@code .tier}): its ring, "Уровень 2 · 10 000", the rewards, and its state on the right. @return its height */

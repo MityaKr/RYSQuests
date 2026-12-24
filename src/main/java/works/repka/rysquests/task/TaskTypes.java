@@ -32,6 +32,8 @@ public final class TaskTypes {
     public static final DeferredHolder<TaskType<?>, TaskType<ClaimTask>> CLAIMS = register("claims", ClaimTask.CODEC);
     /** A named counter of the owner of progress that code sets (task 8.4 of the Engine of Destruction). */
     public static final DeferredHolder<TaskType<?>, TaskType<CounterTask>> COUNTER = register("counter", CounterTask.CODEC);
+    /** Something the team has built, such as a multiblock machine (RYSCore builds, ADR-74). */
+    public static final DeferredHolder<TaskType<?>, TaskType<BuildTask>> BUILD = register("build", BuildTask.CODEC);
 
     private TaskTypes() {
     }

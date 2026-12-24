@@ -149,6 +149,7 @@ public final class MapCanvas {
     private int[] sideCount = new int[0];
     private int[] sideDone = new int[0];
     private final Map<Integer, ItemStack> icons = new HashMap<>();
+    private int iconsBuilds;
     /** Item against tile in the last frame, for the drift scenario ({@link #iconOffsetsForTest}). */
     private float[] iconOffsets = new float[0];
     private static boolean oldIconSnap;
@@ -1662,6 +1663,11 @@ public final class MapCanvas {
     }
 
     private ItemStack icon(int q) {
+        // The machines of "build" tasks get their pictures only when the server's descriptions are here.
+        if (iconsBuilds != works.repka.ryscore.builds.ClientBuilds.version()) {
+            iconsBuilds = works.repka.ryscore.builds.ClientBuilds.version();
+            icons.clear();
+        }
         return icons.computeIfAbsent(q, key -> {
             Quest quest = book.quests().get(map.quests().get(key).id());
             if (quest == null) {

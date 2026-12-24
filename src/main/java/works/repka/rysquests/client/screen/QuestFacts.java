@@ -58,7 +58,7 @@ final class QuestFacts {
     static ItemStack recipeTarget(Quest quest) {
         QuestProgress own = ClientProgress.get(quest.id());
         for (int i = 0; i < quest.tasks().size(); i++) {
-            if (quest.tasks().get(i) instanceof ItemTask && own.task(i) < quest.tasks().get(i).target()) {
+            if ((quest.tasks().get(i) instanceof ItemTask || quest.tasks().get(i) instanceof works.repka.rysquests.task.BuildTask) && own.task(i) < quest.tasks().get(i).target()) {
                 ItemStack icon = TaskText.icon(quest.tasks().get(i));
                 if (!icon.isEmpty()) {
                     return icon;

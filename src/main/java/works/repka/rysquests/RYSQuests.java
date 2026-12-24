@@ -26,6 +26,7 @@ import works.repka.rysquests.integration.ftbq.ImportedPack;
 import works.repka.rysquests.migrate.MigrationRunner;
 import works.repka.rysquests.network.ModNetwork;
 import works.repka.rysquests.progress.AchievementService;
+import works.repka.rysquests.progress.BuildService;
 import works.repka.rysquests.progress.ProgressService;
 import works.repka.rysquests.progress.TeamBridge;
 import works.repka.rysquests.reward.RewardTypes;
@@ -49,6 +50,7 @@ public final class RYSQuests {
         container.registerConfig(ModConfig.Type.COMMON, CommonConfig.SPEC);
         TeamBridge.register();
         works.repka.ryscore.quest.QuestsApi.provide(works.repka.rysquests.progress.QuestCounters.INSTANCE);
+        works.repka.ryscore.builds.Builds.listen(new BuildService());
         works.repka.ryscore.migrate.Migrations.register(new works.repka.rysquests.integration.ftbq.QuestsMigration());
 
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(new BookLoader(event.getRegistryAccess())));

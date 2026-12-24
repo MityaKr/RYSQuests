@@ -485,9 +485,8 @@ public final class DispenserScreen extends KeyedScreen implements MenuAccess<Dis
                 () -> ask(settings().withStock(!settings().stockOn(), settings().stock()), false));
         valueBox(ui, stockField, x + w - VALUE_W, pen, s.stockOn(), tr("rysquests.dispenser.pcs"));
         pen += BlockSettings.ROW_STEP;
-        BlockSettings.switchRow(ui, x, pen, room, s.redstone(), tr("rysquests.dispenser.redstone"), tr("rysquests.dispenser.redstone.sub"), null,
+        BlockSettings.switchRow(ui, x, pen, w - 36 - 12, s.redstone(), tr("rysquests.dispenser.redstone"), tr("rysquests.dispenser.redstone.sub"), null,
                 () -> ask(settings().withRedstone(!settings().redstone()), false));
-        ui.box(x + w - VALUE_W, pen, VALUE_W, VALUE_H, 8, ui.c("input.bg"), ui.c("input.border"));
         pen += BlockSettings.ROW_H;
         return pen - y;
     }

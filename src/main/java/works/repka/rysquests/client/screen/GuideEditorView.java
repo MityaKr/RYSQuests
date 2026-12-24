@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import works.repka.ryscore.ui.Draw;
+import works.repka.ryscore.builds.ClientBuilds;
 import works.repka.ryscore.ui.Icons;
 import works.repka.rysquests.data.Guide;
 import works.repka.rysquests.data.PagesSection;
@@ -282,7 +283,7 @@ final class GuideEditorView extends EditorPage {
         String textId = "page-text:" + d.id() + ":" + page.id();
         TextArea area = fields.area(textId, true, 13, Ui.REGULAR, editor.text(page.text()), value -> typePage(pageIndex, true, value));
         float row = px;
-        String[][] tools = {{"item", "HAND"}, {"recipe", "LIST"}, {"image", "MAP"}, {"quest", "FLAG"}, {"link", "ROUTE"}, {"ponder", "PLAY"}, {"bold", ""}, {"warning", "WARN"}};
+        String[][] tools = {{"item", "HAND"}, {"recipe", "LIST"}, {"image", "MAP"}, {"build", "CUBE"}, {"quest", "FLAG"}, {"link", "ROUTE"}, {"ponder", "PLAY"}, {"bold", ""}, {"warning", "WARN"}};
         for (String[] tool : tools) {
             String label = tr("rysquests.ed.guide.insert." + tool[0]);
             Icons.Shape icon = tool[1].isEmpty() ? null : Icons.Shape.valueOf(tool[1]);
@@ -317,6 +318,20 @@ final class GuideEditorView extends EditorPage {
             case "image" -> area.insert("\n[[image:" + EditorBook.namespace(book().data()) + ":textures/guides/picture.png]]\n");
             case "bold" -> area.surround("**", "**");
             case "warning" -> area.surround("!!", "!!");
+            case "build" -> {
+                List<ResourceLocation> machines = ClientBuilds.all().stream().sorted(Comparator.comparing((ResourceLocation id) -> BuildText.name(id, 1))).toList();
+                if (machines.isEmpty()) {
+                    // no mod with machines here: the author writes the id
+                    area.insert("\n[[build:mypack:machine]]\n");
+                    break;
+                }
+                choices.toggle("insert-build", x, y, 280, machines.stream().map(id -> BuildText.name(id, 1)).toList(), -1, index -> {
+                    area.focus(true);
+                    area.insert("\n[[build:" + machines.get(index) + "]]\n");
+                    typePage(pageIndex, true, area.text());
+                });
+                return;
+            }
             case "quest" -> {
                 List<Quest> quests = book().view().quests().values().stream().filter(q -> q.options().live()).sorted(Comparator.comparing(Quest::title)).limit(80).toList();
                 choices.toggle("insert-quest", x, y, 280, quests.stream().map(Quest::title).toList(), -1, index -> {

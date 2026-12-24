@@ -141,6 +141,8 @@ final class GuideCheck {
             case "ponder" -> !Ponders.installed() || Ponders.exists(id);
             // a help page of the recipe viewer: without one the link is plain text, with one the page must exist
             case Markup.HELP -> !works.repka.ryscore.links.HelpPages.present() || works.repka.ryscore.links.HelpPages.exists(id);
+            // without a mod with machines nobody can tell, and the page shows the name alone
+            case "build" -> !BuildText.present() || works.repka.ryscore.builds.ClientBuilds.known(id);
             case "structure" -> book.structures().containsKey(id);
             case "quest" -> book.quests().containsKey(id);
             case "image" -> ClientAssets.imageSize(id) != null || Minecraft.getInstance().getResourceManager().getResource(id).isPresent();

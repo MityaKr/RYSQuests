@@ -10,13 +10,15 @@ import works.repka.rysquests.editor.EditorService;
 import works.repka.rysquests.integration.ftbq.FtbqImportService;
 import works.repka.rysquests.shop.ShopService;
 import works.repka.rysquests.progress.AchievementService;
+import works.repka.rysquests.progress.BuildService;
 import works.repka.rysquests.progress.ProgressService;
 
 /** Registers payloads. Client handlers are injected, so that this class never refers to client code. */
 public final class ModNetwork {
     // 11: the shop's state carries what the team delivered, and a request to deliver (0.2.7).
     // 12: the window of the intake block, its view and its settings (0.2.7).
-    private static final String VERSION = "14";
+    // 15: what a team builds: who looks at which buildings, how far they are, and "show it in the world" (0.2.36).
+    private static final String VERSION = "15";
 
     private static BiConsumer<BookSyncPayload, RegistryAccess> clientBookHandler = (payload, registries) -> {
     };
@@ -48,6 +50,8 @@ public final class ModNetwork {
     private static Consumer<BlockNoticePayload> clientBlockNoticeHandler = payload -> {
     };
     private static Consumer<BookMessagePayload> clientMessageHandler = payload -> {
+    };
+    private static Consumer<BuildProgressPayload> clientBuildHandler = payload -> {
     };
     private static Consumer<LayoutBakeRequestPayload> clientLayoutBakeHandler = payload -> {
     };
@@ -112,6 +116,11 @@ public final class ModNetwork {
         clientMessageHandler = handler;
     }
 
+    /** How far a building the player looks at has come (ADR-74). */
+    public static void setClientBuildHandler(Consumer<BuildProgressPayload> handler) {
+        clientBuildHandler = handler;
+    }
+
     /** The answer to {@code /rysquests layout bake}: lay the map out and send it back. */
     public static void setClientLayoutBakeHandler(Consumer<LayoutBakeRequestPayload> handler) {
         clientLayoutBakeHandler = handler;
@@ -174,6 +183,12 @@ public final class ModNetwork {
                         (payload, context) -> ProgressService.togglePinnedWay((ServerPlayer) context.player(), payload.key()))
                 .playToServer(QuestActionPayload.TYPE, QuestActionPayload.STREAM_CODEC,
                         (payload, context) -> ProgressService.handle((ServerPlayer) context.player(), payload))
+                .playToServer(WatchBuildsPayload.TYPE, WatchBuildsPayload.STREAM_CODEC,
+                        (payload, context) -> BuildService.watch((ServerPlayer) context.player(), payload.builds()))
+                .playToServer(ShowBuildPayload.TYPE, ShowBuildPayload.STREAM_CODEC,
+                        (payload, context) -> BuildService.show((ServerPlayer) context.player(), payload.build()))
+                .playToClient(BuildProgressPayload.TYPE, BuildProgressPayload.STREAM_CODEC,
+                        (payload, context) -> clientBuildHandler.accept(payload))
                 .playToClient(BookMessagePayload.TYPE, BookMessagePayload.STREAM_CODEC,
                         (payload, context) -> clientMessageHandler.accept(payload))
                 .playToServer(LayoutSavePayload.TYPE, LayoutSavePayload.STREAM_CODEC,

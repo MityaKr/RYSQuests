@@ -350,6 +350,9 @@ final class TextBlock {
             if (reveal == null) {
                 item = icon;
             }
+        } else if (span.kind().equals("build") && label.isEmpty() && ResourceLocation.tryParse(span.target()) != null) {
+            // a machine inside a line of text, or one no mod knows: only its name
+            label = BuildText.name(ResourceLocation.parse(span.target()), 1);
         } else if (span.kind().equals("quest") && ResourceLocation.tryParse(span.target()) != null) {
             Quest quest = ClientBook.current().quests().get(ResourceLocation.parse(span.target()));
             if (quest != null) {
@@ -391,13 +394,15 @@ final class TextBlock {
         if (label.isEmpty()) {
             label = span.target();
         }
+        // The name of a machine leads nowhere, so it does not look as if it did.
+        boolean link = !span.kind().equals("build");
         boolean attached = !icon.isEmpty();
         if (attached) {
             out.add(new Word(List.of(), look.iconSize(), click, item, icon, true, hidden, false, warning));
         }
         for (String word : ChatFormatting.stripFormatting(label).split(" ")) {
             if (!word.isEmpty()) {
-                out.add(new Word(List.of(new Piece(word, 0, Ui.REGULAR)), ui.width(word, look.px, Ui.REGULAR), click, item, ItemStack.EMPTY, true, hidden, attached, warning));
+                out.add(new Word(List.of(new Piece(word, 0, Ui.REGULAR)), ui.width(word, look.px, Ui.REGULAR), click, item, ItemStack.EMPTY, link, hidden, attached, warning));
                 attached = false;
             }
         }

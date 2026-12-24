@@ -1,0 +1,18 @@
+{
+  "id": "breal:start/old",
+  "chapter": "breal:start",
+  "title": "Старая запись",
+  "icon": "minecraft:anvil",
+  "tasks": [
+    {
+      "type": "rysquests:item",
+      "item": "rysmachines:core",
+      "mode": "observe",
+      "nbt": {
+        "components": {
+          "rysmachines:machine": "mypack:hammer"
+        }
+      }
+    }
+  ]
+}

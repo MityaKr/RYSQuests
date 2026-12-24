@@ -46,6 +46,7 @@ final class SearchIndex {
 
     private static volatile List<Entry> entries = List.of();
     private static QuestBook builtFor;
+    private static int builtBuilds;
     private static String builtLanguage = "";
     private static String lastQuery = "";
     private static List<Entry> lastEntries = List.of();
@@ -58,14 +59,25 @@ final class SearchIndex {
     private static void prepare() {
         QuestBook book = ClientBook.current();
         String language = Minecraft.getInstance().getLanguageManager().getSelected();
-        if (book == builtFor && language.equals(builtLanguage)) {
+        int builds = works.repka.ryscore.builds.ClientBuilds.version();
+        if (book == builtFor && language.equals(builtLanguage) && builds == builtBuilds) {
             return;
         }
         builtFor = book;
         builtLanguage = language;
+        builtBuilds = builds;
         entries = List.of();
         List<Chapter> chapters = BookData.chapters();
-        CompletableFuture.supplyAsync(() -> build(book, chapters), Util.backgroundExecutor())
+        // The mod with the machines answers on the main thread only: their names are asked now.
+        java.util.Map<TaskDef, String> machines = new java.util.HashMap<>();
+        for (Quest quest : book.quests().values()) {
+            for (TaskDef task : quest.tasks()) {
+                if (task instanceof works.repka.rysquests.task.BuildTask) {
+                    machines.put(task, TaskText.name(task));
+                }
+            }
+        }
+        CompletableFuture.supplyAsync(() -> build(book, chapters, machines), Util.backgroundExecutor())
                 .thenAcceptAsync(built -> {
                     if (book == builtFor) {
                         entries = built;
@@ -73,7 +85,7 @@ final class SearchIndex {
                 }, Minecraft.getInstance());
     }
 
-    private static List<Entry> build(QuestBook book, List<Chapter> chapters) {
+    private static List<Entry> build(QuestBook book, List<Chapter> chapters, java.util.Map<TaskDef, String> machines) {
         List<Entry> built = new ArrayList<>();
         int number = 0;
         for (Chapter chapter : chapters) {
@@ -82,18 +94,18 @@ final class SearchIndex {
             String chapterTitle = lower(Component.translatable(chapter.title()).getString());
             for (Quest quest : ChapterOrder.of(book, chapter.id())) {
                 if (!quest.options().hidden()) {
-                    built.add(new Entry(quest, textOf(quest), numeral, chapterTitle));
+                    built.add(new Entry(quest, textOf(quest, machines), numeral, chapterTitle));
                 }
             }
         }
         return built;
     }
 
-    private static String textOf(Quest quest) {
+    private static String textOf(Quest quest, java.util.Map<TaskDef, String> machines) {
         StringBuilder text = new StringBuilder(Component.translatable(quest.title()).getString());
         try {
             for (TaskDef task : quest.tasks()) {
-                text.append('\n').append(TaskText.describe(task).getString());
+                text.append('\n').append(machines.containsKey(task) ? machines.get(task) : TaskText.describe(task).getString());
             }
             for (RewardDef reward : quest.rewards()) {
                 if (reward instanceof works.repka.rysquests.reward.ItemReward item) {

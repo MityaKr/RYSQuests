@@ -92,7 +92,8 @@ public final class Markup {
                 only = span;
             }
         }
-        boolean block = only != null && !paragraph.warning() && (only.kind().equals("image") || only.kind().equals("recipe") || only.kind().equals("structure"));
+        boolean block = only != null && !paragraph.warning() && (only.kind().equals("image") || only.kind().equals("recipe") || only.kind().equals("structure")
+                || only.kind().equals("build"));
         return block ? only : null;
     }
 

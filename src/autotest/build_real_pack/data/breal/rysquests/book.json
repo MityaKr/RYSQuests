@@ -1,0 +1,14 @@
+{
+  "progress_mode": "team",
+  "default_view": "map",
+  "default_theme": "ryscore:slate",
+  "title": "Машины",
+  "icon": "minecraft:furnace",
+  "chapter_order": [
+    "breal:start"
+  ],
+  "sections": [
+    "story",
+    "guides"
+  ]
+}

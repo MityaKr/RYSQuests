@@ -8,6 +8,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
+import works.repka.ryscore.builds.ClientBuilds;
 import works.repka.rysquests.client.ClientBook;
 import works.repka.rysquests.client.ClientProgress;
 import works.repka.rysquests.client.integration.Ponders;
@@ -18,6 +19,7 @@ import works.repka.rysquests.data.Guide;
 import works.repka.rysquests.data.Quest;
 import works.repka.rysquests.data.QuestBook;
 import works.repka.rysquests.data.StructureDef;
+import works.repka.rysquests.network.BuildKey;
 import works.repka.rysquests.progress.QuestStatus;
 import works.repka.ryscore.ui.Icons;
 import works.repka.ryscore.ui.Kit;
@@ -42,8 +44,6 @@ final class GuidePageView implements BookView {
     private static final int WHEEL = 48;
 
     private final java.util.Map<ResourceLocation, StructureBlock> structures = new java.util.HashMap<>();
-    private StructureBlock dragging;
-    private StructureBlock hoveredStructure;
 
     private record Topics(QuestBook book, ResourceLocation guide, int page, List<Quest> quests) {
     }
@@ -102,7 +102,6 @@ final class GuidePageView implements BookView {
 
     @Override
     public void render(Ui ui, int x, int y, int w, int h) {
-        hoveredStructure = null;
         Guide guide = source.guide();
         if (guide == null || guide.pages().isEmpty()) {
             source.back();
@@ -284,6 +283,7 @@ final class GuidePageView implements BookView {
             y = switch (block.kind()) {
                 case "image" -> renderImage(ui, ResourceLocation.parse(block.target()), block.text(), x, y, w);
                 case "structure" -> renderStructure(ui, ResourceLocation.parse(block.target()), block.text(), x, y, w);
+                case "build" -> renderBuild(ui, ResourceLocation.parse(block.target()), block.text(), x, y, w);
                 default -> renderRecipe(ui, block.target(), x, y, w);
             };
         }
@@ -361,6 +361,9 @@ final class GuidePageView implements BookView {
         if (block.kind().equals("structure")) {
             return ClientBook.current().structures().containsKey(target);
         }
+        if (block.kind().equals("build")) {
+            return ClientBuilds.preview(target, 1) != null;
+        }
         ItemStack stack = TaskText.stackOf(target);
         return RecipePreview.of(stack) != null;
     }
@@ -369,38 +372,28 @@ final class GuidePageView implements BookView {
     private float renderStructure(Ui ui, ResourceLocation id, String caption, float x, float y, float w) {
         StructureDef definition = ClientBook.current().structures().get(id);
         StructureBlock block = structures.get(id);
-        if (block == null || !block.definition.equals(definition)) {
+        if (block == null || !block.source.equals(definition)) {
             if (block != null) {
                 block.close();
             }
             block = new StructureBlock(definition);
             structures.put(id, block);
         }
-        StructureBlock shown = block;
-        float bottom = shown.render(ui, caption, x, y, w, () -> dragging = shown);
-        if (ui.over(x, y, w, bottom - y)) {
-            hoveredStructure = shown;
-        }
-        return bottom + GAP;
+        return block.render(ui, caption, x, y, w) + GAP;
     }
 
-    boolean dragStructure(double deltaX, double deltaY) {
-        if (dragging == null) {
-            return false;
+    /** A machine as its mod describes it (ADR-74); the caption is the author's words or the machine's name. */
+    private static float renderBuild(Ui ui, ResourceLocation id, String caption, float x, float y, float w) {
+        StructureBlock block = BuildScenes.of(new BuildKey(id, 1));
+        if (block == null) {
+            return y;
         }
-        dragging.drag(deltaX, deltaY);
-        return true;
-    }
-
-    void releaseStructure() {
-        dragging = null;
+        return block.render(ui, caption.isEmpty() ? BuildText.name(id, 1) : caption, x, y, w) + GAP;
     }
 
     void closeStructures() {
         structures.values().forEach(StructureBlock::close);
         structures.clear();
-        dragging = null;
-        hoveredStructure = null;
     }
 
     StructureBlock structureForTest(ResourceLocation id) {
@@ -527,10 +520,6 @@ final class GuidePageView implements BookView {
     @Override
     public void scroll(double mouseX, double mouseY, double amount) {
         if (pagesList.scrolled(mouseX / 2, mouseY / 2, amount)) {
-            return;
-        }
-        if (net.minecraft.client.gui.screens.Screen.hasControlDown() && hoveredStructure != null) {
-            hoveredStructure.zoom(amount);
             return;
         }
         (mouseX < tocRight ? tocScroll : textScroll).wheel(amount, WHEEL);

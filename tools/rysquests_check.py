@@ -14,7 +14,8 @@ import sys
 from pathlib import Path
 
 KNOWN_TASKS = {"rysquests:item", "rysquests:checkbox", "rysquests:advancement", "rysquests:stat",
-               "rysquests:visit", "rysquests:kill", "rysquests:fluid", "rysquests:script"}
+               "rysquests:visit", "rysquests:kill", "rysquests:fluid", "rysquests:script",
+               "rysquests:xp", "rysquests:collection", "rysquests:claims", "rysquests:counter", "rysquests:build"}
 KNOWN_REWARDS = {"rysquests:item", "rysquests:xp", "rysquests:command", "rysquests:choice",
                  "rysquests:random", "rysquests:stage", "rysquests:loot_table", "rysquests:script",
                  "rysquests:currency", "rysquests:title"}
@@ -137,6 +138,12 @@ def check_task(task, quest_id, registry, report):
         report.error("unknown_entity", quest_id, str(task.get("entity")))
     if kind == "rysquests:advancement" and registry is not None and task.get("advancement") not in registry["advancements"]:
         report.warning("unknown_advancement", quest_id, str(task.get("advancement")))
+    if kind == "rysquests:build" and registry is not None and task.get("build") not in registry.get("builds", ()):
+        # An empty list is a game without a mod with machines (or a registry older than 0.2.36): nothing to check against.
+        if registry.get("builds"):
+            report.error("unknown_build", quest_id, str(task.get("build")))
+        else:
+            report.warning("no_build_mod", quest_id, str(task.get("build")))
 
 
 def check_lang(root, chapters, quests, language, report):

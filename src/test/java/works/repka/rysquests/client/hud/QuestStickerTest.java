@@ -10,14 +10,14 @@ import works.repka.rysquests.client.screen.Ui;
 class QuestStickerTest {
     @Test
     void aTaskThatSaysItsTitleIsNotSaidTwice() {
-        assertTrue(QuestSticker.sameWords("Крица", "Крица"));
-        assertTrue(QuestSticker.sameWords("Дробленая руда", " дроблёная  руда."), "case, ё, spaces and the stop do not matter");
+        assertTrue(works.repka.rysquests.client.screen.TaskText.sameWords("Крица", "Крица"));
+        assertTrue(works.repka.rysquests.client.screen.TaskText.sameWords("Дробленая руда", " дроблёная  руда."), "case, ё, spaces and the stop do not matter");
     }
 
     @Test
     void differentWordsKeepBothLines() {
-        assertFalse(QuestSticker.sameWords("Дроблёная руда", "Дроблёное рудное железо"));
-        assertFalse(QuestSticker.sameWords("Крица", ""));
+        assertFalse(works.repka.rysquests.client.screen.TaskText.sameWords("Дроблёная руда", "Дроблёное рудное железо"));
+        assertFalse(works.repka.rysquests.client.screen.TaskText.sameWords("Крица", ""));
     }
 
     @Test

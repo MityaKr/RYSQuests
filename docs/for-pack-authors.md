@@ -302,6 +302,7 @@ python tools/rysquests_check.py <корень пака> --registry logs/rysquest
 
 - `works.repka.rysquests.api.QuestsApi` (в KubeJS `RYSQuests`): книга, отметка квеста, регистрация стадий, владелец прогресса и отметка предмета коллекции (`collect`, 0.2.8), чтение прогресса `isCompleted(owner, quest)` и `completed(owner)` (0.2.9), счётчики `addCounter`, `setCounter`, `counter` и прогресс задачи `setTaskProgress`, `addTaskProgress`, `taskProgress` (0.2.25).
 - Задача `rysquests:counter`: цель N, значение приходит из кода (Java, KubeJS, команда `/rysquests counter`). Моды семьи двигают её через контракт ядра `ryscore.quest.QuestsApi`, без зависимости от RYSQuests. Примеры в `03-api.md`.
+- Задача `rysquests:build` (0.2.36): построить машину, `{ "type": "rysquests:build", "build": "eod:rolling_mill", "stage": 2 }`. Засчитывается сама, команде, в том числе за построенное раньше; в квесте видны сама машина, «113/144» и чего не хватает. Машины знает мод через контракт ядра `ryscore.builds` (RYSMachines 0.25). Формат и замена старых задач в `02-data-format.md`.
 - `QuestCompletedEvent` на игровой шине NeoForge.
 - Свои типы задач и наград: реестры `rysquests:task_type` и `rysquests:reward_type`.
 - Из KubeJS: `RYSQuestsEvents.completed`, `task` и `reward` в серверных скриптах, задача и награда `rysquests:script`, примеры в `03-api.md`.

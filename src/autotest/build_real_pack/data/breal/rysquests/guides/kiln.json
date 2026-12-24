@@ -1,0 +1,13 @@
+{
+  "id": "breal:kiln",
+  "title": "Печь",
+  "icon": "minecraft:furnace",
+  "category": "Машины",
+  "pages": [
+    {
+      "id": "p1",
+      "title": "Как собрать",
+      "text": "[[build:mypack:smeltery|Плавильня]]"
+    }
+  ]
+}

@@ -78,6 +78,7 @@ import works.repka.rysquests.shop.ShopService;
 import works.repka.rysquests.reward.XpReward;
 import works.repka.rysquests.stage.Stages;
 import works.repka.rysquests.task.AdvancementTask;
+import works.repka.rysquests.task.BuildTask;
 import works.repka.rysquests.task.CheckboxTask;
 import works.repka.rysquests.task.FluidTask;
 import works.repka.rysquests.task.ItemRef;
@@ -110,6 +111,11 @@ public final class ProgressService {
     private record Active(List<Quest> quests, List<Quest> early, long expires) {
     }
     private static final Map<UUID, Integer> INVENTORY_HASH = new HashMap<>();
+    /**
+     * The players whose "build" tasks are up to date (ADR-74). Buildings are not asked about every poll: the next one asks when the
+     * player is not here, which is after login, when a quest opens, after a change of team or book, and when something was built.
+     */
+    private static final Set<UUID> BUILDS_READ = new HashSet<>();
     private static final Map<UUID, Set<ResourceLocation>> STAGE_LOCKS = new HashMap<>();
     private static final Map<UUID, Set<ResourceLocation>> GUIDE_LOCKS = new HashMap<>();
     private static final Map<UUID, Set<String>> OPEN_STAGES = new HashMap<>();
@@ -160,7 +166,7 @@ public final class ProgressService {
      * Whether the book counts for this player: a closed book is not sent to players, so it neither counts their progress nor takes
      * their actions until an operator opens it. Operators try it out meanwhile.
      */
-    private static boolean counts(ServerPlayer player) {
+    static boolean counts(ServerPlayer player) {
         return book().meta().published() || player.hasPermissions(works.repka.rysquests.data.BookHolder.OPERATOR);
     }
 
@@ -182,6 +188,7 @@ public final class ProgressService {
         List<Quest> active = openFor(player);
         int hash = inventoryHash(player.getInventory());
         boolean inventoryChanged = !Objects.equals(INVENTORY_HASH.put(player.getUUID(), hash), hash);
+        boolean buildsDue = BUILDS_READ.add(player.getUUID());
         Map<ResourceLocation, QuestProgress> changes = new HashMap<>();
         // Who shares the progress is asked once a poll, and only when a statistic is counted.
         Supplier<List<UUID>> sharers = Suppliers.memoize(() -> sharers(player));
@@ -190,14 +197,15 @@ public final class ProgressService {
         // A collection's level reads the marks this same poll may have just raised (ADR-62).
         Function<ResourceLocation, QuestProgress> seen = id -> changes.containsKey(id) ? changes.get(id) : store.get(team, id);
         for (Quest quest : active) {
-            poll(player, quest, inventoryChanged, statsDue, sharers, seen, false).ifPresent(updated -> changes.put(quest.id(), updated));
+            poll(player, quest, inventoryChanged, statsDue, buildsDue, sharers, seen, false).ifPresent(updated -> changes.put(quest.id(), updated));
         }
         // Locked quests that count early gather their task values and wait to open for the completion (ADR-66). With the whole book
         // counting early that is most of the book, so they are polled only when there is something to read (logic review 19.11):
-        // items and fluids when the inventory changed, the rest with the statistics, every 5 seconds. Kills and crafts come as events.
-        if (inventoryChanged || statsDue) {
+        // items and fluids when the inventory changed, buildings when something was built, the rest with the statistics, every
+        // 5 seconds. Kills and crafts come as events.
+        if (inventoryChanged || statsDue || buildsDue) {
             for (Quest quest : earlyFor(player)) {
-                poll(player, quest, inventoryChanged, statsDue, sharers, seen, true).ifPresent(updated -> changes.put(quest.id(), updated));
+                poll(player, quest, inventoryChanged, statsDue, buildsDue, sharers, seen, true).ifPresent(updated -> changes.put(quest.id(), updated));
             }
         }
         apply(player, changes);
@@ -276,6 +284,21 @@ public final class ProgressService {
         return allowed(player, active(player).early());
     }
 
+    /** The next poll of every member of a team asks again: the inventory, and what the team has built. */
+    private static void pollAfresh(MinecraftServer server, UUID team) {
+        for (ServerPlayer member : server.getPlayerList().getPlayers()) {
+            if (team(member).equals(team)) {
+                INVENTORY_HASH.remove(member.getUUID());
+                BUILDS_READ.remove(member.getUUID());
+            }
+        }
+    }
+
+    /** The next poll of this player asks what their team has built (ADR-74). */
+    static void readBuilds(ServerPlayer player) {
+        BUILDS_READ.remove(player.getUUID());
+    }
+
     private static List<Quest> allowed(ServerPlayer player, List<Quest> quests) {
         List<Quest> allowed = new ArrayList<>(quests.size());
         for (Quest quest : quests) {
@@ -327,7 +350,7 @@ public final class ProgressService {
         Active built = new Active(List.copyOf(open), List.copyOf(early), expires);
         ACTIVE.put(team, built);
         // A quest that has just opened or come back reads the inventory at once, not after the next change in it.
-        player.server.getPlayerList().getPlayers().stream().filter(member -> team(member).equals(team)).forEach(member -> INVENTORY_HASH.remove(member.getUUID()));
+        pollAfresh(player.server, team);
         return built;
     }
 
@@ -348,8 +371,8 @@ public final class ProgressService {
     }
 
     /** @param early the quest is locked and counts early (ADR-66): its values grow, its completion waits for it to open */
-    private static Optional<QuestProgress> poll(ServerPlayer player, Quest quest, boolean inventoryChanged, boolean statsDue, Supplier<List<UUID>> sharers,
-            Function<ResourceLocation, QuestProgress> seen, boolean early) {
+    private static Optional<QuestProgress> poll(ServerPlayer player, Quest quest, boolean inventoryChanged, boolean statsDue, boolean buildsDue,
+            Supplier<List<UUID>> sharers, Function<ResourceLocation, QuestProgress> seen, boolean early) {
         QuestProgress before = seen.apply(quest.id());
         List<Integer> values = before.taskValues(quest.tasks().size());
         boolean changed = false;
@@ -357,13 +380,13 @@ public final class ProgressService {
             TaskDef task = quest.tasks().get(i);
             int current = values.get(i);
             // A locked quest reads what is not in the inventory only every 5 seconds (see tick).
-            if (early && !statsDue && !(task instanceof ItemTask) && !(task instanceof FluidTask)) {
+            if (early && !statsDue && !(task instanceof ItemTask) && !(task instanceof FluidTask) && !(task instanceof BuildTask)) {
                 continue;
             }
             if (current < task.target()) {
                 int next = task instanceof CollectionTask
                         ? collectionLevel(quest, current, task.target(), seen)
-                        : Math.min(task.target(), pollTask(player, task, current, inventoryChanged, statsDue, sharers));
+                        : Math.min(task.target(), pollTask(player, task, current, inventoryChanged, statsDue, buildsDue, sharers));
                 // A streak starts again from zero, and its counter with it (ADR-61); every other value only grows.
                 if (next > current || next < current && task instanceof StatTask stat && StatCount.isStreak(stat)) {
                     values.set(i, next);
@@ -381,7 +404,8 @@ public final class ProgressService {
         return marks == null ? current : CollectionMarks.levelValue(current, CollectionMarks.count(marks, seen.apply(marksId)), target);
     }
 
-    private static int pollTask(ServerPlayer player, TaskDef task, int current, boolean inventoryChanged, boolean statsDue, Supplier<List<UUID>> sharers) {
+    private static int pollTask(ServerPlayer player, TaskDef task, int current, boolean inventoryChanged, boolean statsDue, boolean buildsDue,
+            Supplier<List<UUID>> sharers) {
         return switch (task) {
             case ItemTask item when item.mode() != ItemTask.Mode.CONSUME && item.mode() != ItemTask.Mode.CRAFT && inventoryChanged -> Math.max(current, countIn(player.getInventory(), item));
             case FluidTask fluid when fluid.mode() != ItemTask.Mode.CONSUME && fluid.mode() != ItemTask.Mode.CRAFT && inventoryChanged -> Math.max(current, fluidIn(player.getInventory(), fluid));
@@ -392,6 +416,7 @@ public final class ProgressService {
             case works.repka.rysquests.task.ClaimTask claims -> Math.max(current, ClaimsApi.get().claimed(TeamsApi.get().teamOf(player.getUUID())));
             case works.repka.rysquests.task.ScriptTask script -> ScriptHooks.get().taskProgress(player, script.script(), current);
             case works.repka.rysquests.task.CounterTask counter -> Math.max(current, counter.valueOf(ProgressStore.get(player.server).counter(team(player), counter.counter())));
+            case BuildTask build when buildsDue -> BuildService.value(player, build, current);
             default -> current;
         };
     }
@@ -1295,6 +1320,7 @@ public final class ProgressService {
 
     public static void sendAll(ServerPlayer player) {
         MemberStats.joined(player);
+        readBuilds(player);
         ProgressStore store = ProgressStore.get(player.server);
         Map<ResourceLocation, QuestProgress> view = new HashMap<>();
         store.team(team(player)).forEach((id, progress) -> view.put(id, viewFor(player, id, progress)));
@@ -1315,6 +1341,7 @@ public final class ProgressService {
         OPEN_STAGES.remove(player.getUUID());
         refreshStageLocks(player);
         mendStuck(player);
+        BuildService.refresh(player);
     }
 
     /**
@@ -1347,6 +1374,8 @@ public final class ProgressService {
         MemberStats.left(player);
         ACTIVE.remove(team(player));
         INVENTORY_HASH.remove(player.getUUID());
+        BUILDS_READ.remove(player.getUUID());
+        BuildService.forget(player);
         STAGE_LOCKS.remove(player.getUUID());
         GUIDE_LOCKS.remove(player.getUUID());
         OPEN_STAGES.remove(player.getUUID());
@@ -1376,7 +1405,7 @@ public final class ProgressService {
         apply(player, Map.of(quest.id(), progress), false);
         // polled again from scratch: what lies in the inventory counts at once
         ACTIVE.remove(team);
-        player.server.getPlayerList().getPlayers().stream().filter(member -> team(member).equals(team)).forEach(member -> INVENTORY_HASH.remove(member.getUUID()));
+        pollAfresh(player.server, team);
     }
 
     /** Who owns the progress this player counts towards: their team, themselves alone, or the whole server, by the book's mode. */
@@ -1504,6 +1533,8 @@ public final class ProgressService {
     /** The server stopped: the statistics kept of offline players belong to its world. */
     public static void onServerStopped() {
         OUTBOX.clear();
+        BUILDS_READ.clear();
+        BuildService.clear();
         MemberStats.clear();
     }
 
@@ -1511,5 +1542,6 @@ public final class ProgressService {
     public static void invalidateAll() {
         ACTIVE.clear();
         INVENTORY_HASH.clear();
+        BUILDS_READ.clear();
     }
 }

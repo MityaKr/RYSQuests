@@ -6,8 +6,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
+import works.repka.ryscore.builds.ClientBuilds;
 import works.repka.rysquests.data.TaskDef;
 import works.repka.rysquests.task.AdvancementTask;
+import works.repka.rysquests.task.BuildTask;
 import works.repka.rysquests.task.FluidTask;
 import works.repka.rysquests.task.ItemRef;
 import works.repka.rysquests.task.ItemTask;
@@ -79,6 +81,9 @@ public final class TaskText {
         if (task instanceof works.repka.rysquests.task.CounterTask counter) {
             return counter.icon().map(TaskText::stackOf).orElse(ItemStack.EMPTY);
         }
+        if (task instanceof BuildTask build) {
+            return ClientBuilds.icon(build.build());
+        }
         if (!(task instanceof ItemTask item) || item.itemRefs().isEmpty()) {
             return ItemStack.EMPTY;
         }
@@ -103,18 +108,30 @@ public final class TaskText {
     private static final java.util.Map<TaskDef, String> NAMES = new java.util.concurrent.ConcurrentHashMap<>();
     private static Object namesBook;
     private static Object namesLanguage;
+    private static int namesBuilds;
 
-    /** {@link #describe} as a string, kept per book and language: the board and the card ask for it every frame. */
+    /** {@link #describe} as a string, kept per book, language and descriptions of machines: the board and the card ask for it every frame. */
     public static String name(TaskDef task) {
         Object book = works.repka.rysquests.client.ClientBook.current();
         // The loaded language itself, not the chosen code: the code changes before the words of the new language are there.
         Object language = net.minecraft.locale.Language.getInstance();
-        if (book != namesBook || language != namesLanguage) {
+        int builds = ClientBuilds.version();
+        if (book != namesBook || language != namesLanguage || builds != namesBuilds) {
             NAMES.clear();
             namesBook = book;
             namesLanguage = language;
+            namesBuilds = builds;
         }
         return NAMES.computeIfAbsent(task, key -> describe(key).getString());
+    }
+
+    /** Whether two names read the same: case, ё, spaces and a final stop do not matter. */
+    public static boolean sameWords(String a, String b) {
+        return plain(a).equals(plain(b));
+    }
+
+    private static String plain(String s) {
+        return s.strip().replaceAll("\\s+", " ").replaceAll("[.!:]+$", "").toLowerCase(java.util.Locale.ROOT).replace('ё', 'е');
     }
 
     public static Component describe(TaskDef task) {
@@ -137,6 +154,7 @@ public final class TaskText {
             case AdvancementTask advancement -> Component.translatable("rysquests.task.advancement", advancement.advancement().toString());
             case works.repka.rysquests.task.ClaimTask claims -> Component.translatable("rysquests.task.claims", claims.count());
             case works.repka.rysquests.task.CounterTask counter -> Component.translatable("rysquests.task.counter", counterName(counter));
+            case BuildTask build -> BuildText.component(build.build(), build.stage());
             default -> Component.translatable("rysquests.task.checkbox");
         };
     }

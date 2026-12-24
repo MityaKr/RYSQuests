@@ -1,0 +1,13 @@
+{
+  "id": "breal:start/smeltery",
+  "chapter": "breal:start",
+  "title": "Плавка",
+  "icon": "minecraft:blast_furnace",
+  "tasks": [
+    {
+      "type": "rysquests:build",
+      "build": "mypack:smeltery",
+      "stage": 2
+    }
+  ]
+}

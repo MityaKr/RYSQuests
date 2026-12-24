@@ -44,6 +44,10 @@ import works.repka.rysquests.task.ItemTask;
 import works.repka.rysquests.task.KillTask;
 import works.repka.rysquests.task.ScriptTask;
 import works.repka.rysquests.task.StatTask;
+import works.repka.ryscore.builds.BuildProgress;
+import works.repka.ryscore.builds.ClientBuilds;
+import works.repka.rysquests.client.ClientBuildProgress;
+import works.repka.rysquests.task.BuildTask;
 import works.repka.rysquests.client.integration.QuestGoals;
 import works.repka.rysquests.task.VisitTask;
 import works.repka.rysquests.task.XpTask;
@@ -404,6 +408,9 @@ final class QuestPanel {
         final List<Integer> givable = new ArrayList<>();
         final List<Integer> checks = new ArrayList<>();
         final List<Integer> short_ = new ArrayList<>();
+        /** The first machine left to build that a mod knows, or null. */
+        @Nullable
+        BuildTask build;
 
         Facts(Quest quest, QuestProgress own, QuestStatus status, @Nullable QuestPath path) {
             this.quest = quest;
@@ -426,6 +433,9 @@ final class QuestPanel {
                 }
                 if (shortage(task, value(i)) > 0) {
                     short_.add(i);
+                }
+                if (build == null && task instanceof BuildTask machine && BuildText.known(machine)) {
+                    build = machine;
                 }
             }
         }
@@ -836,6 +846,10 @@ final class QuestPanel {
                 pen += folded(ui, taskTitle(quest, task), x, pen, w) + 6;
                 continue;
             }
+            if (task instanceof BuildTask build && !f.finished(i) && BuildText.known(build)) {
+                pen += BuildTaskView.render(ui, build, taskTitle(quest, task), f.open, buildAction(f, build), x, pen, w) + 6;
+                continue;
+            }
             pen += taskRow(f, i, task, rowButtons, needLines).render(ui, x, pen, w) + 6;
         }
         return pen - 6 + GAP;
@@ -993,6 +1007,17 @@ final class QuestPanel {
                     row.progress((float) value / target);
                 }
             }
+            case BuildTask build -> {
+                ItemStack controller = TaskText.icon(build);
+                if (controller.isEmpty()) {
+                    row.glyph(Icons.Shape.CUBE);
+                } else {
+                    row.item(controller, 1, done ? TaskRow.Slot.HAVE : TaskRow.Slot.PLAIN);
+                }
+                BuildProgress progress = done || !f.open ? null : ClientBuildProgress.watch(build);
+                line = done ? t("rysquests.qpanel.line.ready") : !BuildText.known(build) ? BuildText.missing()
+                        : progress == null ? null : progress.have() + "/" + progress.need();
+            }
             case ScriptTask script -> {
                 row.glyph(Icons.Shape.GEAR);
                 line = done ? t("rysquests.qpanel.line.ready") : target > 1 ? t("rysquests.qpanel.line.script_count", n(value), n(target)) : t("rysquests.qpanel.line.script");
@@ -1034,10 +1059,31 @@ final class QuestPanel {
             case AdvancementTask advancement -> t("rysquests.qpanel.task.advancement", advancementName(advancement.advancement()));
             case ScriptTask script -> t("rysquests.qpanel.task.script");
             case StatTask stat -> TaskText.name(stat);
+            case BuildTask build -> buildTitle(quest, build);
             case works.repka.rysquests.task.ClaimTask claims -> t("rysquests.task.claims", n(claims.count()));
             case works.repka.rysquests.task.CounterTask counter -> t("rysquests.qpanel.task.counter", TaskText.counterName(counter).getString() + times);
             default -> TaskText.name(task);
         };
+    }
+
+    /** "Построить: Прокатный стан"; the name is left out when the quest is called by it, right above. */
+    private static String buildTitle(Quest quest, BuildTask task) {
+        int stage = Math.min(task.stage(), ClientBuilds.stages(task.build()));
+        if (TaskText.sameWords(QuestFacts.plain(Component.translatable(quest.title()).getString()), BuildText.name(task.build(), 1))) {
+            return stage > 1 ? t("rysquests.qpanel.task.build_stage", Ui.roman(stage)) : t("rysquests.qpanel.task.build_plain");
+        }
+        return t("rysquests.qpanel.task.build", TaskText.name(task));
+    }
+
+    /**
+     * What the panel's main button does when machines are all that is left to do: the recipe of the controller, and once there is one,
+     * showing the machine in the world. The task's own block then leaves that button out.
+     */
+    private static BuildTaskView.Main buildAction(Facts f, BuildTask task) {
+        if (!f.open || task != f.build || !f.givable.isEmpty() || !f.checks.isEmpty() || !f.short_.isEmpty() && Recipes.available()) {
+            return BuildTaskView.Main.NONE;
+        }
+        return BuildTaskView.toCraft(task) != null ? BuildTaskView.Main.RECIPE : BuildTaskView.Main.SHOW;
     }
 
     /** "любые доски" for a tag, the item's own name otherwise. */
@@ -1465,6 +1511,14 @@ final class QuestPanel {
                 String label = single ? t("rysquests.qpanel.how") : t("rysquests.qpanel.act.how", stack.getHoverName().getString());
                 return DetailPanel.Action.button(label, () -> Recipes.showRecipes(stack));
             }
+        }
+        if (f.build != null) {
+            BuildTask build = f.build;
+            if (buildAction(f, build) == BuildTaskView.Main.RECIPE) {
+                ItemStack controller = BuildTaskView.toCraft(build);
+                return DetailPanel.Action.button(t("rysquests.qpanel.how"), () -> Recipes.showRecipes(controller));
+            }
+            return DetailPanel.Action.button(t("rysquests.structure.show"), () -> BuildScenes.show(ClientBuildProgress.key(build)));
         }
         return DetailPanel.Action.state(autoWords(f));
     }

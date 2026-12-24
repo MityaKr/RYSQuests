@@ -59,6 +59,8 @@ public final class RYSQuestsClient {
         ModNetwork.setClientShopHandlers(ClientShop::receive, payload -> BookScreen.onShopResult(payload.ok(), payload.reason()));
         ModNetwork.setClientEditorResultHandler(payload -> BookScreen.onEditorResult(payload.ok(), payload.reason(), payload.args()));
         ModNetwork.setClientMessageHandler(ClientMessages::receive);
+        ModNetwork.setClientBuildHandler(ClientBuildProgress::receive);
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> ClientBuildProgress.tick());
         ModNetwork.setClientBlockNoticeHandler(works.repka.rysquests.client.screen.BlockStopNotice::show);
         ModNetwork.setClientLayoutBakeHandler(ClientLayout::onBakeRequest);
         works.repka.rysquests.client.canvas.MapLayouts.register();
@@ -85,6 +87,11 @@ public final class RYSQuestsClient {
             }
 
             @Override
+            public works.repka.ryscore.quest.QuestsApi.QuestRef questFor(ResourceLocation build) {
+                return works.repka.rysquests.client.integration.BuildQuests.questFor(build);
+            }
+
+            @Override
             public works.repka.ryscore.quest.QuestsApi.StoryCard storyCard() {
                 return ClientStory.step().map(quest -> new works.repka.ryscore.quest.QuestsApi.StoryCard(quest.id(),
                         net.minecraft.network.chat.Component.translatable(quest.title()), StickerBoard.onScreen(quest.id()), StepPointers.place(quest.id()))).orElse(null);
@@ -107,6 +114,7 @@ public final class RYSQuestsClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             ClientBook.clear();
             ClientProgress.clear();
+            ClientBuildProgress.clear();
             ClientShop.clear();
             ClientAchievements.clear();
             ClientMessages.clear();

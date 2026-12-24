@@ -319,6 +319,7 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
         hits.clear();
         rightHits.clear();
         kitHits.clear();
+        StructureBlock.frame();
         Ui ui = new Ui(g, mouseX, mouseY, hits, rightHits, kitHits);
         int screenW = width * 2;
         int screenH = height * 2;
@@ -514,9 +515,11 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
     public static void openAt(ResourceLocation id) {
         Quest quest = BookData.book().quests().get(id);
         if (quest != null) {
+            // The screen first: opened for the first time, or always by the player's setting, it goes to "Сейчас" by itself.
+            BookScreen screen = new BookScreen();
             BookState.select(quest);
             BookState.view = ViewMode.MAP;
-            Minecraft.getInstance().setScreen(new BookScreen());
+            Minecraft.getInstance().setScreen(screen);
         }
     }
 
@@ -603,6 +606,7 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
     @Override
     public void removed() {
         views.values().forEach(BookView::closed);
+        BuildScenes.close();
         editor.closed();
         if (page != null) {
             page.closed();
@@ -612,6 +616,7 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
 
     @Override
     protected boolean onRelease(double mouseX, double mouseY, int button) {
+        StructureBlock.letGo();
         if (shown != null && shown.release(mouseX * 2, mouseY * 2, button)) {
             return true;
         }
@@ -620,12 +625,18 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
 
     @Override
     protected boolean onDrag(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (StructureBlock.turn(dragX, dragY)) {
+            return true;
+        }
         return shown != null && shown.drag(dragX * 2, dragY * 2) || super.onDrag(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
     protected boolean onScroll(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (dialog != null) {
+            return true;
+        }
+        if (hasControlDown() && StructureBlock.zoom(scrollY)) {
             return true;
         }
         if (shown != null) {
@@ -988,6 +999,11 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
 
     public static boolean structureReadyForTest(ResourceLocation id) {
         return Minecraft.getInstance().screen instanceof BookScreen screen && screen.guidesTab().guidePage.structureForTest(id) != null && screen.guidesTab().guidePage.structureForTest(id).readyForTest();
+    }
+
+    /** The button "Показать в мире" of a machine. */
+    public static void showBuildForTest(ResourceLocation build, int stage) {
+        BuildScenes.show(new works.repka.rysquests.network.BuildKey(build, stage));
     }
 
     public static void structureLayerForTest(ResourceLocation id) {

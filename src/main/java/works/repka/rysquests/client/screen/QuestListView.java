@@ -696,6 +696,7 @@ final class QuestListView implements BookView {
             case AdvancementTask advancement -> "advancement";
             case works.repka.rysquests.task.ClaimTask claims -> "claims";
             case works.repka.rysquests.task.CounterTask counter -> "counter";
+            case works.repka.rysquests.task.BuildTask build -> "build";
             default -> "other";
         };
         return t("rysquests.qlist.verb." + key);

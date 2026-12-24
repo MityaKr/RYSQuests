@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "pack_format": 48,
+    "description": "RYSQuests autotest: machines to build, with a provider of its own (ADR-74)"
+  }
+}

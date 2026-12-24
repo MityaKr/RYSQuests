@@ -594,8 +594,11 @@ public final class QuestCommands {
         MinecraftServer server = source.getServer();
         BookHolder.Loaded loaded = BookHolder.current();
         Path file = server.getServerDirectory().resolve("logs").resolve(REPORT_FILE);
+        // the mods with machines answer on the server's thread only
+        List<Issue> builds = works.repka.rysquests.data.BuildCheck.issues(loaded.book(), works.repka.ryscore.builds.Builds.all());
         Util.backgroundExecutor().execute(() -> {
             List<Issue> issues = new ArrayList<>(loaded.report().issues());
+            issues.addAll(builds);
             loaded.book().quests().values().forEach(quest -> checkTags(quest, issues));
             BookReport report = new BookReport(List.copyOf(issues));
             write(file, report);

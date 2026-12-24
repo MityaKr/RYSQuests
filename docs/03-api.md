@@ -198,7 +198,7 @@ public interface TaskType<T extends TaskDef> { MapCodec<T> codec(); }
 public interface RewardType<R extends RewardDef> { MapCodec<R> codec(); }
 ```
 
-Тип это только кодек для поля `type` в JSON задачи или награды. Свой тип задачи мода книга не опрашивает: значение ему ставит мод через `setTaskProgress`. Если задача считает число, проще взять `rysquests:counter` и звать `addCounter`. Встроенные задачи: `item`, `checkbox`, `advancement`, `stat`, `kill`, `visit`, `fluid`, `script`, `xp`, `collection`, `claims`, `counter`; формат в `02-data-format.md`.
+Тип это только кодек для поля `type` в JSON задачи или награды. Свой тип задачи мода книга не опрашивает: значение ему ставит мод через `setTaskProgress`. Если задача считает число, проще взять `rysquests:counter` и звать `addCounter`. Встроенные задачи: `item`, `checkbox`, `advancement`, `stat`, `kill`, `visit`, `fluid`, `script`, `xp`, `collection`, `claims`, `counter`, `build`; формат в `02-data-format.md`.
 
 ## Стадии
 

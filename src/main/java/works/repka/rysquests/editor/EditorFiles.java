@@ -47,7 +47,7 @@ public final class EditorFiles {
     private static final List<String> BOOK_ORDER = List.of("progress_mode", "default_view", "default_theme", "title", "icon", "chapter_order", "hud", "sections", "epochs", "map_form", "published", "pre_complete", "about");
 
     /** Tasks and rewards start with their type, as the files written by hand do. */
-    private static final List<String> RULE_ORDER = List.of("type", "id", "item", "any_of", "entity", "stat", "target", "advancement", "dimension", "biome", "structure", "pos", "size", "radius", "fluid", "script", "table", "stage", "command",
+    private static final List<String> RULE_ORDER = List.of("type", "id", "item", "any_of", "entity", "stat", "target", "advancement", "dimension", "biome", "structure", "pos", "size", "radius", "fluid", "script", "table", "build", "stage", "command",
             "levels", "points", "count", "amount", "rolls", "mode", "nbt", "of", "weights", "title", "pin", "x", "y");
     private static final String CHAPTER_FILE = "_chapter.json";
     private static final Pattern FILE_NAME = Pattern.compile("[a-z0-9_-]+");

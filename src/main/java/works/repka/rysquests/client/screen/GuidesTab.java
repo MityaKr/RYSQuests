@@ -156,14 +156,7 @@ final class GuidesTab implements BookView {
 
     @Override
     public boolean drag(double deltaX, double deltaY) {
-        return guidePage.dragStructure(deltaX / 2, deltaY / 2) || pagesSection.dragStructure(deltaX / 2, deltaY / 2) || content().drag(deltaX, deltaY);
-    }
-
-    @Override
-    public boolean release(double x, double y, int button) {
-        guidePage.releaseStructure();
-        pagesSection.releaseStructure();
-        return false;
+        return content().drag(deltaX, deltaY);
     }
 
     @Override

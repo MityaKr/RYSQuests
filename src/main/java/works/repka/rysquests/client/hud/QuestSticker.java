@@ -5,10 +5,14 @@ import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import works.repka.ryscore.builds.BuildProgress;
+import works.repka.rysquests.client.BuildNeeds;
 import works.repka.rysquests.client.ClientBook;
+import works.repka.rysquests.client.ClientBuildProgress;
 import works.repka.rysquests.client.ClientProgress;
 import works.repka.rysquests.client.input.QuestKeys;
 import works.repka.rysquests.client.screen.LevelSegments;
+import works.repka.rysquests.client.screen.StatUnits;
 import works.repka.rysquests.client.screen.TaskText;
 import works.repka.rysquests.client.screen.Ui;
 import works.repka.rysquests.data.Achievement;
@@ -17,7 +21,9 @@ import works.repka.rysquests.data.TaskDef;
 import works.repka.rysquests.progress.QuestLogic;
 import works.repka.rysquests.progress.QuestProgress;
 import works.repka.rysquests.progress.QuestStatus;
+import works.repka.rysquests.task.BuildTask;
 import works.repka.ryscore.ui.Icons;
+import works.repka.ryscore.ui.Numbers;
 
 /**
  * A pinned quest (mockup {@code .hud}, picture 31): its icon and title, which wraps to a second line rather than being cut (nothing can
@@ -32,6 +38,7 @@ final class QuestSticker implements Sticker {
     private static final int ICON = 24;
     private static final int GAP = 7;
     private static final int ROWS = 3;
+    private static final int NEED = 18;
     private static final float BAR_H = 3;
     private static final float BAR_GAP = 5;
 
@@ -133,21 +140,16 @@ final class QuestSticker implements Sticker {
      * The quest's only task says the very words of its title ("Крица / Крица"): the card has one line, and the task's count stands in it.
      */
     private boolean merged() {
-        return quest.tasks().size() == 1 && !waiting() && medalToken() == null && sameWords(title(), TaskText.name(quest.tasks().getFirst()));
+        return quest.tasks().size() == 1 && !waiting() && medalToken() == null && TaskText.sameWords(title(), TaskText.name(quest.tasks().getFirst()));
     }
 
-    /** Whether two names read the same: case, ё, spaces and a final stop do not matter. */
-    static boolean sameWords(String a, String b) {
-        return plain(a).equals(plain(b));
-    }
-
-    private static String plain(String s) {
-        return s.strip().replaceAll("\\s+", " ").replaceAll("[.!:]+$", "").toLowerCase(java.util.Locale.ROOT).replace('ё', 'е');
-    }
-
-    /** "2/8", or nothing for a task done in one go. */
-    private static String count(int value, int target) {
-        return target > 1 ? Ui.ratio(value, target) : "";
+    /** "2/8", "0/1 ч", "113/144" of a machine, or nothing for a task done in one go. */
+    private String count(TaskDef task, int value) {
+        if (task instanceof BuildTask build) {
+            BuildProgress progress = value >= task.target() ? null : ClientBuildProgress.watch(build);
+            return progress == null ? "" : progress.have() + "/" + progress.need();
+        }
+        return task.target() > 1 ? StatUnits.of(quest, task).ratio(value, task.target()) : "";
     }
 
     /** The count that stands in the title's line, "0/1" too since no row says what is left, or nothing. */
@@ -155,8 +157,36 @@ final class QuestSticker implements Sticker {
         if (folded || !merged()) {
             return "";
         }
-        int target = quest.tasks().getFirst().target();
-        return Ui.ratio(Math.min(ClientProgress.get(quest.id()).task(0), target), target);
+        TaskDef task = quest.tasks().getFirst();
+        int value = Math.min(ClientProgress.get(quest.id()).task(0), task.target());
+        return task.target() == 1 && !(task instanceof BuildTask) ? Ui.ratio(value, 1) : count(task, value);
+    }
+
+    /** What the first machine still to be built lacks, at most three kinds: what is not in the inventory either comes first. */
+    private List<BuildNeeds.Line> needs(boolean folded) {
+        if (folded || waiting()) {
+            return List.of();
+        }
+        QuestProgress own = ClientProgress.get(quest.id());
+        for (int index : rows()) {
+            if (quest.tasks().get(index) instanceof BuildTask build && own.task(index) < build.target()) {
+                List<BuildNeeds.Line> lines = ClientBuildProgress.needs(build);
+                return lines.size() > ROWS ? lines.subList(0, ROWS) : lines;
+            }
+        }
+        return List.of();
+    }
+
+    /** The missing blocks as icons with their numbers; a number is quiet once the inventory has them all. */
+    private static void renderNeeds(Ui ui, List<BuildNeeds.Line> lines, float x, float y) {
+        float pen = x;
+        for (BuildNeeds.Line line : lines) {
+            boolean lacking = line.lacking() > 0;
+            String number = Numbers.compact(lacking ? line.lacking() : line.need());
+            ui.item(line.item(), pen, y, NEED);
+            ui.label(number, pen + NEED + 4, y + NEED / 2f, HudLook.ROW_PX, Ui.MEDIUM, lacking ? HudLook.primary(ui) : HudLook.muted(ui));
+            pen += NEED + 4 + ui.width(number, HudLook.ROW_PX, Ui.MEDIUM) + 12;
+        }
     }
 
     private static float countWidth(Ui ui, String count) {
@@ -173,7 +203,8 @@ final class QuestSticker implements Sticker {
         float head = Math.max(ICON, titleLines(ui, width, folded).size() * HudLook.TITLE_LINE);
         int rows = folded || merged() ? 0 : waiting() ? 1 : rows().size();
         float bar = hasBar(folded) ? BAR_GAP + BAR_H : 0;
-        return Math.round(PAD_Y * 2 + head + rows * (GAP + Ui.lineHeight(HudLook.ROW_PX)) + bar);
+        float needs = needs(folded).isEmpty() ? 0 : GAP + NEED;
+        return Math.round(PAD_Y * 2 + head + rows * (GAP + Ui.lineHeight(HudLook.ROW_PX)) + bar + needs);
     }
 
     @Override
@@ -200,6 +231,10 @@ final class QuestSticker implements Sticker {
         if (!inTitle.isEmpty()) {
             ui.labelRight(inTitle, right - 13 - 8, headTop + head / 2f, HudLook.ROW_PX, Ui.MEDIUM, HudLook.muted(ui));
         }
+        List<BuildNeeds.Line> needs = needs(folded);
+        if (!needs.isEmpty()) {
+            renderNeeds(ui, needs, left, y + h - PAD_Y - NEED);
+        }
         if (folded || merged()) {
             return;
         }
@@ -225,7 +260,7 @@ final class QuestSticker implements Sticker {
             } else {
                 ui.circle(left + 5, cy - 1, 2, HudLook.muted(ui));
             }
-            String count = count(value, task.target());
+            String count = count(task, value);
             float countW = countWidth(ui, count);
             ui.labelFit(TaskText.name(task), left + 12 + 8, cy, right - countW - left - 20, HudLook.ROW_PX, Ui.REGULAR, color);
             if (!count.isEmpty()) {

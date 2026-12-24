@@ -209,6 +209,10 @@ public final class AutoTest {
             StoryScenario.build();
         } else if ("counter".equals(scenario)) {
             CounterScenario.build();
+        } else if ("build".equals(scenario)) {
+            BuildScenario.build();
+        } else if ("build_real".equals(scenario)) {
+            BuildRealScenario.build();
         } else if ("constructor".equals(scenario)) {
             buildConstructorScenario();
         } else if ("sections".equals(scenario)) {

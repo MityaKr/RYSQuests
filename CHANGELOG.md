@@ -192,6 +192,28 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.36 (черновик, 24.12.2026):
+  - Новая задача «Построить»: в квесте видна сама машина, её можно крутить и смотреть по слоям. Рядом сколько блоков уже стоит и чего не хватает. То, что лежит в рюкзаке, приглушено.
+  - Построил кто угодно из команды, задача засчиталась сама. Машины, построенные раньше, тоже считаются.
+  - «Показать в мире» ведёт к машине или ставит её призрак, «Как сделать» открывает рецепт контроллера.
+  - Закреплённая машина показывает на экране «113/144» и до трёх недостающих блоков.
+  - Гайды рисуют машины прямо по описанию мода.
+  - Закреплённое достижение со временем или расстоянием показывает часы и километры, а не «0/72K».
+  - В окне «Закупщика» убрано пустое поле в строке про редстоун.
+  - Исправлено: первый щелчок по карточке квеста после входа в игру открывал «Сейчас», а не этот квест.
+  - Авторам сборок: задача `rysquests:build`, вставка `[[build:id|подпись]]`, проверка книги знает машины.
+  - Нужен RYSCore 1.32 или новее. Обновить надо и сервер, и клиент.
+  EN (draft):
+  - New "Build" task: the quest shows the machine itself, turn it and look through its layers. Next to it is how many blocks stand already and what is missing. What you carry is dimmed.
+  - Anyone on the team builds it and the task counts by itself. Machines built earlier count too.
+  - "Show in world" leads to the machine or puts up its ghost, "How to make" opens the recipe of its controller.
+  - A pinned machine shows "113/144" and up to three missing blocks on the screen.
+  - Guides draw machines straight from the mod's own description.
+  - A pinned achievement counted in time or distance shows hours and kilometres instead of "0/72K".
+  - The Shop Buyer window no longer has an empty box in the redstone row.
+  - Fixed: the first click on a quest card after starting the game opened "Now" instead of that quest.
+  - For pack authors: the `rysquests:build` task, the `[[build:id|caption]]` insert, and the book check knows the machines.
+  - Needs RYSCore 1.32 or newer. Update both the server and the client.
 - 0.2.35 (черновик, 24.12.2026):
   - Блок «Выдача» теперь называется «Закупщик», в пару к «Приёмщику». Поставленные блоки, их настройки и рецепты прежние.
   - Квест с одной задачей не повторяет себя: на кнопке просто «Как сделать», счётчик над единственной задачей убран, на карточке счёт «0/1» стоит рядом с названием.

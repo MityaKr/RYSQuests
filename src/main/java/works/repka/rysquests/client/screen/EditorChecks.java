@@ -94,6 +94,28 @@ final class EditorChecks {
                 }
             }
         }
+        // machines to build (ADR-74): an unknown one is an error, and without any mod with machines nobody can tell
+        List<Quest> building = new ArrayList<>();
+        for (Quest quest : story) {
+            for (works.repka.rysquests.data.TaskDef task : quest.tasks()) {
+                if (!(task instanceof works.repka.rysquests.task.BuildTask build)) {
+                    continue;
+                }
+                if (!BuildText.present()) {
+                    building.add(quest);
+                } else if (!BuildText.known(build)) {
+                    out.add(new Issue(Level.ERROR, tr("rysquests.ed.check.build_unknown", quest.title(), build.build().toString()), chapterTitle(book, quest), quest.id(),
+                            tr("rysquests.ed.check.build_unknown_detail"),
+                            List.of(new Fix(tr("rysquests.ed.check.on_canvas"), null, Icons.Shape.MAP, () -> showOnMap(quest.id()), true))));
+                }
+            }
+        }
+        if (!building.isEmpty()) {
+            Quest first = building.getFirst();
+            out.add(new Issue(Level.WARN, tr("rysquests.ed.check.build_no_mod"), tr("rysquests.ed.check.no_tasks_sub", chapterTitle(book, first), first.title(), building.size() - 1), first.id(),
+                    tr("rysquests.ed.check.build_no_mod_detail"),
+                    List.of(new Fix(tr("rysquests.ed.check.fix.show_first"), null, Icons.Shape.MAP, () -> showOnMap(first.id()), true))));
+        }
         // remarks: texts that name a tab players do not see, one left out of the book's list of tabs (matrices are shown since ADR-60)
         List<String> listed = book.meta().sections();
         for (SectionDef section : book.sections().values()) {

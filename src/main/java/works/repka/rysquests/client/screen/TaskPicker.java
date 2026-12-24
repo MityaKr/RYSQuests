@@ -13,6 +13,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
+import works.repka.ryscore.builds.ClientBuilds;
 import works.repka.ryscore.ui.Icons;
 import works.repka.rysquests.data.RewardDef;
 import works.repka.rysquests.data.TaskDef;
@@ -27,13 +28,14 @@ final class TaskPicker {
     static final int H = 520;
     private static final int LIST_W = 258;
     private static final int MAX_FOUND = 40;
+    private static final int BUILDS_SHOWN = 6;
 
     /** A kind of task or reward with its words and how its form looks. */
     private record Kind(String id, Icons.Shape icon, Form form) {
     }
 
     private enum Form {
-        ITEM, FLUID, ENTITY, PLACE, STAT, XP, CHECK, ADVANCEMENT, SCRIPT, COINS, TITLE, COMMAND
+        ITEM, FLUID, ENTITY, PLACE, STAT, XP, CHECK, ADVANCEMENT, BUILD, SCRIPT, COINS, TITLE, COMMAND
     }
 
     private static final List<Kind> TASKS = List.of(
@@ -42,6 +44,7 @@ final class TaskPicker {
             new Kind("fluid", Icons.Shape.DOT, Form.FLUID),
             new Kind("kill", Icons.Shape.SKULL, Form.ENTITY),
             new Kind("visit", Icons.Shape.COMPASS, Form.PLACE),
+            new Kind("build", Icons.Shape.CUBE, Form.BUILD),
             new Kind("stat", Icons.Shape.CHART, Form.STAT),
             new Kind("xp", Icons.Shape.SPARK, Form.XP),
             new Kind("checkbox", Icons.Shape.CHECK, Form.CHECK),
@@ -61,6 +64,9 @@ final class TaskPicker {
     private int kind;
     @Nullable
     private ResourceLocation item;
+    /** The machine chosen for a "build" task. */
+    @Nullable
+    private ResourceLocation build;
     private int count = 1;
     private boolean levels = true;
     private int place;
@@ -93,6 +99,7 @@ final class TaskPicker {
         done = then;
         kind = 0;
         item = null;
+        build = null;
         count = 1;
         levels = !forReward;
         place = 0;
@@ -132,24 +139,26 @@ final class TaskPicker {
             float ly = y + 14;
             ui.label(EditorBook.tr(reward ? "rysquests.ed.reward.question" : "rysquests.ed.task.question"), lx, ly + 10, 14, Ui.DISPLAY, ui.c("text.primary"));
             float pen = ly + 20 + 6;
+            // the list of tasks is one longer than the window was drawn for (picture 34): its rows give up four pixels
+            float rowH = kinds().size() > 10 ? 40 : 44;
             for (int i = 0; i < kinds().size(); i++) {
                 Kind k = kinds().get(i);
                 boolean on = i == kind;
-                boolean over = ui.over(lx, pen, LIST_W, 44);
+                boolean over = ui.over(lx, pen, LIST_W, rowH);
                 if (on || over) {
-                    ui.fill(lx, pen, LIST_W, 44, 10, ui.c(on ? "tab.active.bg" : "button.bg"));
+                    ui.fill(lx, pen, LIST_W, rowH, 10, ui.c(on ? "tab.active.bg" : "button.bg"));
                 }
-                ui.box(lx + 6, pen + 6, 32, 32, 6, ui.c("slot.bg"), ui.c("slot.border"));
-                ui.icon(k.icon(), lx + 6 + 9, pen + 6 + 9, 14, ui.c("text.secondary"));
+                ui.box(lx + 6, pen + rowH / 2f - 16, 32, 32, 6, ui.c("slot.bg"), ui.c("slot.border"));
+                ui.icon(k.icon(), lx + 6 + 9, pen + rowH / 2f - 7, 14, ui.c("text.secondary"));
                 String prefix = "rysquests.ed." + (reward ? "reward" : "task") + "." + k.id();
-                ui.label(EditorBook.tr(prefix), lx + 6 + 32 + 11, pen + 15, 13, Ui.MEDIUM, ui.c("text.primary"));
-                ui.label(EditorBook.tr(prefix + ".sub"), lx + 6 + 32 + 11, pen + 31, 11.5f, Ui.REGULAR, ui.c("text.muted"));
+                ui.label(EditorBook.tr(prefix), lx + 6 + 32 + 11, pen + rowH / 2f - 7, 13, Ui.MEDIUM, ui.c("text.primary"));
+                ui.label(EditorBook.tr(prefix + ".sub"), lx + 6 + 32 + 11, pen + rowH / 2f + 9, 11.5f, Ui.REGULAR, ui.c("text.muted"));
                 int index = i;
-                ui.hit(lx, pen, LIST_W, 44, () -> {
+                ui.hit(lx, pen, LIST_W, rowH, () -> {
                     kind = index;
-                    page.fields.focus(kinds().get(index).form() == Form.ITEM ? "picker-search" : "picker-text");
+                    page.fields.focus(kinds().get(index).form() == Form.ITEM || kinds().get(index).form() == Form.BUILD ? "picker-search" : "picker-text");
                 });
-                pen += 44 + 2;
+                pen += rowH + 2;
             }
             float fx = lx + LIST_W + 14;
             ui.rect(fx, y + 14, 1, H - 28, ui.c("panel.border"));
@@ -163,6 +172,7 @@ final class TaskPicker {
         float pen = y + 20 + 10;
         switch (k.form()) {
             case ITEM -> pen = renderItem(ui, x, pen, w);
+            case BUILD -> pen = renderBuild(ui, x, pen, w);
             case ENTITY -> pen = renderSearchText(ui, x, pen, w, EditorBook.tr("rysquests.ed.picker.entity"), "minecraft:zombie") + 10;
             case FLUID -> pen = renderSearchText(ui, x, pen, w, EditorBook.tr("rysquests.ed.picker.fluid"), "minecraft:water") + 10;
             case PLACE -> {
@@ -184,7 +194,7 @@ final class TaskPicker {
             default -> {
             }
         }
-        if (k.form() != Form.CHECK && k.form() != Form.TITLE && k.form() != Form.COMMAND && k.form() != Form.ADVANCEMENT && k.form() != Form.SCRIPT && k.form() != Form.PLACE) {
+        if (k.form() != Form.CHECK && k.form() != Form.TITLE && k.form() != Form.COMMAND && k.form() != Form.ADVANCEMENT && k.form() != Form.SCRIPT && k.form() != Form.PLACE && k.form() != Form.BUILD) {
             ui.label(EditorBook.tr("rysquests.ed.picker.count"), x, pen + 17, 12.5f, Ui.REGULAR, ui.c("text.muted"));
             stepper(ui, x + w - 108, pen, count, value -> count = value);
             pen += 34 + 10;
@@ -251,6 +261,46 @@ final class TaskPicker {
             ui.labelFitTip(stack.getHoverName().getString(), x + 6 + 26 + 11, pen + 20, w - 6 - 26 - 11 - modW - 20, 13, Ui.MEDIUM, ui.c("text.primary"));
             ui.hit(x, pen, w, 40, () -> item = id);
             pen += 40 + 4;
+        }
+        return pen + 6;
+    }
+
+    /** A machine by its name or id from the mods that have them, and its stage when it has several. Without such a mod the id is typed. */
+    private float renderBuild(Ui ui, float x, float y, float w) {
+        TextArea area = page.fields.area("picker-search", false, 13, Ui.REGULAR, query, value -> {
+            query = value;
+            build = null;
+        });
+        ui.box(x, y, w, EdUi.INPUT_H, 8, ui.c("input.bg"), ui.c(area.focused() ? "text.secondary" : "panel.border"));
+        ui.icon(Icons.Shape.MAGNIFIER, x + 10, y + 10, 14, ui.c("text.muted"));
+        area.render(ui, x + 32, y + 8, w - 42, 18, ui.inputText("text.primary"), EditorBook.tr("rysquests.ed.picker.build"));
+        ui.hit(x, y, w, EdUi.INPUT_H, () -> page.fields.click(area));
+        float pen = y + EdUi.INPUT_H + 10;
+        String q = query.trim().toLowerCase(Locale.ROOT);
+        List<ResourceLocation> machines = ClientBuilds.all().stream()
+                .filter(id -> id.equals(build) || id.toString().contains(q) || BuildText.name(id, 1).toLowerCase(Locale.ROOT).contains(q)).limit(BUILDS_SHOWN).toList();
+        if (machines.isEmpty()) {
+            build = q.indexOf(':') > 0 ? ResourceLocation.tryParse(q) : null;
+        }
+        for (ResourceLocation id : machines) {
+            boolean on = id.equals(build);
+            if (on || ui.over(x, pen, w, 40)) {
+                ui.box(x, pen, w, 40, 10, ui.c(on ? "tab.active.bg" : "button.bg"), ui.c(on ? "button.border" : "button.bg"));
+            }
+            ui.box(x + 6, pen + 7, 26, 26, 5, ui.c("slot.bg"), ui.c("slot.border"));
+            ui.item(ClientBuilds.icon(id), x + 6 + 5, pen + 12, 16);
+            ui.labelFitTip(BuildText.name(id, 1), x + 6 + 26 + 11, pen + 20, w - 6 - 26 - 11 - 10, 13, Ui.MEDIUM, ui.c("text.primary"));
+            ui.hit(x, pen, w, 40, () -> {
+                build = id;
+                count = 1;
+            });
+            pen += 40 + 4;
+        }
+        int stages = build == null ? 0 : ClientBuilds.stages(build);
+        if (stages > 1) {
+            ui.label(EditorBook.tr("rysquests.ed.picker.stage"), x, pen + 17, 12.5f, Ui.REGULAR, ui.c("text.muted"));
+            stepper(ui, x + w - 108, pen, Math.min(count, stages), value -> count = Math.min(value, stages));
+            pen += 34 + 10;
         }
         return pen + 6;
     }
@@ -355,6 +405,16 @@ final class TaskPicker {
                 }
                 json.addProperty(place == 0 ? "biome" : place == 1 ? "dimension" : "structure", typed);
             }
+            case BUILD -> {
+                if (build == null) {
+                    return null;
+                }
+                json.addProperty("type", "rysquests:build");
+                json.addProperty("build", build.toString());
+                if (count > 1) {
+                    json.addProperty("stage", count);
+                }
+            }
             case STAT -> {
                 json.addProperty("type", "rysquests:stat");
                 json.addProperty("stat", typed.isEmpty() ? "minecraft:mined" : typed);
@@ -444,6 +504,9 @@ final class TaskPicker {
         item = newItem;
         count = newCount;
         text = newText;
+        if (kinds().get(kind).form() == Form.BUILD) {
+            build = newItem;
+        }
     }
 
     void confirmForTest() {
