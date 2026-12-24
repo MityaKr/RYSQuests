@@ -107,6 +107,7 @@ public final class RYSQuestsClient {
         ModNetwork.setClientImportHandlers(ClientImport::receiveProgress, ClientImport::receiveReport, ClientImport::receiveError);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> QuestKeys.tick());
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> Ponders.tick());
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> works.repka.rysquests.client.hud.QuestNotices.tick());
         NeoForge.EVENT_BUS.addListener(RYSQuestsClient::onClientCommands);
         NeoForge.EVENT_BUS.addListener(RYSQuestsClient::onSound);
         NeoForge.EVENT_BUS.addListener((ClientChatReceivedEvent.Player event) -> QuestLinks.onChat(event));
@@ -115,6 +116,7 @@ public final class RYSQuestsClient {
             ClientBook.clear();
             ClientProgress.clear();
             ClientBuildProgress.clear();
+            works.repka.rysquests.client.hud.QuestNotices.clear();
             ClientShop.clear();
             ClientAchievements.clear();
             ClientMessages.clear();

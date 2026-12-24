@@ -24,9 +24,20 @@ public final class BookCounts {
         }
     }
 
+    /** Whether a count shows side quests too: when the player asks for all of them, and in a chapter that has no main ones ("0 из 0"). */
+    public static boolean withSide(int mainTotal, boolean all) {
+        return all || mainTotal == 0;
+    }
+
     /** @param main the quests that count; @param side the optional ones */
     public record Counts(Count main, Count side) {
         public static final Counts NONE = new Counts(Count.NONE, Count.NONE);
+
+        /** What is shown as "7 из 28": main quests, or all of them by {@link #withSide}. Empty when there is nothing to count. */
+        public java.util.Optional<Count> shown(boolean all) {
+            Count shown = withSide(main.total(), all) ? new Count(main.done() + side.done(), main.total() + side.total()) : main;
+            return shown.total() == 0 ? java.util.Optional.empty() : java.util.Optional.of(shown);
+        }
     }
 
     /** Done now or in an earlier round counts as done, as the book shows it. */

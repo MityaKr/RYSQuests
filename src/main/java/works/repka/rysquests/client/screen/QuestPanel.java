@@ -211,7 +211,7 @@ final class QuestPanel {
         DetailPanel.Action action = action(facts);
         float actionH = action == null ? 0 : 24 + (action.action() == null ? Ui.lineHeight(12.5f) + 10 : 42) + 1;
         float bodyBottom = y + h - actionH - GAP;
-        panel.render(ui, x, y, w, h, (u, bx, by, bw) -> body(u, facts, look, bx, by, bw, bodyBottom - panelOffset(by, y)), action);
+        panel.render(ui, x, y, w, h, (u, bx, by, bw) -> body(u, facts, look, bx, by, bw, bodyBottom + panelOffset(by, y)), action);
         menu(ui, quest);
     }
 
@@ -353,7 +353,7 @@ final class QuestPanel {
         }
     }
 
-    /** How far the body is scrolled: its top minus the panel's own top padding. */
+    /** How far the body is scrolled, zero or less: its top minus the panel's own top padding. */
     private static float panelOffset(float bodyTop, float panelTop) {
         return bodyTop - (panelTop + DetailPanel.PAD_TOP);
     }
@@ -474,7 +474,7 @@ final class QuestPanel {
         if (!look.tasksFirst()) {
             pen = description(ui, quest, x, pen, w);
         }
-        pen = tasks(ui, f, x, pen, w);
+        pen = tasks(ui, f, x, pen, w, bottom);
         pen = repeatNote(ui, f, x, pen, w);
         pen = rewards(ui, f, x, pen, w);
         if (look.tasksFirst()) {
@@ -809,7 +809,7 @@ final class QuestPanel {
         if (moreText || full <= limit + DESC_LH) {
             return TextBlock.render(ui, text, x, y, w, look, Recipes::showRecipes) + GAP;
         }
-        float cut = (DESC_LINES - 1) * DESC_LH;
+        float cut = TextBlock.wholeLines(ui, text, w, look, (DESC_LINES - 1) * DESC_LH);
         ui.clip(Math.round(x), Math.round(y), Math.round(w), Math.round(cut));
         TextBlock.render(ui, text, x, y, w, look, Recipes::showRecipes);
         ui.unclip();
@@ -826,7 +826,7 @@ final class QuestPanel {
 
     // --- tasks ---
 
-    private float tasks(Ui ui, Facts f, float x, float y, float w) {
+    private float tasks(Ui ui, Facts f, float x, float y, float w, float bottom) {
         Quest quest = f.quest;
         if (quest.tasks().isEmpty()) {
             return y;
@@ -847,7 +847,7 @@ final class QuestPanel {
                 continue;
             }
             if (task instanceof BuildTask build && !f.finished(i) && BuildText.known(build)) {
-                pen += BuildTaskView.render(ui, build, taskTitle(quest, task), f.open, buildAction(f, build), x, pen, w) + 6;
+                pen += BuildTaskView.render(ui, build, taskTitle(quest, task), f.open, buildAction(f, build), x, pen, w, bottom - pen) + 6;
                 continue;
             }
             pen += taskRow(f, i, task, rowButtons, needLines).render(ui, x, pen, w) + 6;
@@ -1468,6 +1468,10 @@ final class QuestPanel {
                 return DetailPanel.Action.button(t("rysquests.qpanel.act.claim", claimSummary(quest)), () -> QuestFacts.claim(quest));
             }
             case CLAIMED -> {
+                // nothing was given, so nothing was taken: that the quest is done stands under its title
+                if (quest.rewards().isEmpty()) {
+                    return null;
+                }
                 return DetailPanel.Action.state(t("rysquests.qpanel.act.claimed"));
             }
             case LOCKED -> {

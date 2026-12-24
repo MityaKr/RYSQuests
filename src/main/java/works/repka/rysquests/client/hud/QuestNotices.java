@@ -48,7 +48,40 @@ public final class QuestNotices {
     private static final long TEAMMATE_MS = 3500;
     private static final long EPOCH_MS = 10_000;
 
+    /** Cards that came while the book was open, shown when it closes: over the open book they would lie on its words. */
+    private static final List<Notice> WAITING = new ArrayList<>();
+    private static final int WAITING_MOST = 6;
+
     private QuestNotices() {
+    }
+
+    /** Shows a card the player must not miss: at once, or when the book closes. */
+    public static void showOutside(Notice notice) {
+        if (bookOpen()) {
+            if (WAITING.size() == WAITING_MOST) {
+                WAITING.removeFirst();
+            }
+            WAITING.add(notice);
+        } else {
+            notice.hiddenWhen(QuestNotices::bookOpen).show();
+        }
+    }
+
+    public static void tick() {
+        if (!WAITING.isEmpty() && Minecraft.getInstance().screen == null) {
+            List<Notice> waiting = List.copyOf(WAITING);
+            WAITING.clear();
+            waiting.forEach(QuestNotices::showOutside);
+        }
+    }
+
+    public static void clear() {
+        WAITING.clear();
+    }
+
+    /** How many cards wait for the book to close (autotest). */
+    public static int waitingForTest() {
+        return WAITING.size();
     }
 
     /** Quests one update of progress has just completed, after the update is in: a chapter they close counts as closed. */
@@ -191,7 +224,7 @@ public final class QuestNotices {
         if (waits) {
             notice.key(QuestNotices::keyLabel).action(() -> BookScreen.openAt(quest.id()));
         }
-        notice.show();
+        showOutside(notice);
     }
 
     private static void chapter(QuestBook book, Chapter chapter, Quest last) {
@@ -204,7 +237,7 @@ public final class QuestNotices {
                 .key(QuestNotices::keyLabel).action(() -> BookScreen.openAt(last.id()))
                 .sound(Notice.Sound.CHAPTER);
         nextChapter(book, chapter).ifPresent(next -> notice.note(t("rysquests.notice.chapter_next", Component.translatable(next.title()).getString())));
-        notice.show();
+        showOutside(notice);
     }
 
     private static void epoch(QuestBook book, Quest quest, int number) {
@@ -232,7 +265,7 @@ public final class QuestNotices {
         if (!quest.rewards().isEmpty()) {
             notice.key(QuestNotices::keyLabel).action(() -> BookScreen.openAt(quest.id()));
         }
-        notice.show();
+        showOutside(notice);
     }
 
     /** The rewards as plates: experience, coins, items, a random one, a choice. */

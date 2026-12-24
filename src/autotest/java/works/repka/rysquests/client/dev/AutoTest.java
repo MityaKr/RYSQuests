@@ -213,6 +213,8 @@ public final class AutoTest {
             BuildScenario.build();
         } else if ("build_real".equals(scenario)) {
             BuildRealScenario.build();
+        } else if ("eod".equals(scenario)) {
+            EodScenario.build();
         } else if ("constructor".equals(scenario)) {
             buildConstructorScenario();
         } else if ("sections".equals(scenario)) {

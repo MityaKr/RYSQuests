@@ -85,6 +85,17 @@ final class TextBlock {
         return y + laid.height;
     }
 
+    /** The height of the whole lines that fit into {@code most}: where a text is cut, no line is cut through its middle. */
+    static float wholeLines(Ui ui, String text, float width, Look look, float most) {
+        float height = 0;
+        for (Item item : layout(ui, imported(text), width, look).items) {
+            if (item instanceof Placed placed && placed.y + look.lineHeight <= most + 0.5f) {
+                height = Math.max(height, placed.y + look.lineHeight);
+            }
+        }
+        return height == 0 ? most : height;
+    }
+
     /**
      * Texts carried over from FTB Quests before the import learned to: a written backslash and n where a line breaks, and FTB's
      * page break, which the book shows as an empty line.

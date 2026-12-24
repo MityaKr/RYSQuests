@@ -36,13 +36,23 @@ final class BookTallies {
             return shownTotal() == 0 ? 0 : (float) shownDone() / shownTotal();
         }
 
-        /** Done as the sidebar counts it: main quests, or with "Все" side quests too. */
+        /** Done as the sidebar counts it: main quests, with "Все" or in a chapter without main ones side quests too. */
         int shownDone() {
-            return countAll() ? done + optionalDone : done;
+            return shown(countAll()).map(BookCounts.Count::done).orElse(0);
         }
 
         int shownTotal() {
-            return countAll() ? total + optionalTotal : total;
+            return shown(countAll()).map(BookCounts.Count::total).orElse(0);
+        }
+
+        private java.util.Optional<BookCounts.Count> shown(boolean all) {
+            return new BookCounts.Counts(new BookCounts.Count(done, total), new BookCounts.Count(optionalDone, optionalTotal)).shown(all);
+        }
+
+        /** "7 из 28", side quests in a chapter that has only those, and nothing at all in an empty chapter. */
+        String words(boolean all) {
+            return shown(all).map(count -> net.minecraft.network.chat.Component.translatable("rysquests.count.of", Sidebar.full(count.done()),
+                    Sidebar.full(count.total())).getString()).orElse("");
         }
 
         Tally plus(Tally other) {
@@ -102,10 +112,8 @@ final class BookTallies {
                 break;
             }
         }
-        // with "Все" a chapter is finished when its side quests are done too
-        int need = counts.main().total() + (countAll() ? counts.side().total() : 0);
-        int got = counts.main().done() + (countAll() ? counts.side().done() : 0);
-        State state = need > 0 && got >= need ? State.DONE
+        // with "Все", and in a chapter of side quests only, a chapter is finished when its side quests are done too
+        State state = counts.shown(countAll()).filter(BookCounts.Count::complete).isPresent() ? State.DONE
                 : !anyOpen && !quests.isEmpty() ? State.LOCKED : State.OPEN;
         return new Tally(counts.main().done(), counts.main().total(), counts.side().done(), counts.side().total(), state);
     }

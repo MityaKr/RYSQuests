@@ -54,6 +54,35 @@ public final class StoryPath {
     }
 
     /**
+     * The main quests in the order the book leads a player through them who does each step as it is named: the numbers of
+     * "шаг 7 из 15" are taken from it, so that they only grow along the story. It is the rule of {@link NextStep#now} walked from an
+     * empty book. Side quests are taken for done here: they hold nobody back from a number.
+     *
+     * @param steps    the story, {@link #steps}
+     * @param chapters the chapters on the map in book order
+     * @param questsOf the quests of a chapter in chapter order (dependencies first)
+     */
+    public static List<Quest> order(QuestBook book, List<Quest> steps, List<ResourceLocation> chapters, Function<ResourceLocation, List<Quest>> questsOf) {
+        QuestProgress finished = new QuestProgress(List.of(), 1, List.of());
+        Set<ResourceLocation> done = new HashSet<>();
+        Function<ResourceLocation, QuestProgress> progress = id -> {
+            Quest quest = book.quests().get(id);
+            return done.contains(id) || quest != null && quest.options().optional() ? finished : QuestProgress.EMPTY;
+        };
+        Predicate<Quest> open = quest -> !progress.apply(quest.id()).everDone() && QuestLogic.isUnlocked(quest, progress);
+        List<Quest> order = new ArrayList<>();
+        Optional<ResourceLocation> last = Optional.empty();
+        while (true) {
+            Optional<NextStep.Result> next = NextStep.now(current(steps, progress, open), last, questsOf, chapters, progress, open);
+            if (next.isEmpty() || !done.add(next.get().quest().id())) {
+                return List.copyOf(order);
+            }
+            order.add(next.get().quest());
+            last = Optional.of(next.get().chapter());
+        }
+    }
+
+    /**
      * @param progress the team's progress
      * @param open     whether the player can do the quest now and may know about it
      */

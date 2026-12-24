@@ -221,7 +221,7 @@ final class QuestListView implements BookView {
         if (chosen != null && BookData.shown(chosen)) {
             return chosen;
         }
-        return NowView.nextStep().map(works.repka.rysquests.progress.NextStep.Result::quest).orElse(null);
+        return CurrentStep.quest();
     }
 
     // --- the head of the page ---
@@ -415,9 +415,9 @@ final class QuestListView implements BookView {
         total = Math.max(0, pen - ROW_GAP);
     }
 
-    /** The quests a list shows: what the book shows of a chapter, in chapter order, without drafts and archived ones. */
+    /** The quests a list shows: what the book shows of a chapter, in the order it leads through them, without drafts and archived ones. */
     private static List<Quest> questsOf(ResourceLocation chapter) {
-        return BookTallies.questsOf(chapter).stream().filter(QuestLogic::isLive).toList();
+        return CurrentStep.questsOf(chapter).stream().filter(QuestLogic::isLive).toList();
     }
 
     private static boolean matches(Quest quest, Filter chosen) {
@@ -618,7 +618,7 @@ final class QuestListView implements BookView {
                 continue;
             }
             boolean open = openChapters.contains(chapter.id());
-            String count = filter == Filter.ALL ? t("rysquests.count.of", Sidebar.full(entry.tally().done()), Sidebar.full(entry.tally().total()))
+            String count = filter == Filter.ALL ? entry.tally().words(false)
                     : Sidebar.full(shown.size());
             Sidebar.Group group = groupOf(chapter);
             String epochLabel = entry.number() == 0 ? t("rysquests.qlist.off_map") : group == null || level == Level.EPOCH ? "" : groupLabel(group);

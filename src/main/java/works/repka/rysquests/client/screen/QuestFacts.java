@@ -224,9 +224,9 @@ final class QuestFacts {
         return chapter == null ? "" : QuestFacts.plain(Component.translatable(chapter.title()).getString());
     }
 
-    /** The main quests of the quest's chapter in chapter order: what "шаг 7 из 15" counts. */
+    /** The main quests of the quest's chapter in the order the book leads through them: what "шаг 7 из 15" counts. */
     static List<Quest> mains(ResourceLocation chapter) {
-        return BookTallies.questsOf(chapter).stream().filter(QuestFacts::isMain).toList();
+        return CurrentStep.questsOf(chapter).stream().filter(QuestFacts::isMain).toList();
     }
 
     /** A quest that counts: not optional, neither a draft nor in the archive. */

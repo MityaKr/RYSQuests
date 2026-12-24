@@ -2,7 +2,6 @@ package works.repka.rysquests.client.screen;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import works.repka.ryscore.builds.ClientBuilds;
@@ -47,7 +46,7 @@ final class BuildScenes {
 
     /** "Показать в мире": the book closes first, nothing of the world is seen under it. */
     static void show(BuildKey key) {
-        Minecraft.getInstance().setScreen(null);
+        BookScreen.leaveAll();
         PacketDistributor.sendToServer(new ShowBuildPayload(key));
     }
 

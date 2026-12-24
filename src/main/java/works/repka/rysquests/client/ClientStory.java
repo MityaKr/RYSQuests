@@ -36,7 +36,8 @@ public final class ClientStory {
         return !steps().isEmpty();
     }
 
-    private static List<Quest> steps() {
+    /** The story's steps in their order, empty in a book without a story. */
+    public static List<Quest> steps() {
         QuestBook book = ClientBook.current();
         if (stepsBook != book) {
             steps = StoryPath.steps(book, chapter -> ChapterOrder.of(book, chapter));

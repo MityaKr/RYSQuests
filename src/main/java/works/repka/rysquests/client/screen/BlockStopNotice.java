@@ -51,7 +51,7 @@ public final class BlockStopNotice {
         if (payload.status().lamp() == ReceiverLamp.RED) {
             notice.bad();
         }
-        notice.show();
+        works.repka.rysquests.client.hud.QuestNotices.showOutside(notice);
         shown++;
         last = payload.kind() + " " + payload.status().name() + " " + payload.more();
     }

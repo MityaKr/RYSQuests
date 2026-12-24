@@ -73,42 +73,9 @@ final class NowView implements BookView {
         overlay = true;
     }
 
-    // --- the next step, shared with the list ---
-
-    private static Optional<NextStep.Result> cachedStep = Optional.empty();
-    private static int stepVersion = -1;
-    @Nullable
-    private static QuestBook stepBook;
-
-    /** The next step by the plan's one rule, worked out once per book and progress. */
+    /** The next step, {@link CurrentStep}: the page says what the whole book says. */
     static Optional<NextStep.Result> nextStep() {
-        if (stepBook != BookData.book() || stepVersion != ClientProgress.statusVersion()) {
-            stepBook = BookData.book();
-            stepVersion = ClientProgress.statusVersion();
-            List<ResourceLocation> order = new ArrayList<>();
-            for (Chapter chapter : BookData.chapters()) {
-                if (!Sidebar.isOffMap(chapter)) {
-                    order.add(chapter.id());
-                }
-            }
-            // With nothing done (a reset, a new team) the mark is stale: the rule's second half, as for a new player.
-            Optional<ResourceLocation> last = ClientProgress.lastChapter().filter(id -> BookData.book().chapters().containsKey(id)
-                    && BookData.book().chapters().get(id).isStory() && anythingDone());
-            // A book with a story says one thing everywhere: the page, the card on the screen and other mods name the same step.
-            Optional<Quest> story = ClientStory.step().filter(quest -> quest.chapter().isPresent());
-            cachedStep = story.isPresent() ? Optional.of(new NextStep.Result(story.get(), story.get().chapter().get(), false)) : NextStep.choose(last, BookTallies::questsOf, order, ClientProgress::get, Epochs::isOpen);
-        }
-        return cachedStep;
-    }
-
-    /** Whether the player has completed anything in this book: before that, "Now" is the start of the way. */
-    private static boolean anythingDone() {
-        for (Quest quest : BookData.book().quests().values()) {
-            if (ClientProgress.get(quest.id()).everDone()) {
-                return true;
-            }
-        }
-        return false;
+        return CurrentStep.now();
     }
 
     // --- drawing ---
@@ -188,7 +155,7 @@ final class NowView implements BookView {
             }
             Chapter here = hero == null ? null : QuestFacts.chapter(hero);
             for (Chapter chapter : BookData.chapters()) {
-                for (Quest quest : BookTallies.questsOf(chapter.id())) {
+                for (Quest quest : CurrentStep.questsOf(chapter.id())) {
                     if (!QuestLogic.isLive(quest)) {
                         continue;
                     }
@@ -243,7 +210,7 @@ final class NowView implements BookView {
             Sidebar.Group group = groupOf(model, chapter);
             String chapterName = chapter == null ? "" : QuestFacts.plain(Component.translatable(chapter.title()).getString());
             BookTallies.Tally tally = chapter == null ? BookTallies.Tally.EMPTY : BookTallies.chapter(chapter.id());
-            if (!anythingDone()) {
+            if (!CurrentStep.started()) {
                 title = group != null && model.numerals() ? QuestListView.groupLabel(group) : chapterName;
                 sub = t("rysquests.now.start", chapterName);
             } else if (group != null && model.numerals()) {
@@ -255,8 +222,10 @@ final class NowView implements BookView {
                         : t("rysquests.now.book_left", left);
             } else {
                 title = chapterName;
-                String done = t("rysquests.now.chapter_done", Sidebar.full(tally.done()), Sidebar.full(tally.total()));
-                sub = group != null ? t("rysquests.now.section", group.title()) + " · " + done : done;
+                // a chapter without main quests has nothing of them to count
+                String done = tally.total() == 0 ? "" : t("rysquests.now.chapter_done", Sidebar.full(tally.done()), Sidebar.full(tally.total()));
+                String section = group == null ? "" : t("rysquests.now.section", group.title());
+                sub = section + (section.isEmpty() || done.isEmpty() ? "" : " · ") + done;
             }
         }
         float titleH = Ui.headingHeight(19) - 3;
@@ -309,7 +278,7 @@ final class NowView implements BookView {
         } else {
             boolean story = !Sidebar.model().groups().isEmpty() && Sidebar.model().numerals();
             Chapter chapter = BookData.book().chapters().get(step.chapter());
-            rubric = !anythingDone() ? t("rysquests.now.first")
+            rubric = !CurrentStep.started() ? t("rysquests.now.first")
                     : story ? t("rysquests.now.next_story")
                     : step.fromLast() && chapter != null ? t("rysquests.now.next_from_last", QuestFacts.plain(Component.translatable(chapter.title()).getString()))
                     : t("rysquests.now.next");

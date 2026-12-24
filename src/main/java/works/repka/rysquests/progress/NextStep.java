@@ -30,6 +30,18 @@ public final class NextStep {
     }
 
     /**
+     * What the player is to do now, the one answer of the whole book: the step of its story, and where the story has nothing to say
+     * (a book without one, or every step left is closed) the rule of {@link #choose}.
+     *
+     * @param story the story's current step, {@link StoryPath#current}
+     */
+    public static Optional<Result> now(Optional<Quest> story, Optional<ResourceLocation> last, Function<ResourceLocation, List<Quest>> questsOf,
+            List<ResourceLocation> order, Function<ResourceLocation, QuestProgress> progress, Predicate<Quest> open) {
+        Optional<Quest> step = story.filter(quest -> quest.chapter().isPresent());
+        return step.isPresent() ? Optional.of(new Result(step.get(), step.get().chapter().get(), false)) : choose(last, questsOf, order, progress, open);
+    }
+
+    /**
      * @param last      the chapter where this player last completed a quest, if known
      * @param questsOf  the quests of a chapter in chapter order (dependencies first)
      * @param order     the chapters the second half of the rule walks, in book order: chapters on the map

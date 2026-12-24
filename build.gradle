@@ -71,11 +71,12 @@ neoForge {
             // JEI and Create are in run-int/mods, copied from a pack, so that nothing else has to load them.
             // 'dock' looks at the panel of buttons beside FTB Library (and RYSIndex) from run-ftb/mods, picture 02 and 02b.
             // 'build_real' runs in run-build, whose mods hold a RYSMachines jar and JEI (ADR-74).
+            // 'eod' runs in run-eod with the same mods and a copy of the book of Engine of Destruction, made by tools/eod_pack.py.
             // 'goals' runs in run-map, whose mods hold a RYSMap jar (RYSMap step T3), so that the map really shows the book's goals.
-            gameDirectory = project.file(project.findProperty('autotest') in ['integrations', 'once', 'build'] ? 'run-int' : project.findProperty('autotest') == 'dock' ? 'run-ftb' : project.findProperty('autotest') == 'build_real' ? 'run-build' : project.findProperty('autotest') == 'goals' ? 'run-map' : 'run')
+            gameDirectory = project.file(project.findProperty('autotest') in ['integrations', 'once', 'build'] ? 'run-int' : project.findProperty('autotest') == 'dock' ? 'run-ftb' : project.findProperty('autotest') == 'build_real' ? 'run-build' : project.findProperty('autotest') == 'eod' ? 'run-eod' : project.findProperty('autotest') == 'goals' ? 'run-map' : 'run')
             // 'layout' reads a copy of the RepYS book from run-layout/pack, made by tools/layout_pack.py.
             // 'book_editor' makes a book from nothing: no example pack. 'quest_editor', 'editor' and 'constructor' run the same scenario.
-            systemProperty 'rysquests.dev.examplePack', ((project.findProperty('autotest') ?: '').startsWith('book_editor') || project.findProperty('autotest') in ['quest_editor', 'editor', 'constructor']) ? '' : project.file(project.findProperty('autotest') == 'layout' ? 'run-layout/pack' : project.findProperty('autotest') == 'integrations' ? 'src/autotest/integration_pack' : project.findProperty('autotest') == 'chronicle' ? 'src/autotest/chronicle_pack' : project.findProperty('autotest') in ['stat_team', 'collection'] ? 'src/autotest/stats_pack' : project.findProperty('autotest') == 'goals' ? 'src/autotest/goals_pack' : project.findProperty('autotest') == 'once' ? 'src/autotest/once_pack' : project.findProperty('autotest') == 'early' ? 'src/autotest/early_pack' : project.findProperty('autotest') == 'story' ? 'src/autotest/story_pack' : project.findProperty('autotest') == 'counter' ? 'src/autotest/counter_pack' : project.findProperty('autotest') == 'build' ? 'src/autotest/build_pack' : project.findProperty('autotest') == 'build_real' ? 'src/autotest/build_real_pack' : (project.findProperty('autotest') ?: '').startsWith('design') ? 'src/autotest/design_pack' : ((project.findProperty('autotest') ?: '').startsWith('panel') || project.findProperty('autotest') == 'themes') ? 'src/autotest/panel_pack' : ((project.findProperty('autotest') ?: '').startsWith('guides_design') || (project.findProperty('autotest') ?: '').startsWith('sections_design')) ? 'src/autotest/guides_pack' : 'examples/example_pack').absolutePath
+            systemProperty 'rysquests.dev.examplePack', ((project.findProperty('autotest') ?: '').startsWith('book_editor') || project.findProperty('autotest') in ['quest_editor', 'editor', 'constructor']) ? '' : project.file(project.findProperty('autotest') == 'layout' ? 'run-layout/pack' : project.findProperty('autotest') == 'eod' ? 'run-eod/pack' : project.findProperty('autotest') == 'integrations' ? 'src/autotest/integration_pack' : project.findProperty('autotest') == 'chronicle' ? 'src/autotest/chronicle_pack' : project.findProperty('autotest') in ['stat_team', 'collection'] ? 'src/autotest/stats_pack' : project.findProperty('autotest') == 'goals' ? 'src/autotest/goals_pack' : project.findProperty('autotest') == 'once' ? 'src/autotest/once_pack' : project.findProperty('autotest') == 'early' ? 'src/autotest/early_pack' : project.findProperty('autotest') == 'story' ? 'src/autotest/story_pack' : project.findProperty('autotest') == 'counter' ? 'src/autotest/counter_pack' : project.findProperty('autotest') == 'build' ? 'src/autotest/build_pack' : project.findProperty('autotest') == 'build_real' ? 'src/autotest/build_real_pack' : (project.findProperty('autotest') ?: '').startsWith('design') ? 'src/autotest/design_pack' : ((project.findProperty('autotest') ?: '').startsWith('panel') || project.findProperty('autotest') == 'themes') ? 'src/autotest/panel_pack' : ((project.findProperty('autotest') ?: '').startsWith('guides_design') || (project.findProperty('autotest') ?: '').startsWith('sections_design')) ? 'src/autotest/guides_pack' : 'examples/example_pack').absolutePath
             systemProperty 'rysquests.dev.brokenPack', project.file('examples/broken').absolutePath
             if (project.findProperty('autotest') == 'first') {
                 // The first run starts without a book: no example pack.
@@ -84,6 +85,10 @@ neoForge {
                 systemProperty 'rysquests.dev.anyItem', 'true'
                 // Nor the broken example: a reload that looks for new packs would switch it on.
                 systemProperty 'rysquests.dev.brokenPack', ''
+            }
+            if (project.findProperty('autotest') == 'eod') {
+                // The book of Engine of Destruction without the pack's mods (tools/eod_pack.py).
+                systemProperty 'rysquests.dev.anyItem', 'true'
             }
             systemProperty 'rysquests.autotest', project.findProperty('autotest') ?: 'datapack'
             systemProperty 'rysquests.autotest.tag', project.findProperty('tag') ?: ''
@@ -180,6 +185,7 @@ test {
     systemProperty 'rysquests.repysBook', project.findProperty('repysBook') ?: project.file('../../_shared/_fresh/book').absolutePath
     systemProperty 'rysquests.repysPack', project.findProperty('repysPack') ?: "${System.getProperty('user.home')}/curseforge/minecraft/Instances/RepYS/kubejs/data/repys/rysquests"
     systemProperty 'rysquests.atm10Quests', project.findProperty('atm10Quests') ?: "${System.getProperty('user.home')}/curseforge/minecraft/Instances/All the Mods 10 - ATM10/config/ftbquests/quests"
+    systemProperty 'rysquests.eodBook', project.findProperty('eodBook') ?: project.file('../../modpacks/EngineOfDestruction/_work/pack/kubejs/data/eod/rysquests').absolutePath
     // The move from FTB (QuestsMigrationTest): the copy of the RepYS server's FTB files and the test server's copy of the world.
     systemProperty 'rysquests.ftbFixtures', project.findProperty('ftbFixtures') ?: project.file('../../_shared/_saved/fixtures/ftb-2026-11-18').absolutePath
     systemProperty 'rysquests.liveServer', project.findProperty('liveServer') ?: 'C:/Projects/RepYS-ServerTest'
@@ -226,13 +232,13 @@ tasks.named('check') {
 }
 
 // The game exits normally even when a scenario fails, so the verdict is read from its log.
-def autotestLog = file(project.findProperty('autotest') in ['integrations', 'once', 'build'] ? 'run-int/logs/latest.log' : project.findProperty('autotest') == 'dock' ? 'run-ftb/logs/latest.log' : project.findProperty('autotest') == 'build_real' ? 'run-build/logs/latest.log' : project.findProperty('autotest') == 'goals' ? 'run-map/logs/latest.log' : 'run/logs/latest.log')
+def autotestLog = file(project.findProperty('autotest') in ['integrations', 'once', 'build'] ? 'run-int/logs/latest.log' : project.findProperty('autotest') == 'dock' ? 'run-ftb/logs/latest.log' : project.findProperty('autotest') == 'build_real' ? 'run-build/logs/latest.log' : project.findProperty('autotest') == 'eod' ? 'run-eod/logs/latest.log' : project.findProperty('autotest') == 'goals' ? 'run-map/logs/latest.log' : 'run/logs/latest.log')
 tasks.matching { it.name == 'runAutotest' }.configureEach {
     doLast {
         def lines = autotestLog.readLines('UTF-8')
         def errors = lines.findAll { it =~ /\/(ERROR|FATAL)\]/ }
-        // FTB mods in run-ftb log errors of their own; only the verdict counts there.
-        if (!errors.isEmpty() && project.findProperty('autotest') != 'dock') {
+        // FTB mods in run-ftb log errors of their own, and the book in run-eod misses its mods; only the verdict counts there.
+        if (!errors.isEmpty() && !(project.findProperty('autotest') in ['dock', 'eod'])) {
             throw new GradleException("Autotest log has ${errors.size()} error line(s), first: ${errors[0]}")
         }
         if (!lines.any { it.contains('[autotest] PASS') }) {

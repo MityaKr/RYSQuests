@@ -2,7 +2,7 @@
 
 Собрана `_shared/tools/make-map.py` 2026-12-24. Руками не править: после структурных правок пересобрать.
 
-Java: 467 файлов, 84820 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `src/autotest/guides_pack/assets/design/lang/ru_ru.json`, `src/autotest/story_pack/assets/story/lang/en_us.json`.
+Java: 470 файлов, 85569 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `run-eod/pack/assets/eod/lang/en_us.json`, `run-eod/pack/assets/eod/lang/ru_ru.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -18,17 +18,18 @@ Java: 467 файлов, 84820 строк. Переводы: `examples/example_pa
 - `run-a/` — 43 файлов
 - `run-b/` — 37 файлов
 - `run-build/` — 70 файлов
+- `run-eod/` — 701 файлов
 - `run-map/` — 56 файлов
-- `src/` — 730 файлов
-- `tools/` — 3 файлов
+- `src/` — 733 файлов
+- `tools/` — 4 файлов
 
 ## `src/autotest/java` — пакет `works.repka.rysquests.client`
 
 **(корень)** (1)
 - `ImportShowcase` 36 — What the server says at the end of an FTB import, without importing anything: the report and the failure of the ATM10 run of the "first" scenario, for the screenshots of the wizard…
 
-**dev** (33)
-- `AutoTest` 3079 — Drives the real client through a scenario: opens its own world, sends real input, takes screenshots and quits.
+**dev** (34)
+- `AutoTest` 3081 — Drives the real client through a scenario: opens its own world, sends real input, takes screenshots and quits.
 - `BuildRealScenario` 175 — The "build" task (ADR-74) against RYSMachines itself, its jar in run-build/mods, on the machines of its built-in examples: the ghost of a machine that is not there, a controller pl…
 - `BuildScenario` 236 — The "build" task (ADR-74) on the small book of src/autotest/build_pack, with the machines of TestMachines: 0/144, 113/144, done, the card on the screen, the machine in a guide, a m…
 - `CanvasBooks` 277 — The two books of the canvas scenario, read on the client without a server: RepYS from its files with the titles of its lang file, and ATM10 carried over from FTB Quests by the impo…
@@ -40,6 +41,7 @@ Java: 467 файлов, 84820 строк. Переводы: `examples/example_pa
 - `CounterScenario` 137 — Counter tasks and task progress from code (task 8.4 of the Engine of Destruction; RYSQuests 0.2.25), on the small book of src/autotest/counter_pack: "Котельная" waits for the count…
 - `EarlyScenario` 118 — Early completion (ADR-66; RYSQuests 0.2.10), on the small book of src/autotest/early_pack, which counts early as a whole: "Ворота" is a checkbox, and behind it "Алмаз заранее" (kee…
 - `EditorScenario` 334 — The acceptance of the book's editor (plan step 10), in two runs on the same world: book_editor: a book from nothing, its first chapter typed into the table, quests linked (a circle…
+- `EodScenario` 265 — The findings of the day run of 24.12 (0.2.37) on the book of Engine of Destruction: one next step in every part of the book, the panel over the map, the plate of side quests, long …
 - `GoalsScenario` 172 — Goals of quests on the family's map (RYSMap plan, step T3; RYSQuests 0.2.9), on the small book of src/autotest/goals_pack: "Лагерь у реки" sends the player to 40 70 40, "Форт в Нез…
 - `ItemLinksScenario` 298 — The book in the recipe viewer's card of an item (RYSCore 1.10 links, plan _audit/ryscope-quests, step 2), on the copy of RepYS with RYSIndex 0.2.6 or later: the Gate Fragment ("Оск…
 - `ItemsScenario` 88 — Items in the book act like items of the recipe viewer (the author's note on 0.2.1): the game's tooltip on hover, the recipe on a click, the usages on the right button; a shop card …
@@ -124,20 +126,20 @@ Java: 467 файлов, 84820 строк. Переводы: `examples/example_pa
 - `ClientMessages` 52 — The server's latest word about what the player did (plan, picture 48).
 - `ClientProgress` 250 — The client's copy of its own progress.
 - `ClientShop` 69 — The client's copy of its money.
-- `ClientStory` 100 — The story's step on the client (ADR-69), worked out from the book and the progress the client already has, so the next step takes its place in the very update that finished the las…
+- `ClientStory` 101 — The story's step on the client (ADR-69), worked out from the book and the progress the client already has, so the next step takes its place in the very update that finished the las…
 - `QuestLinks` 61 — Turns [[quest:id]] in chat into a link that opens the book on that quest.
-- `RYSQuestsClient` 185 — Client-only entry point; never loaded on a dedicated server.
+- `RYSQuestsClient` 187 — Client-only entry point; never loaded on a dedicated server.
 
 **client.canvas** (4)
 - `Camera` 117 — Where the canvas looks: the canvas point in the middle of the view and the scale in mockup pixels per canvas unit.
-- `MapCanvas` 2260 — The canvas of the map ("Полотно"): a book laid out in one form, drawn in a rectangle with a camera over it.
+- `MapCanvas` 2271 — The canvas of the map ("Полотно"): a book laid out in one form, drawn in a rectangle with a camera over it.
 - `MapLayouts` 222 — Where the client gets a book's canvas, by the plan's order: the layout that came with the book when it fits (layout.json), else one laid out before and kept by the book's layout ha…
 - `NodeGrid` 123 — Nodes of a layout in square cells, to find the node under the pointer and count nodes under a label without a scan.
 
 **client.hud** (7)
 - `HudLook` 50 — What the cards over the world share (mockup .hud, .toast, .kbd): the plate, the key cap, the colors.
 - `KeyHint` 64 — The key of the book on the very first entry (picture 31b): where the stack will stand, once, and gone after the book was first opened (ClientConfig.KEY_HINT_SHOWN, kept on this com…
-- `QuestNotices` 354 — Messages about finished quests through the family's notices (RYSCore Notice, design _audit/notify, variant A): they stand in the game's own column of toasts, top right.
+- `QuestNotices` 387 — Messages about finished quests through the family's notices (RYSCore Notice, design _audit/notify, variant A): they stand in the game's own column of toasts, top right.
 - `QuestSticker` 280 — A pinned quest (mockup .hud, picture 31): its icon and title, which wraps to a second line rather than being cut (nothing can be hovered over the world), and a row per task with it…
 - `Sticker` 30 — One card over the world, in mockup pixels.
 - `StickerBoard` 271 — Everything the book draws over the game, in one place (plan, section 3, pictures 31, 31b): one stack of pinned cards in the corner Anchors gives.
@@ -177,7 +179,7 @@ Java: 467 файлов, 84820 строк. Переводы: `examples/example_pa
 - `GuideTopics` 64 — What a guide page is about, gathered from its text: nobody has to list it by hand.
 - `Markup` 177 — Parses quest text: [[kind:target|label]] links as in RYSIndex, **bold**, __italic__, !!warning!!
 
-**client.screen** (96)
+**client.screen** (97)
 - `AboutView` 131 — The pages "О книге" (mockup _audit/chronicle/01_about_brand, ADR-60): opened by the book's name in the header as a page over the open tab, the way the settings open.
 - `AchievementEditorView` 398 — The editor's "Достижения" (picture 39b): the player's grid by category with "+ Достижение" last; on the right the chosen one: icon, name, "Секретное", description, the one conditio…
 - `AchievementRing` 35 — The ring around an achievement's icon (mockup .medal, picture 28): 3 wide in the color of the highest level reached, grey while none is; a secret achievement has no icon yet.
@@ -188,13 +190,13 @@ Java: 467 файлов, 84820 строк. Переводы: `examples/example_pa
 - `BookHeader` 385 — The header of the book (mockup .head, pictures 03, 08, 11, 32, 46): the book's icon and name ("Квесты" and the mod's icon when the book names none), the tabs with the badge on "Now…
 - `BookMessageLine` 147 — The book's message line (picture 48, plan section 3): the server's answer or refusal as one line over the bottom edge of the page, with a red border, its words, its actions and a c…
 - `BookRole` 42 — Who looks at the book.
-- `BookScreen` 1179 — The quest book window (plan, sections 2 and 7): one frame for everything.
+- `BookScreen` 1240 — The quest book window (plan, sections 2 and 7): one frame for everything.
 - `BookState` 291 — What the book shows.
 - `BookTabs` 133 — The tabs of the book, in the order of the header: Now, Map, Guides, Shop, Achievements (plan, section 2).
-- `BookTallies` 214 — The numbers the frame and the sidebar show: rewards waiting (the badge of "Now"), quests ready to hand in, and per chapter its main quests done and the chapter's state.
+- `BookTallies` 222 — The numbers the frame and the sidebar show: rewards waiting (the badge of "Now"), quests ready to hand in, and per chapter its main quests done and the chapter's state.
 - `BookView` 80 — Something the book shows in its window: the content of a tab, a page such as the settings, a first-run step.
-- `BuildScenes` 59 — The 3D pictures of machines in the open book, one per machine and stage: it stays turned as the player left it, on every page and panel.
-- `BuildTaskView` 153 — A machine to build in the quest panel (ADR-74): "Построить: …" with "113/144" and its bar, the machine itself to turn and to look through by layers, the missing blocks as icons wit…
+- `BuildScenes` 58 — The 3D pictures of machines in the open book, one per machine and stage: it stays turned as the player left it, on every page and panel.
+- `BuildTaskView` 171 — A machine to build in the quest panel (ADR-74): "Построить: …" with "113/144" and its bar, the machine itself to turn and to look through by layers, the missing blocks as icons wit…
 - `BuildText` 44 — What a building is called and what stands in its place when no mod knows it (ADR-74).
 - `CardsView` 350 — The cards template, from design/Cards.dc.html: a grid with filters and the selected card on the right.
 - `ChapterForm` 172 — The form of a chapter (picture 35): its place in the book, name and icon, subtitle, epoch, "Показывать на карте" (off, it goes to "Вне карты"), "Скрыта, пока не открыта", and what …
@@ -202,7 +204,8 @@ Java: 467 файлов, 84820 строк. Переводы: `examples/example_pa
 - `CheckView` 519 — "Проверка" (pictures 37, 37b): on the left the pages "Что исправить", "Где команды застревают", "Архив" and the book in numbers, "Раскладка карты устарела" with "Сохранить раскладк…
 - `Chips` 45 — The row of filter chips the section screens share.
 - `ClosedBookLine` 50 — "Книга закрыта для игроков" (picture 08, plan section 4): a narrow line under the header while the book is closed, for operators only.
-- `DetailPanel` 229 — The detail panel on the right: a quest, a chapter, an offer, an achievement, an issue of the check (mockup .panel, pictures 11, 16, 17, 25, 28).
+- `CurrentStep` 113 — The one answer of the book to "what now": "Now", "you are here" and "К моему квесту" on the map, "Продолжить" on a chapter's card, the panel of the list, the sidebar's dot and the …
+- `DetailPanel` 242 — The detail panel on the right: a quest, a chapter, an offer, an achievement, an issue of the check (mockup .panel, pictures 11, 16, 17, 25, 28).
 - `DispenserScreen` 639 — The window of the dispenser (shop plan, section 4.2, mockup 06): on the left the trades a dispenser can buy, with a search; on the right where the coins come from, where the goods …
 - `EdText` 185 — Tasks, rewards and types of quests in the editor's plain words (pictures 33, 34, 35b): "Получить: Медная катушка ×1", "25 опыта".
 - `EdUi` 588 — The small pieces the editor's pages share, at the sizes of the mockups (ui.css): an input (.inp), a field with its label (.fld), buttons (.btn, .btn.sm, .tb), the dashed "+" button…
@@ -238,16 +241,16 @@ Java: 467 файлов, 84820 строк. Переводы: `examples/example_pa
 - `MapFormPage` 241 — "Вид карты" (picture 36): the four forms laid out on the author's own quests, dots coloured by epoch, a line of reason under each.
 - `MapFormStep` 541 — "Какой будет карта?" (pictures 07, 07b): the four forms laid out on the book's own quests by the map's engine (preview), the advised one first and the others in turn, each with a l…
 - `MapTab` 135 — The "Map" tab: the Sidebar on the left and, right of it, the map (MapView, the canvas with its tools and the QuestPanel) or the list (QuestListView with its own panel).
-- `MapView` 1147 — The map ("Полотно", pictures 13 to 18, 22, 41 to 47, 49): the MapCanvas with the tools over it and the panel on the right.
+- `MapView` 1129 — The map ("Полотно", pictures 13 to 18, 22, 41 to 47, 49): the MapCanvas with the tools over it and the panel on the right.
 - `MatrixView` 612 — The matrix template: design/Mining.dc.html, and with compact the grid of design/Atlas.dc.html.
 - `NewBookView` 294 — "Новая книга" (picture 09a): the book's name, an icon from the hand, and one question that may go unanswered, "Как устроена сборка?": the answer picks the map form (FirstRun.Answer…
-- `NowView` 690 — "Now" (plan, section 3; pictures 11, 12, 12b, 12c, 46b): the next step of the book in a card, rewards to take and quests in work on the left, what can be done in the current chapte…
+- `NowView` 659 — "Now" (plan, section 3; pictures 11, 12, 12b, 12c, 46b): the next step of the book in a card, rewards to take and quests in work on the left, what can be done in the current chapte…
 - `Plural` 38 — Word forms for a number written in full ("2 400 монет", "1 монета"), with the .one, .few, .many keys that counted reads.
 - `PublishQuestion` 125 — "Открыть книгу игрокам?" (picture 10, plan section 4): before the book opens, the question says whether the check found errors, how many chapters and quests players will see and in…
 - `QuestFacts` 246 — What the pages of the book need to know about a quest and do with it, without drawing anything: tasks done, what it takes and what the player holds of it, its rewards as items, cla…
 - `QuestForm` 385 — The form of a quest on the right of the editor's map (pictures 33, 34, 33c; compact 46e): name and icon, the type as one switch "Основной | Побочный | Веха", "+ Следующий", "+ Побо…
 - `QuestListView` 946 — The list mode of the "Map" tab (plan, section 3, "List"; pictures 19, 19b, 19c): the same sidebar, "Карта | Список" above, and the level the sidebar chose.
-- `QuestPanel` 1599 — The quest panel (plan, section 3, "Quest"; pictures 17, 20, 21, 21b, 22): one panel for the map, the list and "Now".
+- `QuestPanel` 1603 — The quest panel (plan, section 3, "Quest"; pictures 17, 20, 21, 21b, 22): one panel for the map, the list and "Now".
 - `QuestTable` 696 — A chapter as a table (pictures 35b and 09): a row per quest, columns "Квест, Тип, Что сделать, Награда, После", side quests right under their main one.
 - `QuestWords` 33 — The book's words and icons for a quest, for what draws a quest outside the book's window: the goals on the map (RYSMap, step T3).
 - `ReceiverScreen` 574 — The window of the intake block (shop plan, section 4.1, mockups 04 and 05): on the left the trades of its mode with a search, on the right the mode, where the coins go, the trade i…
@@ -262,16 +265,16 @@ Java: 467 файлов, 84820 строк. Переводы: `examples/example_pa
 - `ShopEditorView` 713 — The editor's "Магазин" (picture 39): the offers as the player's grid with "+ Товар" last, "Купить | Продать" and the same "Раздел" as the player has; on the right the chosen offer:…
 - `ShopView` 1552 — The shop (plan, section 3, pictures 25 to 27b, 46c).
 - `SideList` 80 — The plain left column of a page that is not the map (mockup .side, pictures 23, 24, 28): a rubric on top, rows with a count, group rubrics, a footer.
-- `Sidebar` 576 — The book's contents on the left (mockup .side, pictures 13, 14, 14b, 19, 42, 43): "Вся книга" with the count of main quests, epochs that fold, each with its chapters, numbers, a ch…
+- `Sidebar` 583 — The book's contents on the left (mockup .side, pictures 13, 14, 14b, 19, 42, 43): "Вся книга" with the count of main quests, epochs that fold, each with its chapters, numbers, a ch…
 - `StatUnits` 84 — How a vanilla statistic is counted for players: ticks as hours or minutes, centimetres as kilometres or metres, damage in tenths as points.
-- `StructureBlock` 264 — A build on a page, from the structure block of design/GuidePage.dc.html: turned with the mouse, shown layer by layer.
+- `StructureBlock` 280 — A build on a page, from the structure block of design/GuidePage.dc.html: turned with the mouse, shown layer by layer.
 - `StubPage` 20 — The body of a page that another screen fills later: its title, one line saying so, and "Назад".
 - `TabsEditorView` 488 — The editor's "Вкладки" (picture 40): the sidebar lists the book's tabs as players see them and the author's tabs inside "Гайды", the matrices "Атлас сборки" and "Атлас добычи" amon…
 - `TaskPicker` 520 — "Что нужно сделать?" (picture 34): the kinds of tasks in plain words on the left, the form of the chosen kind on the right with the line "Игрок увидит: …", and "Добавить задачу".
 - `TaskRow` 223 — A task of a quest in the detail panel (mockup .task, picture 20): the task's action as its title ("Получить: Электромеханизм"), one line of state under it, the progress written onc…
 - `TaskText` 179 — How tasks read and look on the screen and on the board.
 - `TextArea` 389 — An editable text in the interface's own font, in one line or wrapped.
-- `TextBlock` 411 — Lays out parsed quest text with word wrap, inline item icons, clickable links and spoilers.
+- `TextBlock` 422 — Lays out parsed quest text with word wrap, inline item icons, clickable links and spoilers.
 - `Ui` 845 — One frame of drawing.
 - `WebLinks` 49 — Opens a web address from a page of the book as the game's chat opens one: not at all when the player turned links off in the chat settings, through the game's own "Открыть ссылку?"…
 
@@ -400,7 +403,7 @@ Java: 467 файлов, 84820 строк. Переводы: `examples/example_pa
 
 **progress** (25)
 - `AchievementService` 119 — Titles and how rare each tier is.
-- `BookCounts` 50 — The one count of the book: main quests.
+- `BookCounts` 61 — The one count of the book: main quests.
 - `BuildOwners` 60 — Whose buildings count for one owner of the book's progress (ADR-74).
 - `BuildService` 127 — The "build" tasks on the server (ADR-74): who has built what comes from RYSCore's Builds, which a mod with multiblock machines answers.
 - `CollectionMarks` 75 — The rules of an achievement's collection (ADR-62), shared by the server, the window and the tests.
@@ -409,7 +412,7 @@ Java: 467 файлов, 84820 строк. Переводы: `examples/example_pa
 - `EpochRewards` 81 — The reward of an epoch (ADR-60): a quest the epoch names in book.json, shown and claimed at the epoch on the map rather than as a card of its chapter.
 - `Feedback` 48 — Quiet sounds that confirm a reward or a trade, heard only by the player who made it, and the book's message line.
 - `MemberStats` 79 — The statistics of the players who share progress, for StatCount: an online player's live ones, an offline player's as they were when the player left.
-- `NextStep` 80 — The next step on "Now", one rule for every book (plan, section 3, "Now"): the nearest unfinished main quest of the chapter where the player last completed a quest; when there is no…
+- `NextStep` 92 — The next step on "Now", one rule for every book (plan, section 3, "Now"): the nearest unfinished main quest of the chapter where the player last completed a quest; when there is no…
 - `PinLimit` 40 — The limit of pinned cards (hud.max_pinned of the book), one rule for the server that refuses and the book that greys the pin out beforehand.
 - `ProgressRemap` 97 — Progress is kept by the position of a task or a reward.
 - `ProgressService` 1548 — Server-side quest rules.
@@ -421,7 +424,7 @@ Java: 467 файлов, 84820 строк. Переводы: `examples/example_pa
 - `QuestProgress` 62 — Progress of one quest: value per task, completion time (0 while open), indexes of claimed rewards, for a repeatable quest the time it becomes available again, and how many times it…
 - `QuestStatus` 11 — Where a quest stands for a team.
 - `StatCount` 61 — How progress that is shared counts a player statistic (ADR-61).
-- `StoryPath` 77 — The story of the book, one step at a time (ADR-69): hud.story of book.json names quests, and chapters whose main quests stand for them, in the order the player takes them.
+- `StoryPath` 106 — The story of the book, one step at a time (ADR-69): hud.story of book.json names quests, and chapters whose main quests stand for them, in the order the player takes them.
 - `TeamBridge` 112 — Moves quest progress when a team mod, through RYSCore, reports that teams changed.
 - `TeamRewards` 136 — Which rewards count as taken for a team member: their own, plus those only one member could take.
 
@@ -547,7 +550,7 @@ Java: 467 файлов, 84820 строк. Переводы: `examples/example_pa
 **network** (1)
 - `TeamInfoPayloadTest` 24 — The team's size and name for "Сейчас" cross the wire as they are; a very long name is cut to the room of the line.
 
-**progress** (26)
+**progress** (27)
 - `AchievementTest` 72
 - `BuildTaskTest` 238 — The "build" task (ADR-74): what the JSON says, whose machines count, and that what was built once stays counted.
 - `ClaimRulesTest` 33 — The land task and reward of the book (plan of the map, section 8): what their JSON says.
@@ -557,6 +560,7 @@ Java: 467 файлов, 84820 строк. Переводы: `examples/example_pa
 - `EpochRewardsTest` 204 — The reward of an epoch on the map (ADR-60): it opens when the epoch is passed, is taken once, and moving between teams in any way never makes it claimable again.
 - `FullTasksOpenQuestTest` 115 — RepYS, «Тертиевая эссенция»: the server's record of the quest held its one task done (tasks [1]) but no completion, a record taken over from FTB Quests, which counts tasks of a que…
 - `GuidePagesStoreTest` 36
+- `OneStepTest` 182 — 0.2.37: one answer to "what now" for the whole book, step numbers that grow along it, and counts without "0 из 0".
 - `PinLimitTest` 68 — The limit of pinned cards, one rule for the server that refuses and the achievements window that greys the pin out beforehand.
 - `PreCompleteTest` 157 — Early completion (ADR-66, FTB Quests' flexible progression): the tasks of a locked quest count, the quest stays locked, and it completes as soon as it opens.
 - `ProgressStoreAccess` 14 — Reads a saved store in tests of other packages, as the world does on load.

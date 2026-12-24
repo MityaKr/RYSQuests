@@ -167,12 +167,28 @@ final class StructureBlock implements AutoCloseable {
         return y + height;
     }
 
+    /** The layers over the picture itself: on a plate of its own, so that neither the grid nor the machine runs through the words. */
+    void renderLayersOver(Ui ui, float right, float cy) {
+        if (layers() < 2 || view == null) {
+            return;
+        }
+        ui.aboveItems(() -> {
+            float w = ui.width(layerWords(), 11, Ui.REGULAR) + 22 + 22;
+            ui.fill(right - w, cy - 10, w, 20, 5, ui.c("slot.bg"));
+            renderLayers(ui, right, cy);
+        });
+    }
+
+    private String layerWords() {
+        Integer current = view.layer();
+        return current == null ? tr("rysquests.structure.all_layers") : tr("rysquests.structure.layer", current + 1, layers());
+    }
+
     void renderLayers(Ui ui, float right, float cy) {
         if (layers() < 2 || view == null) {
             return;
         }
-        Integer current = view.layer();
-        String label = current == null ? tr("rysquests.structure.all_layers") : tr("rysquests.structure.layer", current + 1, layers());
+        String label = layerWords();
         float labelW = ui.width(label, 11, Ui.REGULAR);
         chevron(ui, Icons.Shape.CHEVRON_RIGHT, right - 18, cy, () -> stepLayer(1));
         ui.labelRight(label, right - 22, cy, 11, Ui.REGULAR, ui.c("text.muted"));

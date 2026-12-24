@@ -193,8 +193,9 @@ final class DetailPanel {
             buttons += 34 + 8;
         }
         float textW = x + w - buttons - pen;
-        java.util.List<String> lines = ui.wrap(title, textW, 18, Ui.DISPLAY, 2);
-        float titleLine = Ui.headingHeight(18) - 2;
+        float px = titlePx(ui, title, textW);
+        java.util.List<String> lines = ui.wrap(title, textW, px, Ui.DISPLAY, 2);
+        float titleLine = Ui.headingHeight(px) - 2;
         // The line under the title wraps to a second line rather than being cut ("Жетоны · лимит 3 в день, обновится в полночь сервера").
         java.util.List<String> subLines = sub == null ? java.util.List.of() : ui.wrap(sub, textW, 12, Ui.REGULAR, 2);
         float subH = sub == null ? 0 : 3 + subLines.size() * Ui.lineHeight(12);
@@ -202,7 +203,7 @@ final class DetailPanel {
         float blockH = Math.max(icon != null ? size : 0, textH);
         float ty = y + (blockH - textH) / 2f;
         for (int i = 0; i < lines.size(); i++) {
-            ui.label(lines.get(i), pen, ty + titleLine * i + titleLine / 2f, 18, Ui.DISPLAY, ui.c("text.primary"));
+            ui.label(lines.get(i), pen, ty + titleLine * i + titleLine / 2f, px, Ui.DISPLAY, ui.c("text.primary"));
         }
         if (!String.join(" ", lines).equals(title)) {
             ui.tooltipIfOver(pen, ty, textW, lines.size() * titleLine, Component.literal(title));
@@ -214,6 +215,18 @@ final class DetailPanel {
             ui.tooltipIfOver(pen, ty + lines.size() * titleLine + 3, textW, 2 * Ui.lineHeight(12), Component.literal(sub));
         }
         return blockH;
+    }
+
+    private static final float[] TITLE_PX = {18, 16.5f, 15, 14, 13};
+
+    /** The largest heading size at which the title stands whole in two lines: a long word ("Остекловывание") is made smaller, not cut. */
+    private static float titlePx(Ui ui, String title, float w) {
+        for (float px : TITLE_PX) {
+            if (String.join(" ", ui.wrap(title, w, px, Ui.DISPLAY, 2)).equals(title)) {
+                return px;
+            }
+        }
+        return TITLE_PX[TITLE_PX.length - 1];
     }
 
     /** A rubric over a block ("ЧТО СДЕЛАТЬ" on the left, "0 из 1" on the right). @return its height */

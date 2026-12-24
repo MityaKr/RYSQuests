@@ -5,7 +5,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -239,6 +238,7 @@ final class MapView implements BookView {
         state = MapLayouts.get(book);
         map = state.map();
         tools.clear();
+        popover = null;
         if (state.ready()) {
             if (canvas.layout() != state.layout()) {
                 canvas.setLayout(book, state.map(), state.layout());
@@ -257,7 +257,8 @@ final class MapView implements BookView {
             loadingShown = false;
         }
         refreshHere(book);
-        if (focusNext != null && state.ready()) {
+        // the first frame of a canvas frames the whole book; a flight asked for before it would be lost
+        if (focusNext != null && state.ready() && canvas.framed()) {
             ResourceLocation target = focusNext;
             focusNext = null;
             flyToQuest(target);
@@ -291,8 +292,17 @@ final class MapView implements BookView {
             }
             lastCanvasW = canvasW;
         }
-        canvas.render(ui.g, x, y, canvasW, h, ui.mouseX, ui.mouseY);
         int toolsRight = showPanel && compact ? x + w - PANEL_W : x + canvasW;
+        // Under the panel of the compact layout the canvas is not drawn at all: glass would let its words through, and nothing there
+        // answers the pointer.
+        boolean overPanel = ui.mouseX >= toolsRight;
+        ui.clip(x, y, toolsRight - x, h);
+        canvas.render(ui.g, x, y, canvasW, h, overPanel ? AWAY : ui.mouseX, overPanel ? AWAY : ui.mouseY);
+        ui.unclip();
+        questShown = showPanel && selected != null;
+        if (showPanel) {
+            tools.add(new float[] {x + w - PANEL_W, y, PANEL_W, h});
+        }
         middle = new int[] {x, y, toolsRight - x, h};
         // the tools lie over the canvas: above the items of the nodes under them too
         int toolsAt = toolsRight;
@@ -301,17 +311,15 @@ final class MapView implements BookView {
             if (state.ready()) {
                 drawTopRight(ui, toolsAt, y);
                 drawBottom(ui, x, y, toolsAt - x, h, compact, level);
-                drawChapterPopover(ui, x, y, canvasW, h);
-                drawEpochCard(ui, x, y, canvasW, h);
+                drawChapterPopover(ui, x, y, toolsAt - x, h);
+                drawEpochCard(ui, x, y, toolsAt - x, h);
                 if (legendOpen) {
                     drawLegend(ui, toolsAt, y);
                 }
             }
         });
-        questShown = showPanel && selected != null;
         if (showPanel) {
             int px = x + w - PANEL_W;
-            tools.add(new float[] {px, y, PANEL_W, h});
             // in the compact layout the panel lies over the canvas: above the items of its nodes too
             Runnable drawPanel = () -> {
                 if (selected != null) {
@@ -331,6 +339,8 @@ final class MapView implements BookView {
         }
     }
 
+    /** A pointer that is over nothing. */
+    private static final int AWAY = -10_000;
     private boolean loadingShown;
     /** The canvas left of the panel, where the book's message line lies; null before the first frame. */
     @Nullable
@@ -649,6 +659,15 @@ final class MapView implements BookView {
         tools.add(new float[] {px, py, w, h});
     }
 
+    /** The box of the chapter's popover in this frame and the right edge it has to keep to, {@code {x, y, w, h, edge}}; null when none is shown. */
+    @Nullable
+    private float[] popover;
+
+    @Nullable
+    float[] popoverForTest() {
+        return popover;
+    }
+
     /** The popover of a hovered chapter (picture 15): name, epoch, main and side counts, and why it is locked. */
     private void drawChapterPopover(Ui ui, int x, int y, int w, int h) {
         MapCanvas.Target hover = canvas.hovered();
@@ -675,7 +694,7 @@ final class MapView implements BookView {
         String needText = need.isEmpty() ? "" : Component.translatable("rysquests.mapview.closed_need",
                 String.join(", ", need.stream().map(name -> "«" + name.replace(" ✓", "") + "»").toList())).getString();
         List<String> needLines = needText.isEmpty() ? List.of() : ui.wrap(needText, POP_W - 24, 11.5f, Ui.REGULAR, 3);
-        int ph = 10 + 20 + (sub.isEmpty() ? 0 : 16) + 6 + 18 + 6 + (tally.optionalTotal() > 0 ? 18 + 6 : 0) + needLines.size() * 16 + 10;
+        int ph = 10 + 20 + (sub.isEmpty() ? 0 : 16) + 6 + (tally.total() > 0 ? 18 + 6 : 0) + (tally.optionalTotal() > 0 ? 18 + 6 : 0) + needLines.size() * 16 + 10;
         // beside the chapter's area, inside the canvas
         int ax = Math.round(Math.max(x, area[0]));
         int ay = Math.round(Math.max(y, area[1]));
@@ -686,6 +705,7 @@ final class MapView implements BookView {
         });
         float px = box[0] * 2f;
         float py = box[1] * 2f;
+        popover = new float[] {px, py, box[2] * 2f, box[3] * 2f, x + w};
         overPopover(ui, () -> {
             float pen = py + 10;
             ui.labelFit(title, px + 12, pen + 10, POP_W - 24, 14.5f, Ui.DISPLAY, ui.c("text.primary"));
@@ -695,7 +715,9 @@ final class MapView implements BookView {
                 pen += 16;
             }
             pen += 6;
-            pen = popRow(ui, px, pen, tr("rysquests.mapview.main"), tally.done(), tally.total(), true) + 6;
+            if (tally.total() > 0) {
+                pen = popRow(ui, px, pen, tr("rysquests.mapview.main"), tally.done(), tally.total(), true) + 6;
+            }
             if (tally.optionalTotal() > 0) {
                 pen = popRow(ui, px, pen, tr("rysquests.mapview.side"), tally.optionalDone(), tally.optionalTotal(), false) + 6;
             }
@@ -777,7 +799,7 @@ final class MapView implements BookView {
             panelFor = chapterId;
         }
         BookTallies.Tally tally = BookTallies.chapter(chapterId);
-        Quest next = nextQuest(book, chapterId);
+        Quest next = CurrentStep.inChapter(chapterId);
         DetailPanel.Action action = next == null ? null : DetailPanel.Action.button(Component.translatable("rysquests.mapview.card.continue", Component.translatable(next.title())).getString(), () -> flyToQuest(next.id()));
         panel.render(ui, x, y, w, h, (u, bx, by, bw) -> {
             float pen = by;
@@ -787,9 +809,11 @@ final class MapView implements BookView {
             ItemStack icon = chapter.icon().map(TaskText::stackOf).orElse(null);
             pen += DetailPanel.header(u, bx, pen, bw, icon, Component.translatable(chapter.title()).getString(), chapter.subtitle().map(s -> Component.translatable(s).getString()).orElse(null), null, false, null);
             pen += 16;
-            pen = countRow(u, bx, pen, bw, tr("rysquests.mapview.main"), tally.done(), tally.total(), u.c("state.ok"));
+            if (tally.total() > 0) {
+                pen = countRow(u, bx, pen, bw, tr("rysquests.mapview.main"), tally.done(), tally.total(), u.c("state.ok"));
+            }
             if (tally.optionalTotal() > 0) {
-                pen = countRow(u, bx, pen + 4, bw, tr("rysquests.mapview.side"), tally.optionalDone(), tally.optionalTotal(), u.c("text.muted"));
+                pen = countRow(u, bx, pen + (tally.total() > 0 ? 4 : 0), bw, tr("rysquests.mapview.side"), tally.optionalDone(), tally.optionalTotal(), u.c("text.muted"));
             }
             List<Quest> milestones = milestones(book, chapterId);
             if (!milestones.isEmpty()) {
@@ -979,10 +1003,7 @@ final class MapView implements BookView {
         return quest == null ? QuestStatus.LOCKED : BookState.status(quest);
     }
 
-    /**
-     * "You are here", the next step by the plan's one rule: the nearest unfinished main quest of the chapter where the player last
-     * completed a quest; else the first unfinished main quest of the first unfinished chapter.
-     */
+    /** "You are here" and "К моему квесту": the book's one next step, {@link CurrentStep}. */
     private void refreshHere(QuestBook book) {
         int version = ClientProgress.statusVersion();
         if (version == hereVersion && hereBook == book) {
@@ -994,47 +1015,8 @@ final class MapView implements BookView {
         if (map == null) {
             return;
         }
-        Optional<ResourceLocation> last = ClientProgress.lastChapter().filter(id -> map.chapter(id) >= 0);
-        if (last.isPresent()) {
-            here = nextMain(book, last.get());
-        }
-        if (here == null) {
-            for (MapBook.Chap chapter : map.chapters()) {
-                here = nextMain(book, chapter.id());
-                if (here != null) {
-                    break;
-                }
-            }
-        }
+        here = CurrentStep.onMap(id -> map.chapter(id) >= 0);
         canvas.setHere(here);
-    }
-
-    /** The first main quest of the chapter not done yet, one that can be done before one that cannot. */
-    @Nullable
-    private static ResourceLocation nextMain(QuestBook book, ResourceLocation chapter) {
-        ResourceLocation fallback = null;
-        for (Quest quest : ChapterOrder.of(book, chapter)) {
-            if (quest.options().optional() || !quest.options().live()) {
-                continue;
-            }
-            QuestStatus st = status(quest.id());
-            if (done(st)) {
-                continue;
-            }
-            if (st != QuestStatus.LOCKED) {
-                return quest.id();
-            }
-            if (fallback == null) {
-                fallback = quest.id();
-            }
-        }
-        return fallback;
-    }
-
-    @Nullable
-    private static Quest nextQuest(QuestBook book, ResourceLocation chapter) {
-        ResourceLocation id = nextMain(book, chapter);
-        return id == null ? null : book.quests().get(id);
     }
 
     private static List<Quest> milestones(QuestBook book, ResourceLocation chapter) {

@@ -6,6 +6,9 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -85,6 +88,37 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
             BookTabs.byId(BookTabs.NOW).open().run();
         }
         openedBefore = true;
+    }
+
+    /** The window the book was opened over (another mod's, its button "Задание"): Esc goes back to it. */
+    @Nullable
+    private Screen back;
+    /** The key pressed now is the inventory key: the book closes together with the window under it. */
+    private boolean leaving;
+
+    /** What a book opened now goes back to: a window of the game, or of the book itself the one that book goes back to. */
+    @Nullable
+    private static Screen windowUnder() {
+        Screen open = Minecraft.getInstance().screen;
+        return open instanceof BookScreen book ? book.back : open == null || open instanceof ChatScreen ? null : open;
+    }
+
+    private void goBackToWindow() {
+        Minecraft mc = Minecraft.getInstance();
+        if (back == null || back instanceof AbstractContainerScreen<?> container && (mc.player == null || mc.player.containerMenu != container.getMenu())) {
+            super.onClose();
+        } else {
+            mc.setScreen(back);
+        }
+    }
+
+    /** Closes the book and the window under it, back to the game. A chest under it is closed on the server too. */
+    static void leaveAll() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.screen instanceof BookScreen book && book.back instanceof AbstractContainerScreen<?>) {
+            mc.player.closeContainer();
+        }
+        mc.setScreen(null);
     }
 
     /** Opens the book: the K key, the button of the family's panel, the FTB sidebar button. */
@@ -507,7 +541,11 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
         if (quest == null || !quest.options().live() || !BookData.shown(quest) || ClientProgress.isStageLocked(id) || BookData.book().isEpochReward(id)) {
             return false;
         }
+        Screen under = windowUnder();
         openAt(id);
+        if (Minecraft.getInstance().screen instanceof BookScreen screen) {
+            screen.back = under;
+        }
         return true;
     }
 
@@ -517,6 +555,9 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
         if (quest != null) {
             // The screen first: opened for the first time, or always by the player's setting, it goes to "Сейчас" by itself.
             BookScreen screen = new BookScreen();
+            if (Minecraft.getInstance().screen instanceof BookScreen) {
+                screen.back = windowUnder();
+            }
             BookState.select(quest);
             BookState.view = ViewMode.MAP;
             Minecraft.getInstance().setScreen(screen);
@@ -594,13 +635,17 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
         return BookState.back();
     }
 
-    /** The book closes: with edits in the editor's draft it asks first (picture 33b). */
+    /**
+     * The book closes: with edits in the editor's draft it asks first (picture 33b). Esc, the cross and K go back to the window the
+     * book was opened over; the inventory key closes both.
+     */
     @Override
     public void onClose() {
-        if (dialog == null && editor.askBeforeClose(super::onClose)) {
+        Runnable close = leaving && back != null ? BookScreen::leaveAll : this::goBackToWindow;
+        if (dialog == null && editor.askBeforeClose(close)) {
             return;
         }
-        super.onClose();
+        close.run();
     }
 
     @Override
@@ -670,6 +715,16 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
 
     @Override
     protected boolean onKey(int key, int scan, int modifiers) {
+        // KeyedScreen hands the inventory key over as Esc without a scan code; the real Esc always has one
+        leaving = key == GLFW.GLFW_KEY_ESCAPE && scan == 0 && modifiers == 0;
+        try {
+            return pressed(key, scan, modifiers);
+        } finally {
+            leaving = false;
+        }
+    }
+
+    private boolean pressed(int key, int scan, int modifiers) {
         if (dialog != null) {
             return dialog.keyPressed(key);
         }
@@ -1147,6 +1202,12 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
     @Nullable
     public static float[] mapChapterForTest(ResourceLocation chapter) {
         return Minecraft.getInstance().screen instanceof BookScreen screen ? screen.mapTab().map.chapterForTest(chapter) : null;
+    }
+
+    /** The popover of the chapter under the pointer, {@code {x, y, w, h, the edge it keeps to}}, or null. */
+    @Nullable
+    public static float[] mapPopoverForTest() {
+        return Minecraft.getInstance().screen instanceof BookScreen screen ? screen.mapTab().map.popoverForTest() : null;
     }
 
     @Nullable

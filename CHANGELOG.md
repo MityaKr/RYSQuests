@@ -192,6 +192,30 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.37 (черновик, 24.12.2026):
+  - Книга везде зовёт на один и тот же квест: «Сейчас», карточка на экране, «ты здесь», «К моему квесту» и «Продолжить» на карте, панель списка и точка в содержании.
+  - Номер шага («шаг 2 из 28») растёт в том порядке, в каком ведёт сюжет. В том же порядке стоят список главы и «Можно делать».
+  - Карточка главы на карте больше не закрывает квест справа, и сквозь его панель не просвечивают слова карты.
+  - Глава из одних побочных квестов показывает их счёт, а не «0 из 0», и отмечается готовой.
+  - У квеста без награды нет строки «Награда забрана».
+  - Длинное слово в заголовке квеста уменьшается, а не обрезается.
+  - Большая машина в квесте помещается в панель вместе с недостающими блоками. Числа стоят внутри ячеек, у «все слои» своя подложка, у «+4» подсказка: что ещё нужно.
+  - Книга, открытая из окна машины: Esc возвращает в это окно, клавиша инвентаря закрывает всё.
+  - Вехи, пройденные главы и эпохи ждут, пока книга закроется, и не ложатся на открытую страницу.
+  - Исправлено: панель квеста в списке прокручивалась дальше своего конца, «Показать на карте» сразу после открытия книги показывало всю карту вместо квеста, длинный текст обрывался посреди строки, названия эпох после смены языка оставались на старом.
+  - Обновлять можно в любом порядке: сеть и сохранения прежние.
+  EN (draft):
+  - The book names one and the same quest everywhere: "Now", the card on the screen, "you are here", "To my quest" and "Continue" on the map, the panel of the list and the dot in the contents.
+  - The number of a step ("step 2 of 28") grows in the order the story leads you. The list of a chapter and "Can be done" stand in the same order.
+  - A chapter's card on the map no longer covers the quest on the right, and the words of the map no longer show through its panel.
+  - A chapter of side quests only counts them instead of saying "0 of 0", and gets its check when they are done.
+  - A quest without a reward no longer says "Reward taken".
+  - A long word in a quest's title gets smaller instead of being cut.
+  - A large machine fits into the quest's panel together with its missing blocks. The numbers stand inside their slots, "all layers" has a plate of its own, and "+4" tells what else is needed.
+  - The book opened from a machine's window: Esc goes back to that window, the inventory key closes everything.
+  - Milestones, finished chapters and epochs wait for the book to close and no longer lie on an open page.
+  - Fixed: the quest panel in the list could be scrolled past its end, "Show on map" right after opening the book showed the whole map instead of the quest, a long text was cut through the middle of a line, and the names of the epochs kept the old language after a change of language.
+  - Update in any order: the network and the saves are the same.
 - 0.2.36 (черновик, 24.12.2026):
   - Новая задача «Построить»: в квесте видна сама машина, её можно крутить и смотреть по слоям. Рядом сколько блоков уже стоит и чего не хватает. То, что лежит в рюкзаке, приглушено.
   - Построил кто угодно из команды, задача засчиталась сама. Машины, построенные раньше, тоже считаются.

@@ -396,6 +396,11 @@ public final class MapCanvas {
         insetBottom = bottom;
     }
 
+    /** Whether the canvas has been drawn since it got its layout, so that a flight has where to start from. */
+    public boolean framed() {
+        return fitted;
+    }
+
     public void flyToBook() {
         if (layout == null) {
             return;
@@ -883,11 +888,16 @@ public final class MapCanvas {
     }
 
     private int counted(int chapter) {
-        return mainCount[chapter] + (countAll ? sideCount[chapter] : 0);
+        return mainCount[chapter] + (withSide(chapter) ? sideCount[chapter] : 0);
     }
 
     private int countedDone(int chapter) {
-        return mainDone[chapter] + (countAll ? sideDone[chapter] : 0);
+        return mainDone[chapter] + (withSide(chapter) ? sideDone[chapter] : 0);
+    }
+
+    /** The rule of the sidebar: a chapter of side quests only counts them. */
+    private boolean withSide(int chapter) {
+        return works.repka.rysquests.progress.BookCounts.withSide(mainCount[chapter], countAll);
     }
 
     private boolean side(int quest) {
@@ -1854,7 +1864,7 @@ public final class MapCanvas {
         String title = data == null ? chapter.id().getPath() : text(data.title());
         String number = layout.form == MapForm.GALAXY ? "" : String.format("%02d", chapter.number());
         byte st = chapterState[c];
-        String count = st == CH_DONE ? "" : Component.translatable("rysquests.canvas.count", countedDone(c), counted(c)).getString();
+        String count = st == CH_DONE || counted(c) == 0 ? "" : Component.translatable("rysquests.canvas.count", countedDone(c), counted(c)).getString();
         float numW = number.isEmpty() ? 0 : Draw.labelWidth(number, 11, Type.Weight.REGULAR) * PER_GUI + 5;
         float countW = count.isEmpty() ? (st == CH_DONE ? 16 : 0) : Draw.labelWidth(count, 11, Type.Weight.REGULAR) * PER_GUI + 5;
         float titleW = Draw.labelWidth(title, 11, Type.Weight.MEDIUM) * PER_GUI;
@@ -1920,12 +1930,13 @@ public final class MapCanvas {
             int total = 0;
             for (MapBook.Chap chapter : map.chapters()) {
                 if (chapter.epoch() == arm.epoch()) {
-                    done += countedDone(chapter.index());
-                    total += counted(chapter.index());
+                    // a section counts main quests like the sidebar: side ones of a chapter without main ones do not add to them
+                    done += mainDone[chapter.index()] + (countAll ? sideDone[chapter.index()] : 0);
+                    total += mainCount[chapter.index()] + (countAll ? sideCount[chapter.index()] : 0);
                 }
             }
             String upper = title.toUpperCase(java.util.Locale.ROOT);
-            String countText = Component.translatable("rysquests.canvas.count", done, total).getString();
+            String countText = total == 0 ? "" : Component.translatable("rysquests.canvas.count", done, total).getString();
             float tw = Draw.labelWidth(upper, 11, Type.Weight.SEMIBOLD, 0.88f / PER_GUI) * PER_GUI;
             float cw = Draw.labelWidth(countText, 11, Type.Weight.REGULAR) * PER_GUI;
             float w = tw + 6 + cw + 16;

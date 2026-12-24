@@ -96,6 +96,9 @@ final class Sidebar {
 
     private static Model cached;
     private static int cachedVersion = -1;
+    /** The names of the epochs are kept in words. */
+    @Nullable
+    private static net.minecraft.locale.Language cachedLanguage;
     @Nullable
     private static QuestBook cachedBook;
 
@@ -121,10 +124,12 @@ final class Sidebar {
 
     static Model model() {
         QuestBook book = BookData.book();
-        if (cached == null || cachedBook != book || cachedVersion != ClientProgress.statusVersion()) {
+        if (cached == null || cachedBook != book || cachedVersion != ClientProgress.statusVersion()
+                || cachedLanguage != net.minecraft.locale.Language.getInstance()) {
             cached = build(book);
             cachedBook = book;
             cachedVersion = ClientProgress.statusVersion();
+            cachedLanguage = net.minecraft.locale.Language.getInstance();
         }
         return cached;
     }
@@ -150,7 +155,10 @@ final class Sidebar {
         List<Chapter> chapters = BookData.chapters();
         boolean epochs = chapters.stream().anyMatch(chapter -> chapter.epoch().isPresent());
         boolean authorEpochs = authorEpochs(book);
-        ResourceLocation here = ClientProgress.lastChapter().filter(id -> chapters.stream().anyMatch(c -> c.id().equals(id))).orElse(null);
+        // where the story leads, as everywhere in the book; without a story the chapter of the last quest done
+        ResourceLocation here = (works.repka.rysquests.client.ClientStory.present() ? CurrentStep.now().map(works.repka.rysquests.progress.NextStep.Result::chapter)
+                : ClientProgress.lastChapter())
+                .filter(id -> chapters.stream().anyMatch(c -> c.id().equals(id))).orElse(null);
         if (here == null) {
             here = chapters.stream().filter(chapter -> !chapter.offMap() && BookTallies.chapter(chapter.id()).state() != BookTallies.State.DONE)
                     .map(Chapter::id).findFirst().orElse(null);
@@ -178,15 +186,15 @@ final class Sidebar {
         byEpoch.entrySet().stream().sorted(Map.Entry.comparingByKey(java.util.Comparator.comparingInt(key -> key < 0 ? Integer.MAX_VALUE : key))).forEach(group -> {
             List<Entry> entries = group.getValue();
             BookTallies.Tally tally = BookTallies.Tally.EMPTY;
-            boolean allDone = true;
             boolean allLocked = true;
             boolean current = false;
             for (Entry entry : entries) {
                 tally = tally.plus(entry.tally());
-                allDone &= entry.tally().state() == BookTallies.State.DONE;
                 allLocked &= entry.tally().state() == BookTallies.State.LOCKED;
                 current |= entry.here();
             }
+            // by its own count, not by the chapters': one of side quests only does not hold the epoch back
+            boolean allDone = tally.shownTotal() > 0 && tally.shownDone() >= tally.shownTotal();
             BookTallies.State state = allDone ? BookTallies.State.DONE : allLocked ? BookTallies.State.LOCKED : BookTallies.State.OPEN;
             String title = group.getKey() < 0 ? Component.translatable("rysquests.canvas.no_section").getString() : meta.epoch(group.getKey()).map(BookMeta.Epoch::title)
                     .map(key -> Component.translatable(key).getString()).orElse(Component.translatable(entries.getFirst().chapter().title()).getString());
@@ -422,8 +430,7 @@ final class Sidebar {
             }
             case OPEN -> {
                 // a chapter of side quests only ("Летопись инженера") counts them rather than "0 из 0"
-                boolean sideOnly = tally.total() == 0 && tally.optionalTotal() > 0;
-                String text = sideOnly ? of(tally.optionalDone(), tally.optionalTotal()) : of(tally.shownDone(), tally.shownTotal());
+                String text = tally.words(BookTallies.countAll());
                 ui.labelRight(text, right, cy, 11, Ui.REGULAR, ui.c("text.muted"));
                 yield ui.width(text, 11, Ui.REGULAR);
             }
