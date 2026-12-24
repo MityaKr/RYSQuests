@@ -779,7 +779,7 @@ final class ShopView implements BookView {
         boolean full = offer.deliveryComplete(delivered);
         int percent = percent(offer);
         card.meta(full ? tr("rysquests.shop.delivery.ready") : delivered.isEmpty() ? tr("rysquests.shop.delivery.not_started")
-                : text("rysquests.shop.delivery.percent", percent));
+                : tr("rysquests.shop.delivery.percent"));
         card.progress(full ? 1f : offer.deliveryProgress(delivered), percent + "%", full);
         if (full) {
             switch (state) {

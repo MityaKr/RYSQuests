@@ -192,6 +192,13 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.33 (черновик, 24.12.2026):
+  - Имена как в игре: Энд, Город Энда. Жидкость считается в «мБ», а не в «мВ».
+  - Поставки говорят одним словом: «собрана», «сдать», «сдано». Процент в карточке стоит один раз, подсказка в панели стала короче.
+  - «Закрепить на экране» вместо «на HUD», клавиша называется «Свернуть закреплённые квесты».
+  EN (draft):
+  - Deliveries use one word: hand in. The card shows the percent once and the note in the panel is shorter.
+  - The key is now called "Collapse pinned quests".
 - 0.2.32 (черновик, 24.12.2026):
   - Книга может сама подсказывать, что делать дальше. Ближайший шаг сюжета висит на экране, выполнил его, и на его месте уже следующий. Твои закреплённые квесты всегда стоят первыми.
   - Не нужна подсказка? Сними её булавкой в книге или крестиком на карточке, когда открыт чат. Сама она не вернётся. Включить обратно: настройки книги, «Подсказывать, что дальше».
