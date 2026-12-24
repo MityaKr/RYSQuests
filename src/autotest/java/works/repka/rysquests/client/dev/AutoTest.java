@@ -201,6 +201,8 @@ public final class AutoTest {
             CollectionScenario.build();
         } else if ("goals".equals(scenario)) {
             GoalsScenario.build();
+        } else if ("once".equals(scenario)) {
+            OnceScenario.build();
         } else if ("early".equals(scenario)) {
             EarlyScenario.build();
         } else if ("story".equals(scenario)) {

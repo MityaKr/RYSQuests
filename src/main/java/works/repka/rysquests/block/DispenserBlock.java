@@ -21,7 +21,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The dispenser "Выдача" (shop plan, section 4.2): buys the trade chosen in its window for the owner's coins or the team's treasury and
+ * The dispenser "Закупщик" (shop plan, section 4.2): buys the trade chosen in its window for the owner's coins or the team's treasury and
  * puts the goods into the inventory on its output side, or into its own slot for pipes to take. Once a second, offset by its position
  * so that a hundred blocks do not all count in one tick. Its lamp and a comparator say how it stands.
  */

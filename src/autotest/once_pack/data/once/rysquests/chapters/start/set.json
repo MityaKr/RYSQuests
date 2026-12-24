@@ -1,0 +1,24 @@
+{
+  "id": "once:start/set",
+  "chapter": "once:start",
+  "title": "Набор новичка",
+  "icon": "minecraft:furnace",
+  "tasks": [
+    {
+      "type": "rysquests:item",
+      "item": "minecraft:furnace",
+      "count": 1
+    },
+    {
+      "type": "rysquests:item",
+      "item": "minecraft:iron_ingot",
+      "count": 16
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rysquests:xp",
+      "levels": 1
+    }
+  ]
+}

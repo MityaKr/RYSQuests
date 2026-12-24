@@ -1,0 +1,46 @@
+{
+  "id": "once:long_liver",
+  "title": "Долгожитель",
+  "text": "Время без смерти. Смерть начинает счёт заново.",
+  "category": "Жизнь",
+  "icon": "minecraft:totem_of_undying",
+  "task": {
+    "type": "rysquests:stat",
+    "stat": "minecraft:custom",
+    "target": "minecraft:time_since_death"
+  },
+  "tiers": [
+    {
+      "tier": "bronze",
+      "amount": 72000,
+      "rewards": [
+        {
+          "type": "rysquests:currency",
+          "id": "coin",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "tier": "silver",
+      "amount": 720000,
+      "rewards": [
+        {
+          "type": "rysquests:currency",
+          "id": "coin",
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "tier": "gold",
+      "amount": 3600000,
+      "rewards": [
+        {
+          "type": "rysquests:title",
+          "id": "Долгожитель"
+        }
+      ]
+    }
+  ]
+}

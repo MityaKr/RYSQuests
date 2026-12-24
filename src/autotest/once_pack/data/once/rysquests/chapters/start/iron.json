@@ -1,0 +1,19 @@
+{
+  "id": "once:start/iron",
+  "chapter": "once:start",
+  "title": "Железный слиток",
+  "icon": "minecraft:iron_ingot",
+  "tasks": [
+    {
+      "type": "rysquests:item",
+      "item": "minecraft:iron_ingot",
+      "count": 8
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rysquests:xp",
+      "levels": 1
+    }
+  ]
+}

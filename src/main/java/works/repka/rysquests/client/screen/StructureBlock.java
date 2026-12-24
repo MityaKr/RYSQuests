@@ -17,7 +17,6 @@ import works.repka.ryscore.scene.BlockScene;
 import works.repka.ryscore.scene.SceneView;
 import works.repka.ryscore.ui.Draw;
 import works.repka.ryscore.ui.Icons;
-import works.repka.ryscore.ui.Numbers;
 import works.repka.rysquests.client.integration.Multiblocks;
 import works.repka.rysquests.data.StructureDef;
 
@@ -156,7 +155,7 @@ final class StructureBlock implements AutoCloseable {
             ui.item(stack, x + 4, rowY + 7, 16);
             ui.interactive(stack, x, rowY, 24, LIST_ROW);
             int held = RecipePreview.held(stack);
-            String amount = Numbers.compact(held) + " / " + Numbers.compact(count.getValue());
+            String amount = Ui.ratio(held, count.getValue());
             float amountW = ui.width(amount, 12, Ui.REGULAR);
             ui.labelFitTip(stack.getHoverName().getString(), x + 28, rowY + LIST_ROW / 2f, w - 28 - amountW - 8, 12, Ui.REGULAR, ui.nameFg());
             ui.labelRight(amount, x + w - 4, rowY + LIST_ROW / 2f, 12, Ui.REGULAR, ui.c(held >= count.getValue() ? "state.ok" : "text.muted"));

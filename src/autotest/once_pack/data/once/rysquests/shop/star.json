@@ -1,0 +1,29 @@
+{
+  "id": "once:star",
+  "category": "Поставки",
+  "delivery": true,
+  "cost": [
+    {
+      "type": "item",
+      "id": "minecraft:iron_ingot",
+      "count": 64
+    },
+    {
+      "type": "item",
+      "id": "minecraft:copper_ingot",
+      "count": 32
+    },
+    {
+      "type": "currency",
+      "id": "coin",
+      "amount": 5
+    }
+  ],
+  "gives": [
+    {
+      "type": "item",
+      "id": "minecraft:nether_star",
+      "count": 1
+    }
+  ]
+}

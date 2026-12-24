@@ -823,7 +823,9 @@ final class QuestPanel {
         }
         float pen = y;
         int done = QuestFacts.tasksDone(quest, f.own);
-        pen += DetailPanel.rubric(ui, x, pen, w, t("rysquests.qpanel.tasks"), t("rysquests.count.of", done, quest.tasks().size())) + 6;
+        // One task counts itself in its own row: "0 из 1" over "0 из 1" would be two equal numbers about different things.
+        String count = quest.tasks().size() > 1 ? t("rysquests.count.of", done, quest.tasks().size()) : null;
+        pen += DetailPanel.rubric(ui, x, pen, w, t("rysquests.qpanel.tasks"), count) + 6;
         // Done tasks fold into one line each when more than three are done, or when a choice of rewards waits below them.
         boolean fold = done > 3 || f.status == QuestStatus.COMPLETED && QuestFacts.hasUnclaimedChoice(quest);
         boolean rowButtons = f.givable.size() + f.checks.size() > 1;
@@ -1000,7 +1002,7 @@ final class QuestPanel {
             }
             default -> {
                 row.glyph(Icons.Shape.STAR);
-                line = done ? t("rysquests.qpanel.line.ready") : Ui.ratio(value, target);
+                line = done ? t("rysquests.qpanel.line.ready") : t("rysquests.count.of", n(value), n(target));
             }
         }
         return row.line(line).state(state);
@@ -1458,7 +1460,10 @@ final class QuestPanel {
         if (!f.short_.isEmpty() && Recipes.available()) {
             ItemStack stack = TaskText.icon(quest.tasks().get(f.short_.getFirst()));
             if (!stack.isEmpty()) {
-                return DetailPanel.Action.button(t("rysquests.qpanel.act.how", stack.getHoverName().getString()), () -> Recipes.showRecipes(stack));
+                // One task with one item: its row right above names the item already.
+                boolean single = quest.tasks().size() == 1 && (!(quest.tasks().getFirst() instanceof ItemTask item) || kinds(item) == null);
+                String label = single ? t("rysquests.qpanel.how") : t("rysquests.qpanel.act.how", stack.getHoverName().getString());
+                return DetailPanel.Action.button(label, () -> Recipes.showRecipes(stack));
             }
         }
         return DetailPanel.Action.state(autoWords(f));

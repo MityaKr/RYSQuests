@@ -18,7 +18,6 @@ import works.repka.rysquests.progress.QuestLogic;
 import works.repka.rysquests.progress.QuestProgress;
 import works.repka.rysquests.progress.QuestStatus;
 import works.repka.ryscore.ui.Icons;
-import works.repka.ryscore.ui.Numbers;
 
 /**
  * A pinned quest (mockup {@code .hud}, picture 31): its icon and title, which wraps to a second line rather than being cut (nothing can
@@ -146,18 +145,18 @@ final class QuestSticker implements Sticker {
         return s.strip().replaceAll("\\s+", " ").replaceAll("[.!:]+$", "").toLowerCase(java.util.Locale.ROOT).replace('ё', 'е');
     }
 
-    /** "0 из 8", or nothing for a task done in one go. */
+    /** "2/8", or nothing for a task done in one go. */
     private static String count(int value, int target) {
-        return target > 1 ? Component.translatable("rysquests.count.of", Numbers.compact(value), Numbers.compact(target)).getString() : "";
+        return target > 1 ? Ui.ratio(value, target) : "";
     }
 
-    /** The count that stands in the title's line, or nothing. */
+    /** The count that stands in the title's line, "0/1" too since no row says what is left, or nothing. */
     private String titleCount(boolean folded) {
         if (folded || !merged()) {
             return "";
         }
         int target = quest.tasks().getFirst().target();
-        return count(Math.min(ClientProgress.get(quest.id()).task(0), target), target);
+        return Ui.ratio(Math.min(ClientProgress.get(quest.id()).task(0), target), target);
     }
 
     private static float countWidth(Ui ui, String count) {

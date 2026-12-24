@@ -23,7 +23,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import works.repka.rysquests.RYSQuests;
 
 /**
- * The mod's blocks (shop plan, steps M6 and M7): the intake block "Приёмщик" and the dispenser "Выдача", their items, block entities
+ * The mod's blocks (shop plan, steps M6 and M7): the intake block "Приёмщик" and the dispenser "Закупщик", their items, block entities
  * and windows. No recipes here: a pack gives them (RepYS, step Г9); without them the blocks come from the creative inventory or
  * {@code /give}.
  */

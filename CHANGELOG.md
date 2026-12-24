@@ -192,6 +192,21 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.35 (черновик, 24.12.2026):
+  - Блок «Выдача» теперь называется «Закупщик», в пару к «Приёмщику». Поставленные блоки, их настройки и рецепты прежние.
+  - Квест с одной задачей не повторяет себя: на кнопке просто «Как сделать», счётчик над единственной задачей убран, на карточке счёт «0/1» стоит рядом с названием.
+  - Поставка в магазине: пояснение убрано под значок «i» у слова «Поставка».
+  - Достижение показывает прогресс один раз, в строке уровня. О титуле говорит строка того уровня, который его даёт.
+  - Счёт везде пишется одинаково: «2/3» в карточках и у предметов, «2 из 3» в строках с текстом.
+  - Редактор и первый запуск говорят на «ты», как вся книга.
+  - Нужен RYSCore 1.31.1 или новее.
+  EN (draft):
+  - The Shop Dispenser is now called the Shop Buyer, a pair to the Shop Receiver. Placed blocks, their settings and recipes stay the same.
+  - A quest with one task does not repeat itself: the button says just "How to make", the counter above the only task is gone, a card on the screen shows "0/1" next to the title.
+  - Deliveries in the shop: the note moved under the "i" next to the word "Delivery".
+  - An achievement shows its progress once, in the row of the level. The title is named by the level that gives it.
+  - Counts look the same everywhere: "2/3" on cards and next to items, "2 of 3" in lines of text.
+  - Needs RYSCore 1.31.1 or newer.
 - 0.2.34 (черновик, 24.12.2026):
   - Карточка на экране не говорит одно и то же дважды: когда задание называется так же, как его цель, строка одна, число стоит в ней.
   - «Книга заданий» везде: в подсказке первого входа, на кнопке панели и в настройках клавиш.

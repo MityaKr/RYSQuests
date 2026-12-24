@@ -36,6 +36,8 @@ public final class Ui {
     private static final float SQUARE = 0.02f;
     private static final float CAPS_PX = 11f;
     private static final float CAPS_TRACKING = 0.88f;
+    /** The side of the "i" that holds an explanation, as in the windows of RYSCore and RYSIndex. */
+    private static final float INFO = 14;
     private static final int ITEM_PX = 32;
     private static final int ABOVE_ITEMS = 250;
     private static final float TAB_PX = 12f;
@@ -735,9 +737,17 @@ public final class Ui {
         icon(open ? Icons.Shape.CHEVRON_DOWN : Icons.Shape.CHEVRON_RIGHT, x, cy - size / 2f, size, color);
     }
 
-    /** Progress of a task, large numbers in short form. */
+    /** A count for a tight place (a card on the screen, a row's right edge), "2/3", large numbers in short form. In a line of words it is "2 из 3". */
     public static String ratio(int value, int target) {
-        return Numbers.compact(value) + " / " + Numbers.compact(target);
+        return Numbers.compact(value) + "/" + Numbers.compact(target);
+    }
+
+    /** The family's "i" (RYSCore {@link Draw#info}): the text that would take a box of its own opens on hover. {@code cy} is its middle. */
+    void info(float x, float cy, Component text) {
+        float top = cy - INFO / 2f;
+        boolean over = over(x - 3, top - 3, INFO + 6, INFO + 6);
+        Draw.info(g, x / PER_GUI, top / PER_GUI, INFO / PER_GUI, c(over ? "text.primary" : "text.muted"));
+        tooltipIfOver(x - 3, top - 3, INFO + 6, INFO + 6, text);
     }
 
     /** A rounded label such as "почти готово". @return its width */

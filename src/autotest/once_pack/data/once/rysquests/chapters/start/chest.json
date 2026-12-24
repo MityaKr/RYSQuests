@@ -1,0 +1,19 @@
+{
+  "id": "once:start/chest",
+  "chapter": "once:start",
+  "title": "Сундук",
+  "icon": "minecraft:chest",
+  "tasks": [
+    {
+      "type": "rysquests:item",
+      "item": "minecraft:chest",
+      "count": 1
+    }
+  ],
+  "rewards": [
+    {
+      "type": "rysquests:xp",
+      "levels": 1
+    }
+  ]
+}

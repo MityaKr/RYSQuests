@@ -615,9 +615,8 @@ final class AchievementsView implements BookView {
                 action = DetailPanel.Action.button(text("rysquests.achievements.wear_title", tr(title.id())), () -> PacketDistributor.sendToServer(new SelectTitlePayload(title.id())));
             } else if (owns) {
                 action = DetailPanel.Action.state(text("rysquests.achievements.wearing", tr(title.id())));
-            } else if (!concealed) {
-                action = DetailPanel.Action.state(text("rysquests.achievements.title_for_last", tr(title.id())));
             }
+            // Not owned yet: the last level's row already names the title it gives.
         }
         panel.render(ui, x, y, w, h, (u, bx, by, bw) -> {
             float pen = by;
@@ -665,7 +664,7 @@ final class AchievementsView implements BookView {
             } else if (next == null) {
                 state = tr("rysquests.achievements.all_levels");
             } else {
-                state = text("rysquests.achievements.level_state", best + 1, n, withUnit(achievement, next.amount() - progress(achievement), false));
+                state = text("rysquests.achievements.level_state", best + 1, n);
             }
             List<String> sub = u.wrap(state, textW, 12, Ui.REGULAR, 2);
             for (int i = 0; i < sub.size(); i++) {
@@ -697,10 +696,7 @@ final class AchievementsView implements BookView {
             if (next != null) {
                 pen += 6;
                 u.bar(bx, pen, bw, 6, 3, ratio(achievement), u.c("text.secondary"));
-                pen += 6 + 6;
-                int index = achievement.tiers().indexOf(next);
-                u.labelFit(text("rysquests.achievements.until_level", amount(achievement, progress(achievement), false), withUnit(achievement, next.amount(), false), index + 1), bx, pen + 8, bw, 12, Ui.REGULAR, u.c("text.muted"));
-                pen += 16;
+                pen += 6;
             }
             return pen - by;
         }, action);

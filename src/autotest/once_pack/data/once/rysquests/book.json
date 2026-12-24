@@ -1,0 +1,19 @@
+{
+  "progress_mode": "team",
+  "default_view": "list",
+  "default_theme": "ryscore:slate",
+  "title": "Один раз",
+  "icon": "minecraft:clock",
+  "chapter_order": [
+    "once:start"
+  ],
+  "hud": {
+    "max_pinned": 3
+  },
+  "sections": [
+    "story",
+    "shop",
+    "achievements"
+  ],
+  "published": true
+}

@@ -1129,11 +1129,11 @@ final class ShopView implements BookView {
                 pen += note(u, bx, pen, bw, Icons.Shape.SKULL, text("rysquests.shop.after_kill_note", boss), boss, false) + DetailPanel.GAP;
             } else if (state != State.LOCKED && boss != null) {
                 pen += note(u, bx, pen, bw, Icons.Shape.SKULL, text("rysquests.shop.delivery.boss_note", boss), boss, false) + DetailPanel.GAP;
-            } else if (state != State.LOCKED) {
-                pen += note(u, bx, pen, bw, Icons.Shape.USERS, tr(ClientShop.inTeam() ? "rysquests.shop.delivery.note_team" : "rysquests.shop.delivery.note"), null, false) + DetailPanel.GAP;
             }
             int percent = percent(offer);
-            pen += DetailPanel.rubric(u, bx, pen, bw, tr("rysquests.shop.delivery.rubric"),
+            String rubric = tr("rysquests.shop.delivery.rubric");
+            u.info(bx + u.capsWidth(rubric) + 6, pen + Ui.lineHeight(11.5f) / 2f, Component.translatable(ClientShop.inTeam() ? "rysquests.shop.delivery.note_team" : "rysquests.shop.delivery.note"));
+            pen += DetailPanel.rubric(u, bx, pen, bw, rubric,
                     ClientShop.inTeam() ? text("rysquests.shop.delivery.team", percent) : percent + "%") + 8;
             for (Map.Entry<String, Long> row : rows.entrySet()) {
                 ResourceLocation id = ResourceLocation.tryParse(row.getKey());

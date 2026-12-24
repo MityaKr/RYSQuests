@@ -17,7 +17,6 @@ import works.repka.rysquests.data.CardsSection.Card;
 import works.repka.rysquests.data.Quest;
 import works.repka.ryscore.ui.Draw;
 import works.repka.ryscore.ui.Icons;
-import works.repka.ryscore.ui.Numbers;
 
 /** The cards template, from {@code design/Cards.dc.html}: a grid with filters and the selected card on the right. */
 final class CardsView implements BookView {
@@ -311,7 +310,7 @@ final class CardsView implements BookView {
         ItemStack stack = TaskText.stackOf(need.item());
         int held = RecipePreview.held(stack);
         boolean enough = held >= need.count();
-        String have = Numbers.compact(held) + " / " + Numbers.compact(need.count()) + (enough ? " ✓" : "");
+        String have = Ui.ratio(held, need.count()) + (enough ? " ✓" : "");
         renderItemRow(ui, stack, have, ui.c(enough ? "state.ok" : "accent"), x, y, w);
     }
 

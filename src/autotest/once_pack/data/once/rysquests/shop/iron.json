@@ -1,0 +1,18 @@
+{
+  "id": "once:iron",
+  "category": "Ресурсы",
+  "cost": [
+    {
+      "type": "currency",
+      "id": "coin",
+      "amount": 3
+    }
+  ],
+  "gives": [
+    {
+      "type": "item",
+      "id": "minecraft:iron_ingot",
+      "count": 16
+    }
+  ]
+}

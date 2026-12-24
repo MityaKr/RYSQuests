@@ -48,7 +48,7 @@ import works.repka.rysquests.network.DispenserConfigPayload;
 import works.repka.rysquests.progress.ProgressStore;
 
 /**
- * The dispenser "Выдача" (shop plan, step M7; RYSQuests 0.2.7) on a copy of RepYS. A world datapack adds a purchase: 16 iron for 3
+ * The dispenser "Закупщик" (shop plan, step M7; RYSQuests 0.2.7) on a copy of RepYS. A world datapack adds a purchase: 16 iron for 3
  * coins. The player places the block with a chest under it by command and opens it with a real click, which makes them its owner, and
  * sends the goods down. Then every limit in turn, each checked on the server by the coins, the chest and the lamp: "spend at most 30"
  * buys 10 lots and stops yellow, which brings the one notice of the minute; "keep on the account 61" buys 3 more and stops again with no
