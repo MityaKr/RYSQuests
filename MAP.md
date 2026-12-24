@@ -2,7 +2,7 @@
 
 Собрана `_shared/tools/make-map.py` 2026-12-24. Руками не править: после структурных правок пересобрать.
 
-Java: 444 файлов, 82259 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `src/autotest/guides_pack/assets/design/lang/ru_ru.json`, `src/autotest/story_pack/assets/story/lang/en_us.json`.
+Java: 445 файлов, 82373 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `src/autotest/guides_pack/assets/design/lang/ru_ru.json`, `src/autotest/story_pack/assets/story/lang/en_us.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -18,7 +18,7 @@ Java: 444 файлов, 82259 строк. Переводы: `examples/example_pa
 - `run-a/` — 43 файлов
 - `run-b/` — 37 файлов
 - `run-map/` — 56 файлов
-- `src/` — 681 файлов
+- `src/` — 682 файлов
 - `tools/` — 3 файлов
 
 ## `src/autotest/java` — пакет `works.repka.rysquests.client`
@@ -119,7 +119,7 @@ Java: 444 файлов, 82259 строк. Переводы: `examples/example_pa
 - `ClientShop` 69 — The client's copy of its money.
 - `ClientStory` 100 — The story's step on the client (ADR-69), worked out from the book and the progress the client already has, so the next step takes its place in the very update that finished the las…
 - `QuestLinks` 61 — Turns [[quest:id]] in chat into a link that opens the book on that quest.
-- `RYSQuestsClient` 171 — Client-only entry point; never loaded on a dedicated server.
+- `RYSQuestsClient` 177 — Client-only entry point; never loaded on a dedicated server.
 
 **client.canvas** (4)
 - `Camera` 117 — Where the canvas looks: the canvas point in the middle of the view and the scale in mockup pixels per canvas unit.
@@ -131,9 +131,9 @@ Java: 444 файлов, 82259 строк. Переводы: `examples/example_pa
 - `HudLook` 50 — What the cards over the world share (mockup .hud, .toast, .kbd): the plate, the key cap, the colors.
 - `KeyHint` 64 — The key of the book on the very first entry (picture 31b): where the stack will stand, once, and gone after the book was first opened (ClientConfig.KEY_HINT_SHOWN, kept on this com…
 - `QuestNotices` 354 — Messages about finished quests through the family's notices (RYSCore Notice, design _audit/notify, variant A): they stand in the game's own column of toasts, top right.
-- `QuestSticker` 208 — A pinned quest (mockup .hud, picture 31): its icon and title, which wraps to a second line rather than being cut (nothing can be hovered over the world), and a row per task with it…
+- `QuestSticker` 246 — A pinned quest (mockup .hud, picture 31): its icon and title, which wraps to a second line rather than being cut (nothing can be hovered over the world), and a row per task with it…
 - `Sticker` 30 — One card over the world, in mockup pixels.
-- `StickerBoard` 249 — Everything the book draws over the game, in one place (plan, section 3, pictures 31, 31b): one stack of pinned cards in the corner Anchors gives.
+- `StickerBoard` 271 — Everything the book draws over the game, in one place (plan, section 3, pictures 31, 31b): one stack of pinned cards in the corner Anchors gives.
 - `WaySticker` 46 — A pinned way of a matrix section: what it is and where in the section it comes from.
 
 **client.input** (1)
@@ -149,7 +149,7 @@ Java: 444 файлов, 82259 строк. Переводы: `examples/example_pa
 - `Ponders` 55 — Scenes of Ponder, the mod Create brings along.
 - `QuestGoals` 253 — The book on the family's map (RYSMap plan, step T3; RYSCore 1.13 map.MapApi and world.Labels): the layer "Цели квестов" with a mark at the place of every open quest that sends the …
 - `Recipes` 68 — The recipe viewer, if any.
-- `StepPointers` 123 — The way to the quests on the screen (ADR-69): a card whose quest names a place (pointer) gets RYSCore's pointer at the edge of the screen, and loses it with the card.
+- `StepPointers` 140 — The way to the quests on the screen (ADR-69): a card whose quest names a place (pointer) gets RYSCore's pointer at the edge of the screen, and loses it with the card.
 
 **client.layout** (12)
 - `CanvasLayout` 778 — The whole canvas of a book in one form: where every quest stands, the shapes of chapters, the orbits of wheels, the marks and labels of epochs and the trunk's turns.
@@ -395,7 +395,7 @@ Java: 444 файлов, 82259 строк. Переводы: `examples/example_pa
 - `ProgressRemap` 97 — Progress is kept by the position of a task or a reward.
 - `ProgressService` 1516 — Server-side quest rules.
 - `ProgressStore` 708 — Quest progress of all teams, saved with the world.
-- `QuestCounters` 110 — The book behind RYSCore's quest.QuestsApi (task 8.4 of the Engine of Destruction): other mods of the family, such as RYSMachines and the Breach, set counters and task progress with…
+- `QuestCounters` 120 — The book behind RYSCore's quest.QuestsApi (task 8.4 of the Engine of Destruction): other mods of the family, such as RYSMachines and the Breach, set counters and task progress with…
 - `QuestLogic` 142 — Status rules shared by the server and the client's display.
 - `QuestPath` 217 — The way to a quest that is still closed (plan, section 3, "Closed quest"; pictures 21b, 22): every unfinished quest it still needs, in an order in which each comes after what it ne…
 - `QuestPlace` 60 — Where a quest sends the player, for the map (RYSMap plan, step T3): the first visit task of the quest that names a position.
@@ -462,6 +462,9 @@ Java: 444 файлов, 82259 строк. Переводы: `examples/example_pa
 
 **client** (1)
 - `StandingChangedTest` 46 — The version of statuses (logic review 19.11): a statistic that counts on every second leaves the caches that walk the whole book alone; only what changes how a quest stands moves t…
+
+**client.hud** (1)
+- `QuestStickerTest` 21
 
 **client.integration** (1)
 - `ItemLinkIndexTest` 180 — The book's index for the recipe viewer's item links (plan _audit/ryscope-quests, step 2): which offers and quests an item leads to, in which role, and the spoiler rule: only what t…
