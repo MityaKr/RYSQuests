@@ -192,6 +192,10 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.40 (черновик, 24.12.2026):
+  - Предметы квестов больше не просвечивают сквозь мини-карту в углу.
+  EN (draft):
+  - Quest items no longer show through the minimap in the corner.
 - 0.2.39 (черновик, 24.12.2026):
   - Вышел из команды или её распустили: к копии прогресса команды прибавляется всё, что ты сделал до неё. Раньше у вступившего «С нуля» личные квесты снова становились невыполненными.
   - Уходишь «без копии»: твой личный квест остаётся выполненным, даже если награду за него ты взял уже в команде.

@@ -720,7 +720,11 @@ public final class MapCanvas {
         counts[2] = drawn[1];
         int labels = drawLabels(g, t, f, level);
         if (minimap && level.ordinal() >= minimapFrom.ordinal()) {
+            // the items of the nodes lie at the game's 150: a plate at zero would let them through
+            g.pose().pushPose();
+            g.pose().translate(0, 0, MINIMAP_Z);
             drawMinimap(g, t);
+            g.pose().popPose();
         }
         g.disableScissor();
         stats = new Stats(counts[0], counts[1], counts[2], counts[3], labels, System.nanoTime() - start);
@@ -2119,6 +2123,9 @@ public final class MapCanvas {
     }
 
     // --- minimap ---
+
+    /** Above the items of the nodes (150 and the item's own thickness), below the tools, cards and panels over the map (250 and up). */
+    private static final int MINIMAP_Z = 200;
 
     private void drawMinimap(GuiGraphics g, Theme t) {
         float w = 172;
