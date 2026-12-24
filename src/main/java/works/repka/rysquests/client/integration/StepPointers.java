@@ -84,6 +84,23 @@ public final class StepPointers {
         SHOWN.clear();
     }
 
+    /** Where the quest's pointer leads now, or null: it has none, the player has arrived, or there was no room for it. */
+    @Nullable
+    public static net.minecraft.core.GlobalPos place(ResourceLocation quest) {
+        Shown target = SHOWN.get(quest);
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (target == null || level == null) {
+            return null;
+        }
+        ResourceLocation id = pointerId(quest);
+        for (Pointers.Pointer pointer : Pointers.shown(level.dimension())) {
+            if (pointer.id().equals(id)) {
+                return net.minecraft.core.GlobalPos.of(level.dimension(), net.minecraft.core.BlockPos.containing(target.x, target.y, target.z));
+            }
+        }
+        return null;
+    }
+
     public static ResourceLocation pointerId(ResourceLocation quest) {
         return ResourceLocation.fromNamespaceAndPath(RYSQuests.MODID, "step/" + quest.getNamespace() + "/" + quest.getPath());
     }

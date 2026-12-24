@@ -130,15 +130,49 @@ final class QuestSticker implements Sticker {
         return open.size() > ROWS ? open.subList(0, ROWS) : open;
     }
 
-    private List<String> titleLines(Ui ui, int width) {
-        float textW = width - PAD_X * 2 - ICON - 8 - 13 - 8;
+    /**
+     * The quest's only task says the very words of its title ("Крица / Крица"): the card has one line, and the task's count stands in it.
+     */
+    private boolean merged() {
+        return quest.tasks().size() == 1 && !waiting() && medalToken() == null && sameWords(title(), TaskText.name(quest.tasks().getFirst()));
+    }
+
+    /** Whether two names read the same: case, ё, spaces and a final stop do not matter. */
+    static boolean sameWords(String a, String b) {
+        return plain(a).equals(plain(b));
+    }
+
+    private static String plain(String s) {
+        return s.strip().replaceAll("\\s+", " ").replaceAll("[.!:]+$", "").toLowerCase(java.util.Locale.ROOT).replace('ё', 'е');
+    }
+
+    /** "0 из 8", or nothing for a task done in one go. */
+    private static String count(int value, int target) {
+        return target > 1 ? Component.translatable("rysquests.count.of", Numbers.compact(value), Numbers.compact(target)).getString() : "";
+    }
+
+    /** The count that stands in the title's line, or nothing. */
+    private String titleCount(boolean folded) {
+        if (folded || !merged()) {
+            return "";
+        }
+        int target = quest.tasks().getFirst().target();
+        return count(Math.min(ClientProgress.get(quest.id()).task(0), target), target);
+    }
+
+    private static float countWidth(Ui ui, String count) {
+        return count.isEmpty() ? 0 : ui.width(count, HudLook.ROW_PX, Ui.MEDIUM) + 8;
+    }
+
+    private List<String> titleLines(Ui ui, int width, boolean folded) {
+        float textW = width - PAD_X * 2 - ICON - 8 - 13 - 8 - countWidth(ui, titleCount(folded));
         return ui.wrap(title(), textW, HudLook.TITLE_PX, Ui.SEMIBOLD, 2);
     }
 
     @Override
     public int height(Ui ui, int width, boolean folded) {
-        float head = Math.max(ICON, titleLines(ui, width).size() * HudLook.TITLE_LINE);
-        int rows = folded ? 0 : waiting() ? 1 : rows().size();
+        float head = Math.max(ICON, titleLines(ui, width, folded).size() * HudLook.TITLE_LINE);
+        int rows = folded || merged() ? 0 : waiting() ? 1 : rows().size();
         float bar = hasBar(folded) ? BAR_GAP + BAR_H : 0;
         return Math.round(PAD_Y * 2 + head + rows * (GAP + Ui.lineHeight(HudLook.ROW_PX)) + bar);
     }
@@ -149,7 +183,7 @@ final class QuestSticker implements Sticker {
         HudLook.plate(ui, x, y, width, h, 0.92f, false);
         float left = x + PAD_X;
         float right = x + width - PAD_X;
-        List<String> lines = titleLines(ui, width);
+        List<String> lines = titleLines(ui, width, folded);
         float head = Math.max(ICON, lines.size() * HudLook.TITLE_LINE);
         float headTop = y + PAD_Y;
         ui.item(icon(), left, headTop + (head - ICON) / 2f, ICON);
@@ -163,7 +197,11 @@ final class QuestSticker implements Sticker {
         boolean hot = cross && StickerBoard.overCross(x, y, width);
         ui.icon(cross ? Icons.Shape.CROSS : story ? Icons.Shape.TARGET : Icons.Shape.PIN, right - 13, headTop + HudLook.TITLE_LINE / 2f - 6.5f, 13,
                 hot ? HudLook.primary(ui) : HudLook.muted(ui));
-        if (folded) {
+        String inTitle = titleCount(folded);
+        if (!inTitle.isEmpty()) {
+            ui.labelRight(inTitle, right - 13 - 8, headTop + head / 2f, HudLook.ROW_PX, Ui.MEDIUM, HudLook.muted(ui));
+        }
+        if (folded || merged()) {
             return;
         }
         float rowH = Ui.lineHeight(HudLook.ROW_PX);
@@ -188,8 +226,8 @@ final class QuestSticker implements Sticker {
             } else {
                 ui.circle(left + 5, cy - 1, 2, HudLook.muted(ui));
             }
-            String count = task.target() > 1 ? Component.translatable("rysquests.count.of", Numbers.compact(value), Numbers.compact(task.target())).getString() : "";
-            float countW = count.isEmpty() ? 0 : ui.width(count, HudLook.ROW_PX, Ui.MEDIUM) + 8;
+            String count = count(value, task.target());
+            float countW = countWidth(ui, count);
             ui.labelFit(TaskText.name(task), left + 12 + 8, cy, right - countW - left - 20, HudLook.ROW_PX, Ui.REGULAR, color);
             if (!count.isEmpty()) {
                 ui.labelRight(count, right, cy, HudLook.ROW_PX, Ui.MEDIUM, done ? color : HudLook.muted(ui));

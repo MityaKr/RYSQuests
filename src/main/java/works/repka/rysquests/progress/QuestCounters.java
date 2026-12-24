@@ -25,6 +25,9 @@ public final class QuestCounters implements QuestsApi {
 
         @Nullable
         ResourceLocation storyStep();
+
+        @Nullable
+        StoryCard storyCard();
     }
 
     @Nullable
@@ -55,6 +58,13 @@ public final class QuestCounters implements QuestsApi {
     public ResourceLocation storyStep() {
         Screen client = screen;
         return client == null ? null : client.storyStep();
+    }
+
+    @Override
+    @Nullable
+    public StoryCard storyCard() {
+        Screen client = screen;
+        return client == null ? null : client.storyCard();
     }
 
     @Override

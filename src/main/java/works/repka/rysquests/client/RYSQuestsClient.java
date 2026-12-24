@@ -83,6 +83,12 @@ public final class RYSQuestsClient {
             public ResourceLocation storyStep() {
                 return ClientStory.step().map(works.repka.rysquests.data.Quest::id).orElse(null);
             }
+
+            @Override
+            public works.repka.ryscore.quest.QuestsApi.StoryCard storyCard() {
+                return ClientStory.step().map(quest -> new works.repka.ryscore.quest.QuestsApi.StoryCard(quest.id(),
+                        net.minecraft.network.chat.Component.translatable(quest.title()), StickerBoard.onScreen(quest.id()), StepPointers.place(quest.id()))).orElse(null);
+            }
         });
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> StepPointers.tick());
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ScreenEvent.MouseButtonPressed.Pre event) -> {

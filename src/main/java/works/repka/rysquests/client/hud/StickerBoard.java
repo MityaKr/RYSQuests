@@ -112,6 +112,29 @@ public final class StickerBoard {
         return stickers.size() > capacity() ? List.copyOf(stickers.subList(0, capacity())) : stickers;
     }
 
+    /** Whether the cards make way for a fight. */
+    private static boolean fighting(Minecraft mc) {
+        return !ClientConfig.HUD_IN_COMBAT.get() && mc.player.tickCount - mc.player.getLastHurtByMobTimestamp() < RECENT_DAMAGE_TICKS
+                && mc.player.getLastHurtByMob() != null;
+    }
+
+    /**
+     * Whether the quest's card hangs on the player's screen now, for other mods ({@code QuestsApi.storyCard}). A window over the game does
+     * not count: the card is still there under it.
+     */
+    public static boolean onScreen(ResourceLocation quest) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || fighting(mc)) {
+            return false;
+        }
+        for (Sticker sticker : cards()) {
+            if (sticker.quest() != null && sticker.quest().id().equals(quest)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof BookScreen && !ClientConfig.KEY_HINT_SHOWN.get()) {
@@ -122,8 +145,7 @@ public final class StickerBoard {
         if (mc.screen != null && !clickable() || mc.options.hideGui || mc.player == null) {
             return;
         }
-        boolean fighting = mc.player.tickCount - mc.player.getLastHurtByMobTimestamp() < RECENT_DAMAGE_TICKS && mc.player.getLastHurtByMob() != null;
-        if (fighting && !ClientConfig.HUD_IN_COMBAT.get()) {
+        if (fighting(mc)) {
             return;
         }
         List<Sticker> stack = new ArrayList<>();

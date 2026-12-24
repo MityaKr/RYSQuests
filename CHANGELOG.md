@@ -192,6 +192,13 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.34 (черновик, 24.12.2026):
+  - Карточка на экране не говорит одно и то же дважды: когда задание называется так же, как его цель, строка одна, число стоит в ней.
+  - «Книга заданий» везде: в подсказке первого входа, на кнопке панели и в настройках клавиш.
+  - Для модов: `QuestsApi.storyCard()` ядра 1.31 отвечает, какой шаг сюжета сейчас, видна ли его карточка и куда ведёт указатель.
+  EN (draft):
+  - A card on the screen no longer says the same thing twice: when a quest is named like its only task, there is one line with the count in it.
+  - For mods: `QuestsApi.storyCard()` of RYSCore 1.31 tells the current story step, whether its card is visible and where its pointer leads.
 - 0.2.33 (черновик, 24.12.2026):
   - Имена как в игре: Энд, Город Энда. Жидкость считается в «мБ», а не в «мВ».
   - Поставки говорят одним словом: «собрана», «сдать», «сдано». Процент в карточке стоит один раз, подсказка в панели стала короче.
