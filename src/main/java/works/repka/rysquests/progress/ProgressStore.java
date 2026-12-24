@@ -424,6 +424,36 @@ public final class ProgressStore extends SavedData {
         setDirty();
     }
 
+    /** Moves all the coins of one owner to another: the treasury of a team merged into another. @return what was moved, by currency */
+    public Map<String, Long> moveBalances(UUID from, UUID into) {
+        Map<String, Long> moved = new HashMap<>();
+        Map<String, Long> gone = from.equals(into) ? null : wallets.remove(from);
+        if (gone != null) {
+            gone.forEach((currency, amount) -> {
+                if (amount > 0) {
+                    addBalance(into, currency, amount);
+                    moved.put(currency, amount);
+                }
+            });
+            setDirty();
+        }
+        return moved;
+    }
+
+    /**
+     * A merge is undone: the team that was merged gets back the coins it brought, but never more than the other still holds. What was
+     * spent meanwhile is gone, so no coin comes out twice.
+     */
+    public void giveBackBalances(UUID into, UUID from, Map<String, Long> moved) {
+        moved.forEach((currency, amount) -> {
+            long back = Math.min(amount, balance(into, currency));
+            if (back > 0) {
+                addBalance(into, currency, -back);
+                addBalance(from, currency, back);
+            }
+        });
+    }
+
     public Map<String, ShopLimits.Usage> shopUsage(UUID owner) {
         return shopUsage.getOrDefault(owner, Map.of());
     }
@@ -650,24 +680,55 @@ public final class ProgressStore extends SavedData {
     }
 
     /**
-     * A copy of a team's progress for a player who leaves it. The rewards the player took for themselves stay taken: in a team they
-     * live in the player's own record, and copying the team's over it alone would let leaving and joining again pay them twice.
+     * A copy of a team's progress for a player who leaves it, added to what the player did before joining: whoever joined without
+     * bringing their progress still has it in their own record. The rewards the player took for themselves stay taken: in a team they
+     * live in that record too, and copying the team's over it alone would let leaving and joining again pay them twice.
      */
     public void copyTeam(UUID from, UUID to) {
         Map<ResourceLocation, QuestProgress> copy = new HashMap<>(team(from));
         Map<ResourceLocation, QuestProgress> own = teams.get(to);
         if (own != null) {
-            own.forEach((quest, mine) -> {
-                if (!mine.claimed().isEmpty()) {
-                    QuestProgress shared = copy.getOrDefault(quest, QuestProgress.EMPTY);
-                    Set<Integer> claimed = new java.util.TreeSet<>(shared.claimed());
-                    claimed.addAll(mine.claimed());
-                    copy.put(quest, shared.withClaimed(List.copyOf(claimed)));
-                }
-            });
+            own.forEach((quest, mine) -> copy.merge(quest, mine, MigrationEngine::best));
         }
         teams.put(to, copy);
         setDirty();
+    }
+
+    /**
+     * Notes the rewards a member of a team took for themselves in their own record. What they had done of the quest before joining
+     * stays there: a player who leaves without a copy of the team's progress goes on from it.
+     */
+    public void setOwnClaims(UUID player, ResourceLocation quest, List<Integer> claimed) {
+        put(player, Map.of(quest, get(player, quest).withClaimed(List.copyOf(claimed))));
+    }
+
+    /**
+     * Undoes a merge: each side gets the progress it had before. A quest finished meanwhile stays with the team that took the other
+     * in, and a reward claimed meanwhile stays claimed for the side that had earned it: the coins are paid, so they are not paid again.
+     */
+    public void splitTeams(UUID from, Map<ResourceLocation, QuestProgress> fromBefore, UUID into, Map<ResourceLocation, QuestProgress> intoBefore) {
+        Map<ResourceLocation, QuestProgress> theirs = new HashMap<>(fromBefore);
+        Map<ResourceLocation, QuestProgress> ours = new HashMap<>(intoBefore);
+        team(into).forEach((quest, now) -> {
+            QuestProgress a = fromBefore.getOrDefault(quest, QuestProgress.EMPTY);
+            QuestProgress b = intoBefore.getOrDefault(quest, QuestProgress.EMPTY);
+            boolean earnedHere = b.completed() || !a.completed();
+            Map<ResourceLocation, QuestProgress> side = earnedHere ? ours : theirs;
+            if (now.completed() && !a.completed() && !b.completed() || now.times() > Math.max(a.times(), b.times())) {
+                side.put(quest, now);
+                return;
+            }
+            Set<Integer> fresh = new java.util.TreeSet<>(now.claimed());
+            fresh.removeAll(a.claimed());
+            fresh.removeAll(b.claimed());
+            if (!fresh.isEmpty()) {
+                QuestProgress before = earnedHere ? b : a;
+                fresh.addAll(before.claimed());
+                side.put(quest, before.withClaimed(List.copyOf(fresh)));
+            }
+        });
+        replaceTeam(from, theirs);
+        replaceTeam(into, ours);
     }
 
     /** Players in a team made with our own commands. */

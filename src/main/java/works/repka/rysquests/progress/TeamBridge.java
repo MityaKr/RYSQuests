@@ -1,5 +1,6 @@
 package works.repka.rysquests.progress;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,8 @@ public final class TeamBridge implements TeamsApi.Listener {
     private final Map<UUID, Map<String, ShopLimits.Usage>> usageBeforeMerge = new HashMap<>();
     /** What the merged team had delivered before a merge: an undo gives back no more of it than is still there. */
     private final Map<UUID, Map<String, Map<String, Long>>> deliveredBeforeMerge = new HashMap<>();
+    /** The coins the merged team brought: an undo gives back no more of them than are still there. */
+    private final Map<UUID, Map<String, Long>> coinsMoved = new HashMap<>();
 
     public static void register() {
         TeamsApi.listen(new TeamBridge());
@@ -74,38 +77,65 @@ public final class TeamBridge implements TeamsApi.Listener {
     public List<TeamsApi.MergeLine> previewMerge(UUID from, UUID into) {
         ProgressStore store = store();
         int quests = store == null ? 0 : store.team(from).size();
-        return List.of(new TeamsApi.MergeLine(SOURCE, Component.translatable("rysquests.team.merge_preview", quests), false));
+        List<TeamsApi.MergeLine> lines = new ArrayList<>();
+        lines.add(new TeamsApi.MergeLine(SOURCE, Component.translatable("rysquests.team.merge_preview", quests), false));
+        if (store != null) {
+            lines.addAll(coinLines(store.balances(from)));
+        }
+        return lines;
+    }
+
+    /** One line per currency in the treasury that moves to the other team, none for an empty one. */
+    static List<TeamsApi.MergeLine> coinLines(Map<String, Long> treasury) {
+        return treasury.entrySet().stream().filter(entry -> entry.getValue() > 0).sorted(Map.Entry.comparingByKey())
+                .map(entry -> new TeamsApi.MergeLine(SOURCE, Component.translatable("rysquests.team.merge_coins",
+                        Component.translatableWithFallback("rysquests.currency." + entry.getKey(), entry.getKey()), entry.getValue()), false))
+                .toList();
     }
 
     @Override
     public void onMerged(UUID from, UUID into) {
         ProgressStore store = store();
         if (store != null) {
-            beforeMerge.put(from, new HashMap<>(store.team(from)));
-            beforeMerge.put(into, new HashMap<>(store.team(into)));
-            usageBeforeMerge.put(from, store.copyShopUsage(from));
-            usageBeforeMerge.put(into, store.copyShopUsage(into));
-            deliveredBeforeMerge.put(from, store.deliveries().copy(from));
-            store.mergeInto(from, into);
+            merge(store, from, into);
             ShopService.mergedTeams(ServerLifecycleHooks.getCurrentServer(), from, into);
         }
         resync();
     }
 
+    /** Notes how both sides stood, then moves progress and coins. The shop's limits and deliveries follow in {@link ShopService}. */
+    void merge(ProgressStore store, UUID from, UUID into) {
+        beforeMerge.put(from, new HashMap<>(store.team(from)));
+        beforeMerge.put(into, new HashMap<>(store.team(into)));
+        usageBeforeMerge.put(from, store.copyShopUsage(from));
+        usageBeforeMerge.put(into, store.copyShopUsage(into));
+        deliveredBeforeMerge.put(from, store.deliveries().copy(from));
+        store.mergeInto(from, into);
+        coinsMoved.put(from, store.moveBalances(from, into));
+    }
+
     @Override
     public void onMergeUndone(UUID from, UUID into) {
         ProgressStore store = store();
-        if (store != null && beforeMerge.containsKey(from) && beforeMerge.containsKey(into)) {
-            store.replaceTeam(from, beforeMerge.remove(from));
-            store.replaceTeam(into, beforeMerge.remove(into));
+        if (store != null) {
+            undo(store, from, into);
         }
-        if (store != null && usageBeforeMerge.containsKey(from) && usageBeforeMerge.containsKey(into)) {
+        resync();
+    }
+
+    void undo(ProgressStore store, UUID from, UUID into) {
+        if (beforeMerge.containsKey(from) && beforeMerge.containsKey(into)) {
+            store.splitTeams(from, beforeMerge.remove(from), into, beforeMerge.remove(into));
+        }
+        if (usageBeforeMerge.containsKey(from) && usageBeforeMerge.containsKey(into)) {
             store.replaceShopUsage(from, usageBeforeMerge.remove(from));
             store.replaceShopUsage(into, usageBeforeMerge.remove(into));
         }
-        if (store != null && deliveredBeforeMerge.containsKey(from)) {
+        if (deliveredBeforeMerge.containsKey(from)) {
             store.deliveries().giveBack(into, from, deliveredBeforeMerge.remove(from));
         }
-        resync();
+        if (coinsMoved.containsKey(from)) {
+            store.giveBackBalances(into, from, coinsMoved.remove(from));
+        }
     }
 }

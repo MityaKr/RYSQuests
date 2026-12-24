@@ -42,7 +42,23 @@ class TeamLeaveCopyTest {
         store.copyTeam(team, player);
 
         assertEquals(List.of(0), store.get(player, OWN).claimed());
+        assertTrue(store.get(player, OWN).completed(), "a quest done before joining stays done");
+        assertEquals(List.of(1), store.get(player, OWN).tasks());
         assertTrue(store.get(player, DONE).completed());
         assertEquals(List.of(), store.get(player, DONE).claimed());
+    }
+
+    @Test
+    void aRewardTakenInTheTeamKeepsThePlayersOwnCompletion() {
+        UUID player = UUID.randomUUID();
+        ProgressStore store = new ProgressStore();
+        store.put(player, Map.of(OWN, new QuestProgress(List.of(1), 50, List.of(0))));
+
+        // The team finished the quest too, and the player took its second reward there, then left without a copy.
+        store.setOwnClaims(player, OWN, List.of(0, 1));
+
+        assertTrue(store.get(player, OWN).completed());
+        assertEquals(List.of(1), store.get(player, OWN).tasks());
+        assertEquals(List.of(0, 1), store.get(player, OWN).claimed());
     }
 }

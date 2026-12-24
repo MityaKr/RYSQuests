@@ -192,6 +192,16 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.39 (черновик, 24.12.2026):
+  - Вышел из команды или её распустили: к копии прогресса команды прибавляется всё, что ты сделал до неё. Раньше у вступившего «С нуля» личные квесты снова становились невыполненными.
+  - Уходишь «без копии»: твой личный квест остаётся выполненным, даже если награду за него ты взял уже в команде.
+  - Слияние команд переносит и казну, а окно слияния заранее говорит, сколько монет перейдёт. Отмена возвращает монеты, кроме уже потраченных, и взятая за эти секунды награда второй раз не выдаётся.
+  - Угол карточек квестов выбирается в одном месте, в окне «Расположение на экране». В настройках книги вместо «Где показывать» строка, которая его открывает. Твой прежний выбор «Справа» перенесётся сам, «Высота» осталась в книге.
+  EN (draft):
+  - When you leave a team or it is disbanded, everything you did before joining is added to the copy of the team's progress. Before, whoever joined with "Keep separate" saw their own quests undone again.
+  - Leaving "without a copy" keeps your own quest done, even if you took its reward in the team.
+  - Merging teams moves the treasury too, and the merge window says how many coins move. Undoing the merge gives the coins back, except those already spent, and a reward taken in those seconds is not paid twice.
+  - The corner of the quest cards is chosen in one place, the "HUD layout" window. In the book's settings a line that opens it replaces "Where to show". Your old choice "Right" moves there by itself, and "Height" stays in the book.
 - 0.2.38 (черновик, 24.12.2026):
   - «К моему квесту» и «Показать на карте» прилетают так, что квест стоит посередине свободной части карты, а не под панелью справа.
   - «Список» открывается на главе, где ты сейчас, а с карты на той, что открыта на ней. Выбрал главу сам, она и останется.

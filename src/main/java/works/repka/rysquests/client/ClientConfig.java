@@ -19,8 +19,9 @@ public final class ClientConfig {
             .comment("Show pinned quests on screen.")
             .define("hudPinned", true);
 
+    /** The old choice of the side, read once ({@code StickerBoard.adoptOldSide}): the corner is the family's setting in RYSCore since 0.2.39. */
     public static final ModConfigSpec.BooleanValue HUD_RIGHT = BUILDER
-            .comment("Pinned quests on the right side of the screen instead of the left.")
+            .comment("Old setting. The corner of pinned quests is chosen in the HUD layout window (config/ryscore/ui.json). If true, it is moved there once and set back to false.")
             .define("hudRight", false);
 
     public static final ModConfigSpec.BooleanValue HUD_BELOW_LINES = BUILDER

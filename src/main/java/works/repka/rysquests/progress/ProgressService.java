@@ -1170,7 +1170,7 @@ public final class ProgressService {
         if (team.equals(player.getUUID())) {
             apply(player, Map.of(quest.id(), before.withClaimed(List.copyOf(claimed))));
         } else {
-            store.put(player.getUUID(), Map.of(quest.id(), QuestProgress.EMPTY.withClaimed(List.copyOf(claimed))));
+            store.setOwnClaims(player.getUUID(), quest.id(), List.copyOf(claimed));
             QuestProgress teamRow = store.get(team, quest.id());
             List<Integer> shared = TeamRewards.sharedAfterClaim(quest, teamRow.claimed(), claimed);
             if (shared.size() > teamRow.claimed().size()) {

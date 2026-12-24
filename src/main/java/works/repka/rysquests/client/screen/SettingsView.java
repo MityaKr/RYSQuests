@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import works.repka.rysquests.client.ClientConfig;
 import works.repka.rysquests.client.ClientProgress;
 import works.repka.rysquests.client.ClientStory;
+import works.repka.rysquests.client.hud.StickerBoard;
 import works.repka.rysquests.client.input.QuestKeys;
 import works.repka.ryscore.theme.Theme;
 import works.repka.ryscore.theme.ThemeManager;
@@ -97,9 +98,8 @@ final class SettingsView implements BookView {
         // The cards over the world cannot be clicked (they show only with no window open), so folding them is a setting here.
         pen = toggleRow(ui, left, pen, column, t("rysquests.settings.collapsed"), t("rysquests.settings.collapsed_sub"),
                 ClientConfig.HUD_COLLAPSED::get, on -> set(ClientConfig.HUD_COLLAPSED, on));
-        pen = segmentsRow(ui, left, pen, column, t("rysquests.settings.side"), t("rysquests.settings.side_sub"),
-                List.of(Segments.item(t("rysquests.settings.side_left")), Segments.item(t("rysquests.settings.side_right"))),
-                ClientConfig.HUD_RIGHT.get() ? 1 : 0, index -> set(ClientConfig.HUD_RIGHT, index == 1));
+        // The corner of the cards is chosen in one place for the whole family; only the height is the book's own.
+        pen = linkRow(ui, left, pen, column, t("ryscore.hud.title"), t("rysquests.settings.layout_sub"), () -> StickerBoard.openLayout(screen));
         pen = segmentsRow(ui, left, pen, column, t("rysquests.settings.height"), t("rysquests.settings.height_sub"),
                 List.of(Segments.item(t("rysquests.settings.height_top")), Segments.item(t("rysquests.settings.height_lower"))),
                 ClientConfig.HUD_BELOW_LINES.get() ? 1 : 0, index -> set(ClientConfig.HUD_BELOW_LINES, index == 1));
@@ -142,13 +142,17 @@ final class SettingsView implements BookView {
 
     /** The words of a row: its name and a small line under it. @return the row's height */
     private static float words(Ui ui, float x, float y, float w, String name, String sub, float minH) {
+        return words(ui, x, y, w, name, sub, minH, ui.c("text.body"));
+    }
+
+    private static float words(Ui ui, float x, float y, float w, String name, String sub, float minH, int color) {
         List<String> subLines = sub == null ? List.of() : ui.wrap(sub, w, 11.5f, Ui.REGULAR, 3);
         float nameH = Ui.lineHeight(13);
         float subLine = 15.5f;
         float textH = nameH + subLines.size() * subLine;
         float h = Math.max(minH, textH);
         float top = y + (h - textH) / 2f;
-        ui.label(name, x, top + nameH / 2f, 13, Ui.REGULAR, ui.c("text.body"));
+        ui.label(name, x, top + nameH / 2f, 13, Ui.REGULAR, color);
         for (int i = 0; i < subLines.size(); i++) {
             ui.label(subLines.get(i), x, top + nameH + subLine * i + subLine / 2f, 11.5f, Ui.REGULAR, ui.c("text.muted"));
         }
@@ -170,6 +174,16 @@ final class SettingsView implements BookView {
         boolean hot = ui.over(tx * 2f, ty * 2f, 36, 20);
         Kit.toggle(ui.g, ui.theme, tx, ty, on.getAsBoolean(), hot);
         ui.hit(tx * 2f, ty * 2f, 36, 20, () -> set.accept(!on.getAsBoolean()));
+        return y + h + GAP;
+    }
+
+    /** A row that opens a window: its name as a link, an arrow at the right edge, the whole row takes the click. */
+    private static float linkRow(Ui ui, float x, float y, float w, String name, String sub, Runnable action) {
+        boolean over = ui.over(x, y, w, ROW_MIN);
+        int color = ui.c(over ? "text.primary" : "link");
+        float h = words(ui, x, y, w - 14 - 12, name, sub, ROW_MIN, color);
+        ui.icon(Icons.Shape.CHEVRON_RIGHT, x + w - 14, y + (h - 14) / 2f, 14, color);
+        ui.hit(x, y, w, h, action);
         return y + h + GAP;
     }
 

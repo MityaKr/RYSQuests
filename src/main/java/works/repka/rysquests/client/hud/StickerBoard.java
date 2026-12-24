@@ -172,14 +172,14 @@ public final class StickerBoard {
         for (Sticker sticker : stack) {
             height += sticker.height(ui, WIDTH, collapsed) + GAP;
         }
+        adoptOldSide();
         // Below the lines other mods write in the top left (Create, AE2 and others), as long as the stack still fits the screen. The
         // shift is part of the stack's height for Anchors, so whatever stands under it in the corner moves down with it.
         float screenH = g.guiHeight() * 2 / k;
         boolean top = Anchors.corner(Anchors.Element.PINNED_QUESTS).name().startsWith("TOP");
         int shift = top && ClientConfig.HUD_BELOW_LINES.get() ? Math.max(0, Math.min(Math.round(screenH * BELOW_LINES), Math.round(screenH - height - MARGIN * 2))) : 0;
         int[] place = Anchors.place(Anchors.Element.PINNED_QUESTS, Math.round(widest * k / 2f), Math.round((height + shift) * k / 2f), MARGIN / 2, MARGIN / 2);
-        float screenW = g.guiWidth() * 2 / k;
-        int x = ClientConfig.HUD_RIGHT.get() ? Math.round(screenW - widest - MARGIN) : Math.round(place[0] * 2 / k);
+        int x = Math.round(place[0] * 2 / k);
         int y = Math.round(place[1] * 2 / k) + shift;
         for (Sticker sticker : stack) {
             int h = sticker.height(ui, WIDTH, collapsed);
@@ -194,6 +194,39 @@ public final class StickerBoard {
             y += h + GAP;
         }
         g.pose().popPose();
+    }
+
+    // --- where the stack stands ---
+
+    /** The same height on the right side of the screen. */
+    static Anchors.Corner onRight(Anchors.Corner corner) {
+        return switch (corner) {
+            case TOP_LEFT, TOP_RIGHT -> Anchors.Corner.TOP_RIGHT;
+            case BOTTOM_LEFT, BOTTOM_RIGHT -> Anchors.Corner.BOTTOM_RIGHT;
+        };
+    }
+
+    /**
+     * Before 0.2.39 the book had its own "on the right", and it won over the family's corner. Now the corner is the only choice: the
+     * old one moves there once and is cleared.
+     */
+    private static void adoptOldSide() {
+        if (!ClientConfig.HUD_RIGHT.get()) {
+            return;
+        }
+        Anchors.Corner now = Anchors.corner(Anchors.Element.PINNED_QUESTS);
+        if (onRight(now) != now) {
+            Anchors.setCorner(Anchors.Element.PINNED_QUESTS, onRight(now));
+        }
+        ClientConfig.HUD_RIGHT.set(false);
+        ClientConfig.HUD_RIGHT.save();
+    }
+
+    /** The family's window of corners, from the book's settings. It lists what was on screen in this game: an empty place puts the cards there too. */
+    public static void openLayout(net.minecraft.client.gui.screens.Screen parent) {
+        adoptOldSide();
+        Anchors.place(Anchors.Element.PINNED_QUESTS, 0, 0, 0, 0);
+        Anchors.openLayout(parent);
     }
 
     // --- the cards under an open chat ---
