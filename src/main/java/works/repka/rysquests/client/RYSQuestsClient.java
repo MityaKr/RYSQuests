@@ -123,6 +123,7 @@ public final class RYSQuestsClient {
             ClientLayout.clear();
             ClientImport.clear();
             StepPointers.clear();
+            BookScreen.disconnected();
         });
     }
 

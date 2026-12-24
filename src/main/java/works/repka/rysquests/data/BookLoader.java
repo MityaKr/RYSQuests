@@ -67,8 +67,12 @@ public final class BookLoader extends SimplePreparableReloadListener<BookHolder.
         return new BookHolder.Loaded(book, result.report(), payload, playerPayload, raw.migrations());
     }
 
-    /** Reads only the book again and sends it to everyone, which is far quicker than reloading all the data of a large pack. */
-    public static void reloadNow(MinecraftServer server, Consumer<QuestBook> done) {
+    /**
+     * Reads only the book again and sends it to everyone, which is far quicker than reloading all the data of a large pack.
+     *
+     * @param failed hears that the book could not be read or applied, on the main thread like {@code done}
+     */
+    public static void reloadNow(MinecraftServer server, Consumer<QuestBook> done, Runnable failed) {
         BookLoader loader = new BookLoader(server.registryAccess());
         CompletableFuture.supplyAsync(() -> loader.prepare(server.getResourceManager(), InactiveProfiler.INSTANCE), Util.backgroundExecutor())
                 .thenAcceptAsync(loaded -> {
@@ -78,7 +82,12 @@ public final class BookLoader extends SimplePreparableReloadListener<BookHolder.
                         ProgressService.sendAll(player);
                     }
                     done.accept(loaded.book());
-                }, server);
+                }, server)
+                .exceptionally(failure -> {
+                    LOGGER.error("Could not read the book again", failure);
+                    server.execute(failed);
+                    return null;
+                });
     }
 
     private static Map<ResourceLocation, JsonElement> read(ResourceManager manager, List<Issue> errors) {

@@ -20,6 +20,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 import works.repka.ryscore.team.TeamsApi;
 import works.repka.rysquests.data.ProgressMode;
+import works.repka.rysquests.data.Quest;
 import works.repka.rysquests.data.ShopOffer;
 import works.repka.rysquests.migrate.MigrationEngine;
 import works.repka.rysquests.shop.ShopLimits;
@@ -44,9 +45,12 @@ public final class ProgressStore extends SavedData {
     private static final String ACTIVE_TITLE = "active_title";
     private static final String LAST_CHAPTER = "last_chapter";
     private static final String OWED_ROUNDS = "owed_rounds";
+    private static final String SETTLED_ROUNDS = "settled_rounds";
     private static final String DELIVERIES = "deliveries";
     private static final String COUNTERS = "counters";
     private static final int HISTORY_LINES = 30;
+    /** How many settled rounds of a quest are remembered for a player: a copy of an older one has long been played on. */
+    static final int SETTLED_KEPT = 32;
     private static final UUID SERVER_TEAM = new UUID(0, 0);
 
     private static final Codec<Map<UUID, Map<ResourceLocation, QuestProgress>>> CODEC = Codec.unboundedMap(
@@ -59,6 +63,7 @@ public final class ProgressStore extends SavedData {
     private static final Codec<Map<UUID, Map<String, ShopLimits.Usage>>> USAGE_CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.unboundedMap(Codec.STRING, ShopLimits.Usage.CODEC));
     private static final Codec<Map<UUID, List<ShopLine>>> HISTORY_CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, ShopLine.CODEC.listOf());
     private static final Codec<Map<UUID, Map<ResourceLocation, Long>>> COUNTERS_CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.unboundedMap(ResourceLocation.CODEC, Codec.LONG));
+    private static final Codec<Map<UUID, Map<ResourceLocation, List<Long>>>> SETTLED_CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.unboundedMap(ResourceLocation.CODEC, Codec.LONG.listOf()));
     private static final Codec<Map<UUID, ResourceLocation>> LAST_CHAPTER_CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, ResourceLocation.CODEC);
     private static final Factory<ProgressStore> FACTORY = new Factory<>(ProgressStore::new, ProgressStore::load);
 
@@ -93,6 +98,11 @@ public final class ProgressStore extends SavedData {
      * round first. See {@link TeamRewards#owedAtNewRound}.
      */
     private final Map<UUID, Map<ResourceLocation, QuestProgress>> owedRounds = new HashMap<>();
+    /**
+     * Per player: the rounds of repeatable quests they are done with, by when each was completed. The rewards of such a round were
+     * taken or wait in {@link #owedRounds}, so another copy of it, met by leaving a team and coming back, gives nothing (ADR-76).
+     */
+    private final Map<UUID, Map<ResourceLocation, List<Long>>> settledRounds = new HashMap<>();
     /** What teams, and players alone, have delivered towards trades paid in parts (shop plan, step M4). */
     private final DeliveryLedger deliveries = new DeliveryLedger(this::setDirty);
     /** Named counters of owners of progress (task 8.4 of the Engine of Destruction): what counter tasks read, set by code. */
@@ -181,6 +191,10 @@ public final class ProgressStore extends SavedData {
             CODEC.parse(NbtOps.INSTANCE, tag.get(OWED_ROUNDS)).resultOrPartial(LOGGER::error).ifPresent(saved ->
                     saved.forEach((player, quests) -> store.owedRounds.put(player, new HashMap<>(quests))));
         }
+        if (tag.contains(SETTLED_ROUNDS)) {
+            SETTLED_CODEC.parse(NbtOps.INSTANCE, tag.get(SETTLED_ROUNDS)).resultOrPartial(LOGGER::error).ifPresent(saved ->
+                    saved.forEach((player, quests) -> store.settledRounds.put(player, new HashMap<>(quests))));
+        }
         if (tag.contains(DELIVERIES)) {
             DeliveryLedger.CODEC.parse(NbtOps.INSTANCE, tag.get(DELIVERIES)).resultOrPartial(LOGGER::error).ifPresent(store.deliveries::load);
         }
@@ -214,6 +228,9 @@ public final class ProgressStore extends SavedData {
         tag.put(SHOP_HISTORY, HISTORY_CODEC.encodeStart(NbtOps.INSTANCE, shopHistory).getOrThrow());
         tag.put(LAST_CHAPTER, LAST_CHAPTER_CODEC.encodeStart(NbtOps.INSTANCE, lastChapters).getOrThrow());
         tag.put(OWED_ROUNDS, CODEC.encodeStart(NbtOps.INSTANCE, owedRounds).getOrThrow());
+        if (!settledRounds.isEmpty()) {
+            tag.put(SETTLED_ROUNDS, SETTLED_CODEC.encodeStart(NbtOps.INSTANCE, settledRounds).getOrThrow());
+        }
         tag.put(DELIVERIES, DeliveryLedger.CODEC.encodeStart(NbtOps.INSTANCE, deliveries.saved()).getOrThrow());
         tag.put(COUNTERS, COUNTERS_CODEC.encodeStart(NbtOps.INSTANCE, counters).getOrThrow());
         return tag;
@@ -293,6 +310,81 @@ public final class ProgressStore extends SavedData {
             owedRounds.computeIfAbsent(player, key -> new HashMap<>()).put(quest, round);
             setDirty();
         }
+    }
+
+    /** Whether the player is done with the round of a repeatable quest completed at this time, wherever its record lies. */
+    public boolean settled(UUID player, ResourceLocation quest, long completedAt) {
+        return completedAt > 0 && settledRounds.getOrDefault(player, Map.of()).getOrDefault(quest, List.of()).contains(completedAt);
+    }
+
+    private void settle(UUID player, ResourceLocation quest, long completedAt) {
+        if (completedAt <= 0 || settled(player, quest, completedAt)) {
+            return;
+        }
+        Map<ResourceLocation, List<Long>> quests = settledRounds.computeIfAbsent(player, key -> new HashMap<>());
+        List<Long> rounds = new ArrayList<>(quests.getOrDefault(quest, List.of()));
+        rounds.add(completedAt);
+        if (rounds.size() > SETTLED_KEPT) {
+            rounds.remove(java.util.Collections.min(rounds));
+        }
+        quests.put(quest, List.copyOf(rounds));
+        setDirty();
+    }
+
+    /**
+     * What the book shows one member of a quest: {@link TeamRewards#memberView}, and a round the player is done with already counts
+     * as taken, whoever's record brought it back.
+     *
+     * @param definition the quest, or null when the book no longer has it
+     * @param progress the record of {@code team}
+     */
+    QuestProgress memberView(@Nullable Quest definition, ResourceLocation quest, UUID team, UUID player, QuestProgress progress) {
+        boolean alone = team.equals(player);
+        List<Integer> own = alone ? List.of() : get(player, quest).claimed();
+        QuestProgress owed = owed(player, quest);
+        QuestProgress view = TeamRewards.memberView(definition, progress, own, owed, alone);
+        return definition != null && owed == null && settled(player, quest, progress.completedAt()) ? TeamRewards.allTaken(definition, view) : view;
+    }
+
+    /** Whether someone of the team besides this player still has rewards of its finished round to take. */
+    boolean roundWaits(Quest quest, UUID team, UUID player, ProgressMode mode) {
+        QuestProgress round = get(team, quest.id());
+        return round.completed() && roundMembers(team, mode).stream().anyMatch(member -> !member.equals(player)
+                && !settled(member, quest.id(), round.completedAt())
+                && TeamRewards.leavesSome(quest, round, member.equals(team) ? round.claimed() : get(member, quest.id()).claimed()));
+    }
+
+    /**
+     * Ends the team's finished round of a repeatable quest, whose rewards this player has all taken. What the others have not taken of
+     * it becomes owed to them, once per round, and everyone's own row starts clean.
+     *
+     * @param claimed the rewards the player has of the round
+     * @param nextAt when the next round opens, or 0
+     * @return the team's record of the next round, for the caller to store
+     */
+    QuestProgress closeRound(Quest quest, UUID team, UUID player, List<Integer> claimed, ProgressMode mode, long nextAt) {
+        QuestProgress before = get(team, quest.id());
+        // A reward for one of the team that went to this player is not owed to the others as well.
+        QuestProgress round = before.withClaimed(TeamRewards.sharedAfterClaim(quest, before.claimed(), claimed));
+        for (UUID member : roundMembers(team, mode)) {
+            // A member done with this round already, through another copy of it, is owed nothing more.
+            if (!member.equals(player) && !settled(member, quest.id(), round.completedAt())) {
+                List<Integer> own = member.equals(team) ? before.claimed() : get(member, quest.id()).claimed();
+                setOwed(member, quest.id(), TeamRewards.owedAtNewRound(quest, round, own, owed(member, quest.id())));
+                settle(member, quest.id(), round.completedAt());
+            }
+        }
+        settle(player, quest.id(), round.completedAt());
+        // A new round starts clean for everyone in the team: what was owed of this one is kept above, apart from the rounds.
+        // The rows are the store's own, so this holds for a team mod, our own teams (whose id is the owner's) and
+        // server-wide progress alike, whoever of them claims.
+        for (UUID member : TeamRewards.rowsToReset(allProgress().keySet(), team, row -> teamOf(row, mode))) {
+            put(member, Map.of(quest.id(), QuestProgress.EMPTY));
+        }
+        if (!team.equals(player)) {
+            put(player, Map.of(quest.id(), QuestProgress.EMPTY));
+        }
+        return new QuestProgress(List.of(), 0, List.of(), nextAt, round.times() + 1);
     }
 
     /** The players of a team who can be owed a round of a repeatable quest. */
@@ -682,10 +774,13 @@ public final class ProgressStore extends SavedData {
     /**
      * A copy of a team's progress for a player who leaves it, added to what the player did before joining: whoever joined without
      * bringing their progress still has it in their own record. The rewards the player took for themselves stay taken: in a team they
-     * live in that record too, and copying the team's over it alone would let leaving and joining again pay them twice.
+     * live in that record too, and copying the team's over it alone would let leaving and joining again pay them twice. A finished
+     * round of a repeatable quest the player is done with comes as the next one, open: they go on from their own (ADR-76).
      */
     public void copyTeam(UUID from, UUID to) {
         Map<ResourceLocation, QuestProgress> copy = new HashMap<>(team(from));
+        copy.replaceAll((quest, progress) -> settled(to, quest, progress.completedAt())
+                ? new QuestProgress(List.of(), 0, List.of(), progress.nextAt(), Math.max(1, progress.times())) : progress);
         Map<ResourceLocation, QuestProgress> own = teams.get(to);
         if (own != null) {
             own.forEach((quest, mine) -> copy.merge(quest, mine, MigrationEngine::best));

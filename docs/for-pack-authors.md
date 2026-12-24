@@ -256,6 +256,7 @@ ServerEvents.recipes(event => {
 | `/rysquests dev report` | полный отчёт для инструментов | `logs/rysquests-report.json`, `.csv` |
 | `/rysquests dev registry` | все id пака | `logs/rysquests-registry.json` |
 | `/rysquests import ftbq [ns]` | книга из FTB Quests, по умолчанию `ns` = `ftbq` | `config/rysquests/import/` |
+| `/rysquests import ftbq confirm [ns]` | то же, если в сборке уже есть своя книга: без `confirm` импорт откажется, с ним квесты FTB лягут рядом | `config/rysquests/import/` |
 | `/rysquests import ftbq progress` | прогресс из `world/ftbquests/` | чат |
 | `/rysquests wallet get <игрок> <валюта>` | баланс; результат команды равен балансу, для `/execute` | чат |
 | `/rysquests wallet add\|take\|set <игроки> <валюта> <сумма>` | зачислить, списать (не больше, чем есть), поставить | чат, история игрока |

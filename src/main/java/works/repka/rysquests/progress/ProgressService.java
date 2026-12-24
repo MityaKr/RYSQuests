@@ -137,10 +137,7 @@ public final class ProgressService {
      * rewards still wait for the player shows first, while the team's next round goes on.
      */
     private static QuestProgress viewFor(ServerPlayer player, ResourceLocation quest, QuestProgress teamProgress) {
-        ProgressStore store = ProgressStore.get(player.server);
-        boolean alone = team(player).equals(player.getUUID());
-        List<Integer> own = alone ? List.of() : store.get(player.getUUID(), quest).claimed();
-        return TeamRewards.memberView(book().quests().get(quest), teamProgress, own, store.owed(player.getUUID(), quest), alone);
+        return ProgressStore.get(player.server).memberView(book().quests().get(quest), quest, team(player), player.getUUID(), teamProgress);
     }
 
     private static Function<ResourceLocation, QuestProgress> lookup(ServerPlayer player) {
@@ -1142,26 +1139,12 @@ public final class ProgressService {
         }
         boolean allClaimed = claimed.size() >= quest.rewards().size();
         if (allClaimed && quest.options().repeatable().isPresent()) {
-            long cooldown = quest.options().repeatable().get().cooldownMinutes() * MINUTE_MS;
-            QuestProgress round = store.get(team, quest.id());
-            int times = round.times() + 1;
+            if (store.settled(player.getUUID(), quest.id(), before.completedAt()) && store.roundWaits(quest, team, player.getUUID(), book().meta().progressMode())) {
+                // The player took this round elsewhere, in a copy of it: the teammates it still waits for start the next one.
+                return new Claim(false, refusal);
+            }
             // What the others have not taken of this round stays theirs until they take it, the next round going on meanwhile.
-            for (UUID member : store.roundMembers(team, book().meta().progressMode())) {
-                if (!member.equals(player.getUUID())) {
-                    List<Integer> own = member.equals(team) ? round.claimed() : store.get(member, quest.id()).claimed();
-                    store.setOwed(member, quest.id(), TeamRewards.owedAtNewRound(quest, round, own, store.owed(member, quest.id())));
-                }
-            }
-            // A new round starts clean for everyone in the team: what was owed of this one is kept above, apart from the rounds.
-            // The rows are the store's own, so this holds for a team mod, our own teams (whose id is the owner's) and
-            // server-wide progress alike, whoever of them claims.
-            for (UUID member : TeamRewards.rowsToReset(store.allProgress().keySet(), team, row -> store.teamOf(row, book().meta().progressMode()))) {
-                store.put(member, Map.of(quest.id(), QuestProgress.EMPTY));
-            }
-            if (!team.equals(player.getUUID())) {
-                store.put(player.getUUID(), Map.of(quest.id(), QuestProgress.EMPTY));
-            }
-            apply(player, Map.of(quest.id(), new QuestProgress(List.of(), 0, List.of(), cooldown > 0 ? System.currentTimeMillis() + cooldown : 0, times)));
+            apply(player, Map.of(quest.id(), nextRound(player, quest, claimed)));
             return new Claim(given, refusal);
         }
         if (!given) {
@@ -1180,6 +1163,33 @@ public final class ProgressService {
             }
         }
         return new Claim(given, refusal);
+    }
+
+    /** Ends the team's finished round, all of whose rewards the player has. @return the team's record of the next one, not stored yet */
+    private static QuestProgress nextRound(ServerPlayer player, Quest quest, List<Integer> claimed) {
+        long cooldown = quest.options().repeatable().orElseThrow().cooldownMinutes() * MINUTE_MS;
+        return ProgressStore.get(player.server).closeRound(quest, team(player), player.getUUID(), claimed, book().meta().progressMode(),
+                cooldown > 0 ? System.currentTimeMillis() + cooldown : 0);
+    }
+
+    /**
+     * Starts the next round of the team's repeatable quests whose finished round nobody has anything left to take from: everyone
+     * took it already, in a copy of the progress they left with. Nobody could press anything there, so the quest would stand still.
+     */
+    private static void startTakenRounds(ServerPlayer player) {
+        if (!counts(player)) {
+            return;
+        }
+        UUID team = team(player);
+        ProgressStore store = ProgressStore.get(player.server);
+        Map<ResourceLocation, QuestProgress> started = new HashMap<>();
+        for (Quest quest : book().quests().values()) {
+            if (quest.options().repeatable().isPresent() && store.settled(player.getUUID(), quest.id(), store.get(team, quest.id()).completedAt())
+                    && !store.roundWaits(quest, team, player.getUUID(), book().meta().progressMode())) {
+                started.put(quest.id(), nextRound(player, quest, List.of()));
+            }
+        }
+        apply(player, started, false);
     }
 
     /**
@@ -1341,6 +1351,7 @@ public final class ProgressService {
         OPEN_STAGES.remove(player.getUUID());
         refreshStageLocks(player);
         mendStuck(player);
+        startTakenRounds(player);
         BuildService.refresh(player);
     }
 

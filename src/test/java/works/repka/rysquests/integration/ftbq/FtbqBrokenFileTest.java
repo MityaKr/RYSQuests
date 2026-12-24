@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import works.repka.rysquests.integration.ftbq.FtbqImporter.Ids;
@@ -139,5 +140,17 @@ class FtbqBrokenFileTest {
         assertEquals(List.of("toast"), report.manual(ImportReport.DROPPED_REWARD).types());
         assertTrue(report.manual(ImportReport.DROPPED_REWARD).hidden());
         assertEquals(report, ImportReport.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, ImportReport.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, report).getOrThrow()).getOrThrow());
+    }
+
+    @Test
+    void aBookOfThePacksOwnIsToldFromThePreviousImport() throws Exception {
+        List<ResourceLocation> imported = List.of(ResourceLocation.parse("repys:start"));
+        List<ResourceLocation> mixed = List.of(ResourceLocation.parse("repys:start"), ResourceLocation.parse("pack:own"));
+
+        assertFalse(FtbqFiles.ownBook(quests, List.of()), "no book yet");
+        assertTrue(FtbqFiles.ownBook(quests, imported), "nothing was imported here, so the book is the pack's");
+        write("data/repys/rysquests/book.json", "{}");
+        assertFalse(FtbqFiles.ownBook(quests, imported), "importing again replaces the previous import");
+        assertTrue(FtbqFiles.ownBook(quests, mixed));
     }
 }

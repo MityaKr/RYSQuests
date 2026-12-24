@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
+import net.minecraft.resources.ResourceLocation;
 import works.repka.rysquests.integration.ftbq.FtbqImporter.Ids;
 import works.repka.rysquests.integration.ftbq.FtbqImporter.Result;
 import works.repka.rysquests.integration.ftbq.FtbqImporter.Source;
@@ -159,6 +160,23 @@ public final class FtbqFiles {
         }
         JsonElement json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8));
         return Ids.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+    }
+
+    /**
+     * Whether a book holds quests other than those of the previous import, which the next import replaces: a book of the pack's own,
+     * beside which the FTB quests would land as a second one.
+     *
+     * @param quests the quests of the loaded book
+     */
+    public static boolean ownBook(Path root, java.util.Collection<ResourceLocation> quests) throws IOException {
+        java.util.Set<String> imported = new java.util.HashSet<>();
+        Path data = root.resolve("data");
+        if (Files.isDirectory(data)) {
+            try (Stream<Path> namespaces = Files.list(data)) {
+                namespaces.forEach(namespace -> imported.add(namespace.getFileName().toString()));
+            }
+        }
+        return quests.stream().anyMatch(quest -> !imported.contains(quest.getNamespace()));
     }
 
     /** Replaces the previously generated pack; the id map and everything else in the folder stay. */

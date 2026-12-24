@@ -137,10 +137,13 @@ public final class QuestCommands {
                                 .then(Commands.argument("namespace", StringArgumentType.word())
                                         .executes(context -> importPatchouli(context, StringArgumentType.getString(context, "namespace"))))))
                         .then(Commands.literal("ftbq")
-                        .executes(context -> importFtbq(context, DEFAULT_IMPORT_NAMESPACE))
+                        .executes(context -> importFtbq(context, DEFAULT_IMPORT_NAMESPACE, false))
                         .then(Commands.literal("progress").executes(QuestCommands::importFtbqProgress))
+                        .then(Commands.literal("confirm").executes(context -> importFtbq(context, DEFAULT_IMPORT_NAMESPACE, true))
+                                .then(Commands.argument("namespace", StringArgumentType.word())
+                                        .executes(context -> importFtbq(context, StringArgumentType.getString(context, "namespace"), true))))
                         .then(Commands.argument("namespace", StringArgumentType.word())
-                                .executes(context -> importFtbq(context, StringArgumentType.getString(context, "namespace"))))))
+                                .executes(context -> importFtbq(context, StringArgumentType.getString(context, "namespace"), false)))))
                 .then(admin("progress").then(Commands.argument("player", EntityArgument.player())
                         .then(Commands.literal("reset").then(Commands.argument("quest", ResourceLocationArgument.id())
                                 .executes(context -> setProgress(context, false))))
@@ -530,9 +533,23 @@ public final class QuestCommands {
         return 1;
     }
 
-    /** Converts in the background, then reloads so that the new pack is picked up. */
-    private static int importFtbq(CommandContext<CommandSourceStack> context, String namespace) {
+    /**
+     * Converts in the background, then reloads so that the new pack is picked up.
+     *
+     * @param confirmed the author said to import beside a book that is there already
+     */
+    private static int importFtbq(CommandContext<CommandSourceStack> context, String namespace, boolean confirmed) {
         CommandSourceStack source = context.getSource();
+        try {
+            if (!confirmed && FtbqFiles.ownBook(ImportedPack.root(), BookHolder.current().book().quests().keySet())) {
+                String command = "/rysquests import ftbq confirm" + (namespace.equals(DEFAULT_IMPORT_NAMESPACE) ? "" : " " + namespace);
+                source.sendFailure(Component.translatable("rysquests.import.book_exists", command));
+                return 0;
+            }
+        } catch (IOException e) {
+            source.sendFailure(Component.translatable("rysquests.import.failed", String.valueOf(e.getMessage())));
+            return 0;
+        }
         FtbqImportService.run(source.getServer(), namespace, Set.of(), false, new FtbqImportService.Listener() {
             @Override
             public void progress(String phase, int done, int total) {

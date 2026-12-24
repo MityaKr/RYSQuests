@@ -107,6 +107,7 @@
   "rysquests.task.advancement": "Достижение: %s",
   "rysquests.task.checkbox": "Нажми, чтобы подтвердить",
   "rysquests.import.done": "Перенесено из FTB Quests: глав %s, квестов %s, скрыто до проверки %s; отчёт в config/rysquests/import/import-report.md.",
+  "rysquests.import.book_exists": "Книга квестов уже есть. Импорт добавит к ней квесты из FTB Quests, а её собственные не уберёт. Всё равно импортировать: %s",
   "rysquests.import.failed": "Импорт из FTB Quests не удался: %s",
   "rysquests.import.progress": "Импортирован прогресс: команд %s, квестов %s.",
   "rysquests.progress.unknown_quest": "Неизвестный квест %s",

@@ -110,6 +110,29 @@ class EditorFilesTest {
     }
 
     @Test
+    void anIdCannotLeadOutOfTheFolder() {
+        for (String id : List.of("t:../../../../outside", "t:a/../../sections/b", "..:forge")) {
+            ResourceLocation bad = ResourceLocation.parse(id);
+            Guide guide = new Guide(bad, "T", Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), List.of(new Guide.Page("a", "A", "text")));
+            PagesSection section = new PagesSection(bad, "T", Optional.empty(), Optional.empty(), Optional.empty(), List.of(new Guide.Page("a", "A", "text")));
+
+            assertThrows(EditorFiles.Rejected.class, () -> save(guide, Map.of(), Map.of()), id);
+            assertThrows(EditorFiles.Rejected.class, () -> EditorFiles.save(root, Optional.empty(), Optional.of((works.repka.rysquests.data.SectionDef) section), "ru_ru",
+                    Map.of(), Map.of(), true), id);
+        }
+        assertFalse(Files.exists(root.resolve("pack.mcmeta")), "nothing is written at all");
+    }
+
+    @Test
+    void anIdWithDotsInItsNameIsStillSaved() throws Exception {
+        Guide guide = new Guide(ResourceLocation.parse("t:notes/v1.2"), "T", Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), List.of(new Guide.Page("a", "A", "text")));
+
+        save(guide, Map.of(), Map.of());
+
+        assertTrue(Files.isRegularFile(root.resolve("data/t/rysquests/guides/notes/v1.2.json")));
+    }
+
+    @Test
     void sectionFileLeavesItsIdToThePath() throws Exception {
         PagesSection section = new PagesSection(ResourceLocation.parse("t:rules"), "Rules", Optional.empty(), Optional.empty(), Optional.empty(), List.of(new Guide.Page("a", "A", "text")));
 

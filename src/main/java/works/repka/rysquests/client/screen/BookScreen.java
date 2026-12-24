@@ -531,6 +531,11 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
         }
     }
 
+    /** The player left the world or the connection broke: no answer to a save will come any more. */
+    public static void disconnected() {
+        EditorBook.disconnected();
+    }
+
     /**
      * Opens the book on a quest for another mod (RYSCore {@code quest.QuestsApi.openQuest}).
      *

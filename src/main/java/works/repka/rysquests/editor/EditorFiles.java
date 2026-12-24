@@ -76,6 +76,7 @@ public final class EditorFiles {
             throw new Rejected("rysquests.editor.error.invalid");
         }
         ResourceLocation id = guide.map(Guide::id).orElseGet(() -> section.get().id());
+        Path file = insideData(root, id, guide.isPresent() ? "rysquests/guides" : "rysquests/sections");
         checkContents(guide, section);
         checkTexts(keysOf(guide, section), language, texts);
         for (Map.Entry<ResourceLocation, byte[]> image : images.entrySet()) {
@@ -84,9 +85,6 @@ public final class EditorFiles {
         if (createPackFile) {
             writePackFile(root);
         }
-        Path file = guide.isPresent()
-                ? root.resolve("data").resolve(id.getNamespace()).resolve("rysquests/guides").resolve(id.getPath() + ".json")
-                : root.resolve("data").resolve(id.getNamespace()).resolve("rysquests/sections").resolve(id.getPath() + ".json");
         writeText(file, GSON.toJson(guide.isPresent() ? encode(guide.get()) : encode(section.get())) + "\n");
         if (!texts.isEmpty()) {
             mergeLang(root.resolve("assets").resolve(id.getNamespace()).resolve("lang").resolve(language + ".json"), texts);
@@ -253,6 +251,16 @@ public final class EditorFiles {
             }
         }
         return root.resolve("data").resolve(id.getNamespace()).resolve(folder + id.getPath() + ".json");
+    }
+
+    /** The file of a guide or a tab. Its id may hold dots, as files made by hand do, but never lead out of the folder. */
+    private static Path insideData(Path root, ResourceLocation id, String folder) throws Rejected {
+        Path data = root.resolve("data").normalize();
+        Path file = data.resolve(id.getNamespace()).resolve(folder).resolve(id.getPath() + ".json");
+        if (!file.startsWith(data) || !file.equals(file.normalize())) {
+            throw new Rejected("rysquests.editor.error.invalid");
+        }
+        return file;
     }
 
     private static Path dataFile(Path root, ResourceLocation file) {

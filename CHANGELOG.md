@@ -192,6 +192,18 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.41 (черновик, 25.12.2026):
+  - Повторяемый квест: награду за один и тот же круг ты получаешь один раз, даже если вышел из команды с копией прогресса и вернулся. Незабранные награды прошлых кругов остаются за тобой, как и раньше.
+  - Награда «одному на команду» в повторяемом квесте достаётся одному: если её взял тот, кто закрыл круг, остальным она больше не приходит.
+  - Редактор книги снова принимает правки, если связь оборвалась во время сохранения. Если сервер не смог прочитать книгу после записи, редактор это скажет.
+  - `/rysquests import ftbq` не кладёт вторую книгу поверх готовой: предупредит и покажет команду `/rysquests import ftbq confirm`.
+  - Редактор не сохраняет гайд и вкладку, чей id ведёт за пределы папки книги.
+  EN (draft):
+  - Repeatable quests: you get the reward of one round once, even if you left the team with a copy of its progress and came back. Rewards you have not taken from earlier rounds stay yours, as before.
+  - A reward for one of the team in a repeatable quest goes to one player: when whoever ended the round took it, the others no longer get it too.
+  - The book editor takes edits again after the connection broke during a save. If the server could not read the book after writing it, the editor says so.
+  - `/rysquests import ftbq` no longer puts a second book over a finished one: it warns you and shows the command `/rysquests import ftbq confirm`.
+  - The editor refuses to save a guide or a tab whose id leads out of the book's folder.
 - 0.2.40 (черновик, 24.12.2026):
   - Предметы квестов больше не просвечивают сквозь мини-карту в углу.
   EN (draft):

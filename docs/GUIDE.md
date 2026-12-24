@@ -827,6 +827,7 @@ python tools/rysquests_check.py <корень пака> --registry logs/rysquest
 | `/rysquests dev report` | полный отчёт в файлы |
 | `/rysquests dev registry` | все id пака в файл |
 | `/rysquests import ftbq [ns]` | книга из FTB Quests |
+| `/rysquests import ftbq confirm [ns]` | то же, когда своя книга уже есть |
 | `/rysquests import ftbq progress` | прогресс из FTB Quests |
 | `/rysquests import patchouli <книга> [ns]` | гайды и 3D-структуры из `patchouli_books/<книга>` |
 | `/rysquests migrate --dry-run\|--apply` | миграции |

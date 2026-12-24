@@ -72,6 +72,16 @@ final class TeamRewards {
         return once;
     }
 
+    /** Whether a member still has rewards of a finished round to take. */
+    static boolean leavesSome(Quest quest, QuestProgress round, List<Integer> own) {
+        return claimedBy(quest, round.claimed(), own).size() < quest.rewards().size();
+    }
+
+    /** The same record with every reward of the quest taken. */
+    static QuestProgress allTaken(Quest quest, QuestProgress view) {
+        return view.withClaimed(java.util.stream.IntStream.range(0, quest.rewards().size()).boxed().toList());
+    }
+
     /**
      * What a member is owed of a repeatable quest when a new round starts before they took all of this one.
      *

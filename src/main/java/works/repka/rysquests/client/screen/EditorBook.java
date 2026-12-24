@@ -112,6 +112,20 @@ final class EditorBook {
         return instance;
     }
 
+    /**
+     * The connection is gone, and with it the answer a save was waiting for: the editor takes edits again. The draft stays, and what
+     * the server did take is found by the chapter's version at the next save.
+     */
+    static void disconnected() {
+        if (instance != null) {
+            instance.sending = null;
+            instance.conflicted = null;
+            instance.queue.clear();
+            instance.bakeAfter = false;
+            instance.afterSave = null;
+        }
+    }
+
     /** Forgets the draft in memory, as a restart of the game does: the next {@link #get} reads it from disk again. For tests. */
     static void forgetForTest() {
         instance = null;

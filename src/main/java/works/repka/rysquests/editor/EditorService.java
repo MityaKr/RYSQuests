@@ -343,7 +343,8 @@ public final class EditorService {
             } else {
                 fullReload(player, found);
             }
-        });
+            // Without an answer the editor would wait for it and take no more edits.
+        }, () -> reply(player, false, FAILED));
     }
 
     private static boolean contains(QuestBook book, @Nullable ResourceLocation saved, List<String> rail) {

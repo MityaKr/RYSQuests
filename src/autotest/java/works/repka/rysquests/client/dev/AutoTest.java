@@ -336,7 +336,7 @@ public final class AutoTest {
     /** The RepYS book from before it was the pack's own: imported from FTB Quests with the progress of a real player. */
     private static void buildRepysScenario() {
         openWorld();
-        step("import the FTB book", () -> command("rysquests import ftbq repys"), 40);
+        step("import the FTB book", () -> command("rysquests import ftbq confirm repys"), 40);
         expect("imported book reached the client", () -> ClientBook.current().chapters().size() > 1);
         step("write the full validation report", () -> command("rysquests validate"), 40);
         expect("no quest was left out", () -> ClientBook.current().quests().size() > REPYS_MIN_QUESTS);
