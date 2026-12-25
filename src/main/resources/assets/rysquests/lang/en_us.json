@@ -586,6 +586,7 @@
   "rysquests.move.name": "Quest book",
   "rysquests.move.quests": "quests done: %s",
   "rysquests.move.claims": "quests with rewards taken in the team: %s",
+  "rysquests.move.joins": "progress goes to the team %s",
   "rysquests.move.titles": "titles: %s",
   "rysquests.move.pins": "pinned: %s",
   "rysquests.move.other": "shop limits and history, pages read",

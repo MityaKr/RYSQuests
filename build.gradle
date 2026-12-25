@@ -169,6 +169,7 @@ dependencies {
     implementation "works.repka.ryscore:ryscore-neoforge:${ryscore_version}"
 
     testImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"
+    testImplementation "works.repka.ryscore:ryscore-testkit:${ryscore_version}"
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

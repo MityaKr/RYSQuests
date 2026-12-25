@@ -462,7 +462,9 @@ public final class ProgressStore extends SavedData {
             // A member done with this round already, through another copy of it, is owed nothing more.
             if (!member.equals(player) && !settled(member, quest.id(), round.completedAt())) {
                 List<Integer> own = member.equals(team) ? before.claimed() : get(member, quest.id()).claimed();
-                setOwed(member, quest.id(), TeamRewards.owedAtNewRound(quest, round, own, owed(member, quest.id())));
+                QuestProgress waiting = owed(member, quest.id());
+                QuestProgress owed = TeamRewards.owedAtNewRound(quest, round, own, waiting);
+                setOwed(member, quest.id(), waiting == null && owed != null ? owed.withGoneOf(get(member, quest.id())) : owed);
                 settle(member, quest.id(), round.completedAt());
             }
         }
@@ -628,6 +630,11 @@ public final class ProgressStore extends SavedData {
      * @param other anything else of theirs
      */
     record Held(int quests, int claims, Map<String, Long> coins, int titles, int pins, boolean other) {
+    }
+
+    /** Whether any quest is done or begun in this one's own record. */
+    boolean hasProgress(UUID owner) {
+        return teams.getOrDefault(owner, Map.of()).values().stream().anyMatch(progress -> !progress.equals(QuestProgress.EMPTY));
     }
 
     Held held(UUID player) {

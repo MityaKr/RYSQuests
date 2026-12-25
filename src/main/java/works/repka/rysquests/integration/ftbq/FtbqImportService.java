@@ -171,7 +171,7 @@ public final class FtbqImportService {
                     ProgressStore store = ProgressStore.get(server);
                     FtbqMerge.Plan plan = FtbqMerge.plan(teams, store.allProgress());
                     if (!plan.empty()) {
-                        works.repka.rysquests.migrate.MigrationRunner.backup(server);
+                        works.repka.rysquests.progress.ProgressCopies.beforeMigration(server);
                         plan.additions().forEach(store::put);
                     }
                     ProgressService.invalidateAll();

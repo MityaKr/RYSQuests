@@ -591,6 +591,7 @@
   "rysquests.move.name": "Книга квестов",
   "rysquests.move.quests": "выполнено заданий: %s",
   "rysquests.move.claims": "заданий со взятой наградой в команде: %s",
+  "rysquests.move.joins": "задания войдут в прогресс команды %s",
   "rysquests.move.titles": "титулов: %s",
   "rysquests.move.pins": "закреплено: %s",
   "rysquests.move.other": "лимиты и история магазина, прочитанные страницы",

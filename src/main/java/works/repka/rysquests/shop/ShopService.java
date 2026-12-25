@@ -307,7 +307,10 @@ public final class ShopService {
      * moves into the team's count.
      */
     public static void joinedTeam(MinecraftServer server, UUID team, UUID player) {
-        ProgressStore store = ProgressStore.get(server);
+        joinedTeam(ProgressStore.get(server), team, player);
+    }
+
+    public static void joinedTeam(ProgressStore store, UUID team, UUID player) {
         store.foldTeamLimits(player, team, teamLimits(), LocalDate.now());
         store.foldDeliveries(player, team);
     }

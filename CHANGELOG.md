@@ -192,6 +192,18 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.43 (черновик, 25.12.2026):
+  - Перенос на новый UUID: если раньше ты играл один, а под новым ником уже в команде, твои задания войдут в прогресс команды, как при обычном вступлении. Взятые награды второй раз не выдаются, монеты остаются твоими. Показ перед переносом говорит об этом.
+  - Награда, которую ты взял, а сборка убрала и потом вернула, остаётся взятой.
+  - Копии прогресса лежат в отдельной папке `data/rysquests_copies` мира, старые переезжают туда сами. За один сеанс правки книги делается одна копия, самая ранняя за сутки не вытесняется.
+  - Если после переноса игрока что-то сорвалось уже при рассылке, итог больше не говорит, что книга не переехала.
+  - Нужен RYSCore 1.34.1 или новее.
+  EN (draft):
+  - Moving to a new UUID: if you played alone before and the new name is already in a team, your quests join the team's progress, as when you join one yourself. Rewards you took are not given again, and your coins stay yours. The preview says so before anything moves.
+  - A reward you took that a pack removed and later brought back is still taken.
+  - Copies of the progress lie in a folder of their own, `data/rysquests_copies` of the world, and older ones move there by themselves. One session of editing the book makes one copy, and the earliest of the last day is kept.
+  - If something goes wrong only while telling players about a move, the result no longer says the book did not move.
+  - Needs RYSCore 1.34.1 or newer.
 - 0.2.42 (черновик, 25.12.2026):
   - Когда сборка обновляет книгу и меняет список заданий или наград, твой прогресс остаётся при своих заданиях, а взятые награды не выдаются второй раз.
   - Перед обновлением мода и перед большой правкой книги мир сохраняет копию прогресса рядом с файлом, по три последних.

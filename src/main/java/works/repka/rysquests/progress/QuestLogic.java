@@ -60,7 +60,7 @@ public final class QuestLogic {
      * open. Empty when nothing grew.
      */
     public static java.util.Optional<QuestProgress> earlyPoll(QuestProgress before, java.util.List<Integer> values, boolean changed) {
-        return changed ? java.util.Optional.of(new QuestProgress(java.util.List.copyOf(values), before.completedAt(), before.claimed(), before.nextAt(), before.times()))
+        return changed ? java.util.Optional.of(new QuestProgress(java.util.List.copyOf(values), before.completedAt(), before.claimed(), before.nextAt(), before.times(), before.gone()))
                 : java.util.Optional.empty();
     }
 
@@ -94,7 +94,7 @@ public final class QuestLogic {
     /** The quest's progress with these task values: completed now when every task is done, open otherwise. */
     public static QuestProgress finish(Quest quest, QuestProgress before, java.util.List<Integer> values, long now) {
         long completedAt = allTasksDone(quest, values) ? now : before.completedAt();
-        return new QuestProgress(java.util.List.copyOf(values), completedAt, before.claimed(), before.nextAt(), before.times());
+        return new QuestProgress(java.util.List.copyOf(values), completedAt, before.claimed(), before.nextAt(), before.times(), before.gone());
     }
 
     /**

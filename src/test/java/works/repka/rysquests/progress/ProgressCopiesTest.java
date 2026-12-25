@@ -1,6 +1,7 @@
 package works.repka.rysquests.progress;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -33,7 +34,11 @@ class ProgressCopiesTest {
     }
 
     private List<String> names(String part) throws IOException {
-        try (Stream<Path> files = Files.list(folder)) {
+        Path copies = folder.resolve(ProgressCopies.FOLDER);
+        if (!Files.isDirectory(copies)) {
+            return List.of();
+        }
+        try (Stream<Path> files = Files.list(copies)) {
             return files.map(path -> path.getFileName().toString()).filter(name -> name.contains(part)).sorted().toList();
         }
     }
@@ -45,17 +50,23 @@ class ProgressCopiesTest {
 
     @Test
     void theLastThreeOfEachKindStay() throws Exception {
-        Files.writeString(folder.resolve("rysquests_progress.backup-1.dat"), "a migration's");
-        Files.writeString(folder.resolve("rysquests_progress.before-update-mine.dat"), "the owner's");
+        Path copies = Files.createDirectories(folder.resolve(ProgressCopies.FOLDER));
+        Files.writeString(copies.resolve("rysquests_progress.backup-1.dat"), "a migration's");
+        Files.writeString(copies.resolve("rysquests_progress.before-update-mine.dat"), "the owner's");
+        // Older than a day, so none of today's is the one from before a day of trying.
+        for (int i = 0; i < 3; i++) {
+            Files.writeString(copies.resolve("rysquests_progress.before-update-20200101-00000" + i + "-000-v0.2.42.dat"), "old");
+        }
         for (int i = 0; i < 5; i++) {
             copy(ProgressCopies.UPDATE, "update " + i);
         }
         copy(ProgressCopies.BOOK, "book");
 
         List<String> updates = names("before-update-2");
-        assertEquals(3, updates.size());
-        assertEquals("update 2", Files.readString(folder.resolve(updates.getFirst())));
-        assertEquals("update 4", Files.readString(folder.resolve(updates.getLast())));
+        assertEquals(4, updates.size(), "the last three and the earliest of the day");
+        assertEquals("update 0", Files.readString(copies.resolve(updates.getFirst())));
+        assertEquals("update 2", Files.readString(copies.resolve(updates.get(1))));
+        assertEquals("update 4", Files.readString(copies.resolve(updates.getLast())));
         assertTrue(updates.getLast().endsWith("-v0.2.42.dat"));
         assertEquals(1, names("before-book-").size());
         assertEquals(1, names("backup-1").size());
@@ -77,6 +88,36 @@ class ProgressCopiesTest {
     }
 
     @Test
+    void anEveningOfEditingIsOneCopy() {
+        ProgressCopies.Session session = new ProgressCopies.Session();
+        long minute = 60_000;
+        assertTrue(session.starts(1000));
+        for (int save = 1; save <= 40; save++) {
+            assertFalse(session.starts(1000 + save * 10 * minute), "still the same session");
+        }
+        assertTrue(session.starts(1000 + 400 * minute + 61 * minute), "came back later");
+    }
+
+    @Test
+    void copiesOfEarlierVersionsLeaveTheFolderRysCoreCopies() throws Exception {
+        List<String> old = List.of("rysquests_progress.backup-1766600000000.dat", "rysquests_progress.before-book-20261225-101010-123-v0.2.42.dat");
+        List<String> others = List.of("rysquests_progress.dat", "rysquests_progress.backup-mine.dat", "ryscore_state.dat");
+        for (String name : Stream.concat(old.stream(), others.stream()).toList()) {
+            Files.writeString(folder.resolve(name), name);
+        }
+
+        ProgressCopies.gather(file());
+
+        for (String name : old) {
+            assertFalse(Files.exists(folder.resolve(name)));
+            assertEquals(name, Files.readString(folder.resolve(ProgressCopies.FOLDER).resolve(name)));
+        }
+        for (String name : others) {
+            assertTrue(Files.exists(folder.resolve(name)));
+        }
+    }
+
+    @Test
     void aCopyIsReadWhenPutInPlace() throws Exception {
         ProgressStore store = new ProgressStore();
         UUID player = UUID.randomUUID();
@@ -86,7 +127,7 @@ class ProgressCopiesTest {
 
         ProgressCopies.write(file(), ProgressCopies.BOOK, "0.2.42", temporary -> NbtIo.writeCompressed(root, temporary));
 
-        CompoundTag read = NbtIo.readCompressed(folder.resolve(names("before-book-").getFirst()), NbtAccounter.unlimitedHeap());
+        CompoundTag read = NbtIo.readCompressed(folder.resolve(ProgressCopies.FOLDER).resolve(names("before-book-").getFirst()), NbtAccounter.unlimitedHeap());
         assertTrue(read.contains("DataVersion"));
         assertEquals(List.of(0), ProgressStore.load(read.getCompound("data"), null).get(player, quest).claimed());
     }

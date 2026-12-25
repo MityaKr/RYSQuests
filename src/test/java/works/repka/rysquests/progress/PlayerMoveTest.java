@@ -15,9 +15,16 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import works.repka.ryscore.player.PlayerMoves;
 import works.repka.ryscore.team.TeamsApi;
+import works.repka.ryscore.testkit.PlayerMovesKit;
 import works.repka.rysquests.data.ProgressMode;
 import works.repka.rysquests.data.Quest;
 import works.repka.rysquests.shop.ShopLimits;
@@ -33,12 +40,66 @@ class PlayerMoveTest {
               "rewards": [ { "type": "rysquests:xp", "levels": 1 } ], "repeatable": { "cooldown_minutes": 0 } }
             """)).getOrThrow();
 
+    /** What the providers below work on: RYSCore keeps those registered for good. */
+    private static PlayerMoveTest current;
+    private static final List<PlayerMoves.Done> DONE = new ArrayList<>();
+
+    @TempDir
+    Path world;
+    /** What RYSTeams does at its turn, before the book's. */
+    private Runnable teamsMove = () -> {};
     private final TeamsApi before = TeamsApi.get();
     private final ProgressStore store = new ProgressStore();
     private final UUID from = UUID.randomUUID();
     private final UUID to = UUID.randomUUID();
     private final UUID mate = UUID.randomUUID();
     private final UUID team = UUID.randomUUID();
+
+    @BeforeAll
+    static void providers() {
+        PlayerMoves.register(new PlayerMoves.Provider() {
+            @Override
+            public String modId() {
+                return "teams_for_test";
+            }
+
+            @Override
+            public Component name() {
+                return Component.literal("Teams");
+            }
+
+            @Override
+            public int order() {
+                return 10;
+            }
+
+            @Override
+            public PlayerMoves.Findings preview(PlayerMoves.Context context) {
+                return PlayerMoves.Findings.found(Component.literal("a team"));
+            }
+
+            @Override
+            public PlayerMoves.Report move(PlayerMoves.Context context) {
+                current.teamsMove.run();
+                return PlayerMoves.Report.create();
+            }
+        });
+        PlayerMoves.register(new PlayerMove(server -> current.store));
+        PlayerMoves.listen(DONE::add);
+    }
+
+    /** The whole way of the command: shown, copied, the teams first, then the book. There is no server, so nobody is told after it. */
+    private PlayerMoves.Done command() {
+        current = this;
+        DONE.clear();
+        PlayerMovesKit.run(PlayerMovesKit.context(world, from, "Old", to, "New", false), null, "Server");
+        return DONE.getFirst();
+    }
+
+    private static String book(List<PlayerMoves.Part> parts) {
+        return parts.stream().filter(part -> part.modId().equals("rysquests")).flatMap(part -> part.lines().stream()).map(Component::getString)
+                .collect(java.util.stream.Collectors.joining("; "));
+    }
 
     @AfterEach
     void restore() {
@@ -302,6 +363,62 @@ class PlayerMoveTest {
         loaded.movePlayer(to, from, false, true, 2000);
         assertEquals(from, loaded.movedTo(from, 0), "there and back");
         assertEquals(from, loaded.movedTo(to, 1500));
+    }
+
+    @Test
+    void whoPlayedAloneJoinsTheTeamOfTheNewIdWithTheirProgress() {
+        inTeam(to, mate);
+        store.put(from, Map.of(PLAIN, done(5, 0)));
+        store.addBalance(from, COIN, 50);
+        store.put(team, Map.of(DAILY, done(7)));
+
+        PlayerMoves.Done done = command();
+
+        assertTrue(store.get(team, PLAIN).completed(), "the team's book shows what they did");
+        assertTrue(store.get(team, DAILY).completed());
+        assertEquals(List.of(0), store.get(to, PLAIN).claimed(), "not to take again");
+        assertEquals(50, store.balance(to, COIN), "a wallet is the player's own in a team too");
+        assertTrue(empty(store.held(from)));
+        assertTrue(book(done.moved()).contains("progress goes to the team"), book(done.moved()));
+    }
+
+    @Test
+    void whatTheTeamAlreadyDidIsTakenOnceByWhoTookItAlone() {
+        inTeam(to, mate);
+        store.put(from, Map.of(DAILY, done(5, 0)));
+        store.put(team, Map.of(DAILY, done(7)));
+
+        command();
+
+        assertEquals(0, claim(to));
+    }
+
+    @Test
+    void whoWasInThisVeryTeamBringsOnlyTheirMarks() {
+        inTeam(from, mate);
+        store.put(team, Map.of(PLAIN, done(5)));
+        // Done alone before joining without bringing it: the team is not to have it from a move.
+        store.put(from, Map.of(DAILY, done(3), PLAIN, new QuestProgress(List.of(), 0, List.of(0))));
+        Map<ResourceLocation, QuestProgress> shared = new HashMap<>(store.team(team));
+        teamsMove = () -> inTeam(to, mate);
+
+        PlayerMoves.Done done = command();
+
+        assertEquals(shared, store.team(team));
+        assertEquals(List.of(0), store.get(to, PLAIN).claimed());
+        assertFalse(book(done.moved()).contains("progress goes to the team"));
+    }
+
+    @Test
+    void whatFailsAfterTheMoveIsNotAFailedMove() {
+        store.put(from, Map.of(PLAIN, done(5, 0)));
+
+        // Telling the players online throws here: there is no server.
+        PlayerMoves.Done done = command();
+
+        assertEquals("", book(done.failed()));
+        assertFalse(book(done.moved()).isEmpty());
+        assertTrue(store.get(to, PLAIN).completed());
     }
 
     @Test

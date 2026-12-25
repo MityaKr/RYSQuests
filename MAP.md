@@ -2,7 +2,7 @@
 
 Собрана `_shared/tools/make-map.py` 2026-12-25. Руками не править: после структурных правок пересобрать.
 
-Java: 488 файлов, 88565 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `run-eod/pack/assets/eod/lang/en_us.json`, `run-eod/pack/assets/eod/lang/ru_ru.json`.
+Java: 488 файлов, 88960 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `run-eod/pack/assets/eod/lang/en_us.json`, `run-eod/pack/assets/eod/lang/ru_ru.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -359,7 +359,7 @@ Java: 488 файлов, 88565 строк. Переводы: `examples/example_pa
 **migrate** (3)
 - `Migration` 86 — One step of migrations.json.
 - `MigrationEngine` 94 — Applies migrations to copies of the progress, so that a dry run is simply a run whose result is thrown away.
-- `MigrationRunner` 110 — Runs migrations against the live store: a backup first, then replacing the store's contents.
+- `MigrationRunner` 95 — Runs migrations against the live store: a backup first, then replacing the store's contents.
 
 **network** (39)
 - `AchievementStatePayload` 28 — How rare each tier is on this server, in percent, and the titles this player owns.
@@ -405,7 +405,7 @@ Java: 488 файлов, 88565 строк. Переводы: `examples/example_pa
 **progress** (31)
 - `AchievementService` 119 — Titles and how rare each tier is.
 - `BookCounts` 61 — The one count of the book: main quests.
-- `BookFollower` 48 — Keeps the saved progress on its own tasks and rewards when a book comes with other lists or ids (ADR-77).
+- `BookFollower` 46 — Keeps the saved progress on its own tasks and rewards when a book comes with other lists or ids (ADR-77).
 - `BuildOwners` 60 — Whose buildings count for one owner of the book's progress (ADR-74).
 - `BuildService` 127 — The "build" tasks on the server (ADR-74): who has built what comes from RYSCore's Builds, which a mod with multiblock machines answers.
 - `CollectionMarks` 75 — The rules of an achievement's collection (ADR-62), shared by the server, the window and the tests.
@@ -418,17 +418,17 @@ Java: 488 файлов, 88565 строк. Переводы: `examples/example_pa
 - `OrphanWallets` 96 — Wallets nobody opens any more (ADR-79): the treasury of a team that is gone.
 - `OwnTeams` 98 — The book's own small teams, /rysquests team (ADR-78): they are there only while no team mod is.
 - `PinLimit` 40 — The limit of pinned cards (hud.max_pinned of the book), one rule for the server that refuses and the book that greys the pin out beforehand.
-- `PlayerMove` 115 — A player whose UUID changed takes the book along (ADR-80): /rys player move of RYSCore.
-- `ProgressCopies` 104 — Copies of data/rysquests_progress.dat beside it (ADR-77), whole files the game reads when put in its place: one before the first start with another version of the mod, one before a…
-- `ProgressRemap` 130 — Progress is kept by the position of a task or a reward.
-- `ProgressService` 1559 — Server-side quest rules.
+- `PlayerMove` 173 — A player whose UUID changed takes the book along (ADR-80): /rys player move of RYSCore.
+- `ProgressCopies` 181 — Copies of data/rysquests_progress.dat in data/rysquests_copies (ADR-77), whole files the game reads when put in its place: one before the first start with another version of the mo…
+- `ProgressRemap` 174 — Progress is kept by the position of a task or a reward.
+- `ProgressService` 1560 — Server-side quest rules.
 - `ProgressShapes` 130 — Which list of tasks and rewards the numbers of the saved progress belong to, per quest (ADR-77).
-- `ProgressStore` 1116 — Quest progress of all teams, saved with the world.
+- `ProgressStore` 1123 — Quest progress of all teams, saved with the world.
 - `QuestCounters` 130 — The book behind RYSCore's quest.QuestsApi (task 8.4 of the Engine of Destruction): other mods of the family, such as RYSMachines and the Breach, set counters and task progress with…
 - `QuestLogic` 142 — Status rules shared by the server and the client's display.
 - `QuestPath` 217 — The way to a quest that is still closed (plan, section 3, "Closed quest"; pictures 21b, 22): every unfinished quest it still needs, in an order in which each comes after what it ne…
 - `QuestPlace` 60 — Where a quest sends the player, for the map (RYSMap plan, step T3): the first visit task of the quest that names a position.
-- `QuestProgress` 62 — Progress of one quest: value per task, completion time (0 while open), indexes of claimed rewards, for a repeatable quest the time it becomes available again, and how many times it…
+- `QuestProgress` 82 — Progress of one quest: value per task, completion time (0 while open), indexes of claimed rewards, for a repeatable quest the time it becomes available again, and how many times it…
 - `QuestStatus` 11 — Where a quest stands for a team.
 - `StatCount` 61 — How progress that is shared counts a player statistic (ADR-61).
 - `StoryPath` 106 — The story of the book, one step at a time (ADR-69): hud.story of book.json names quests, and chapters whose main quests stand for them, in the order the player takes them.
@@ -453,7 +453,7 @@ Java: 488 файлов, 88565 строк. Переводы: `examples/example_pa
 - `ShopBroadcast` 50 — When the money of a team changed by a shop block is sent to its members (shop plan, section 4.6): at most once a second per team, whatever the number of its blocks and their trades…
 - `ShopCycles` 87 — Finds chains of trades that end up with more than they started with, the classic way of printing money: buy a stack and sell it back for more.
 - `ShopLimits` 51 — Counts trades against limits, which reset at midnight of the server's own clock (ADR-37).
-- `ShopService` 388 — Makes trades.
+- `ShopService` 391 — Makes trades.
 - `TradeCore` 306 — The trade itself, with no player in it (shop plan, step M5): a check that changes nothing and an execution of what the check allowed, over a TradeSource the items are paid from and…
 - `TradeSink` 165 — Where a trade puts the items it gives (shop plan, step M5): a player's inventory today, the inventory next to a dispenser block later.
 - `TradeSource` 101 — Where a trade takes the items it is paid with (shop plan, step M5): a player's inventory today, the buffer of an intake block or a neighbouring inventory later.
@@ -565,7 +565,7 @@ Java: 488 файлов, 88565 строк. Переводы: `examples/example_pa
 
 **progress** (34)
 - `AchievementTest` 72
-- `BookChangeTest` 191 — A new version of a book over a saved world (ADR-77): what was taken stays taken, whatever happened to the lists.
+- `BookChangeTest` 235 — A new version of a book over a saved world (ADR-77): what was taken stays taken, whatever happened to the lists.
 - `BuildTaskTest` 239 — The "build" task (ADR-74): what the JSON says, whose machines count, and that what was built once stays counted.
 - `ClaimRulesTest` 33 — The land task and reward of the book (plan of the map, section 8): what their JSON says.
 - `CollectionTest` 198 — A collection in the achievements (ADR-62): its marks are a hidden quest of observe tasks, its levels count them, and a team keeps, shares and passes them on as any quest progress.
@@ -578,9 +578,9 @@ Java: 488 файлов, 88565 строк. Переводы: `examples/example_pa
 - `OrphanWalletsTest` 71 — Which wallets have nobody to open them: a living team's and a player's never count.
 - `OwnTeamsTest` 174 — Teams made with /rysquests team beside a team mod (ADR-78): they no longer count, and taking one apart loses and doubles nothing.
 - `PinLimitTest` 68 — The limit of pinned cards, one rule for the server that refuses and the achievements window that greys the pin out beforehand.
-- `PlayerMoveTest` 313 — A player whose UUID changed keeps the book (ADR-80): nothing is lost, nothing is paid twice, the team's own is not touched.
+- `PlayerMoveTest` 430 — A player whose UUID changed keeps the book (ADR-80): nothing is lost, nothing is paid twice, the team's own is not touched.
 - `PreCompleteTest` 157 — Early completion (ADR-66, FTB Quests' flexible progression): the tasks of a locked quest count, the quest stays locked, and it completes as soon as it opens.
-- `ProgressCopiesTest` 94 — Copies of the saved progress before an update or a changed book: whole, three of a kind, and nobody else's file is touched.
+- `ProgressCopiesTest` 135 — Copies of the saved progress before an update or a changed book: whole, three of a kind, and nobody else's file is touched.
 - `ProgressStoreAccess` 14 — Reads a saved store in tests of other packages, as the world does on load.
 - `ProgressStoreLoadTest` 35 — One broken record in the save loses only itself: the rest of the progress loads, and is not written over with nothing.
 - `QuestLogicTest` 79

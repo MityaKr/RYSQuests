@@ -5,10 +5,8 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.neoforged.fml.ModList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import works.repka.rysquests.RYSQuests;
 import works.repka.rysquests.data.BookHolder;
 import works.repka.rysquests.migrate.Migration;
 
@@ -29,7 +27,7 @@ public final class BookFollower {
         }
         LOGGER.info("The book changed quests with progress: {} with other tasks or rewards, {} renamed, {} gone", plan.moved().size(), plan.renamed().size(), plan.gone().size());
         LOGGER.debug("Moved {}, renamed {}, gone {}", plan.moved(), plan.renamed(), plan.gone());
-        ProgressCopies.beforeBook(server, ModList.get().getModContainerById(RYSQuests.MODID).map(mod -> mod.getModInfo().getVersion().toString()).orElse(""));
+        ProgressCopies.beforeBook(server);
         if (!plan.moved().isEmpty()) {
             store.followBook(plan, id -> loaded.book().quests().get(ProgressShapes.follow(id, moves)));
             ProgressService.invalidateAll();

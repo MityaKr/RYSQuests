@@ -587,7 +587,7 @@ public final class QuestCommands {
                     ProgressStore store = ProgressStore.get(server);
                     works.repka.rysquests.integration.ftbq.FtbqMerge.Plan plan = works.repka.rysquests.integration.ftbq.FtbqMerge.plan(teams, store.allProgress());
                     if (!plan.empty()) {
-                        works.repka.rysquests.migrate.MigrationRunner.backup(server);
+                        works.repka.rysquests.progress.ProgressCopies.beforeMigration(server);
                         plan.additions().forEach(store::put);
                     }
                     ProgressService.invalidateAll();

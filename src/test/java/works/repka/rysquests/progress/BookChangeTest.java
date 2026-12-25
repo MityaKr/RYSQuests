@@ -75,6 +75,50 @@ class BookChangeTest {
     }
 
     @Test
+    void aTakenRewardThatWentAndCameBackIsStillTaken() {
+        ProgressStore store = new ProgressStore();
+        Quest both = quest(QUEST, APPLES, XP);
+        load(store, both);
+        store.put(alice, Map.of(QUEST, new QuestProgress(List.of(1), 5, List.of(1))));
+        load(store, both);
+
+        load(store, quest(QUEST, APPLES));
+        assertEquals(List.of(), store.get(alice, QUEST).claimed());
+        store = reopened(store);
+        load(store, both);
+
+        assertEquals(List.of(1), store.get(alice, QUEST).claimed());
+        assertEquals(List.of(), store.get(alice, QUEST).gone(), "in the list again, so there is nothing to remember");
+    }
+
+    @Test
+    void aTakenRewardComesBackBesideItsReplacement() {
+        ProgressStore store = new ProgressStore();
+        load(store, quest(QUEST, APPLES, XP));
+        store.put(alice, Map.of(QUEST, new QuestProgress(List.of(1), 5, List.of(0))));
+        load(store, quest(QUEST, APPLES, XP));
+
+        load(store, quest(QUEST, BREAD, XP));
+        load(store, quest(QUEST, BREAD, XP, MORE_APPLES));
+
+        assertEquals(List.of(0, 2), store.get(alice, QUEST).claimed(), "xp is still there to take");
+    }
+
+    @Test
+    void aRewardNobodyTookComesBackToTake() {
+        ProgressStore store = new ProgressStore();
+        load(store, quest(QUEST, APPLES, XP));
+        store.put(alice, Map.of(QUEST, new QuestProgress(List.of(1), 5, List.of(0))));
+        load(store, quest(QUEST, APPLES, XP));
+
+        load(store, quest(QUEST, APPLES, BREAD, XP));
+        load(store, quest(QUEST, APPLES, BREAD));
+        load(store, quest(QUEST, APPLES, XP, BREAD));
+
+        assertEquals(List.of(0), store.get(alice, QUEST).claimed());
+    }
+
+    @Test
     void aRewardAddedToAFinishedQuestIsNotPaidLater() {
         assertEquals(List.of(0, 1), after(List.of(0), quest(QUEST, APPLES), quest(QUEST, APPLES, XP)));
     }

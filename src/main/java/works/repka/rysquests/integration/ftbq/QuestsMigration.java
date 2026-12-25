@@ -20,7 +20,7 @@ import works.repka.rysquests.data.BookHolder;
 import works.repka.rysquests.data.ProgressMode;
 import works.repka.rysquests.data.QuestBook;
 import works.repka.rysquests.migrate.Migration;
-import works.repka.rysquests.migrate.MigrationRunner;
+import works.repka.rysquests.progress.ProgressCopies;
 import works.repka.rysquests.progress.ProgressService;
 import works.repka.rysquests.progress.ProgressStore;
 import works.repka.rysquests.progress.QuestProgress;
@@ -194,7 +194,7 @@ public final class QuestsMigration implements Migrations.Step {
         @Override
         public void add(Migrations.Context c, Map<UUID, Map<ResourceLocation, QuestProgress>> additions) throws IOException {
             MinecraftServer server = server(c);
-            MigrationRunner.backup(server);
+            ProgressCopies.beforeMigration(server);
             ProgressStore store = ProgressStore.get(server);
             additions.forEach(store::put);
             store.writeNow(server);

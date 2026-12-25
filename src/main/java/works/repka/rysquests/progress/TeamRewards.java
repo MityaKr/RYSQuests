@@ -99,13 +99,13 @@ final class TeamRewards {
         if (owed != null) {
             // The member still takes an older round, so nothing of this one is theirs yet: it waits whole behind it.
             boolean leaves = onceRewards(quest).size() < quest.rewards().size();
-            return leaves ? new QuestProgress(owed.tasks(), owed.completedAt(), owed.claimed(), 0, owed.times() + 1) : owed;
+            return leaves ? new QuestProgress(owed.tasks(), owed.completedAt(), owed.claimed(), 0, owed.times() + 1, owed.gone()) : owed;
         }
         List<Integer> taken = claimedBy(quest, round.claimed(), own);
         if (taken.size() >= quest.rewards().size() || !round.completed()) {
             return null;
         }
-        return new QuestProgress(round.tasks(), round.completedAt(), List.copyOf(taken), 0, 0);
+        return new QuestProgress(round.tasks(), round.completedAt(), List.copyOf(taken), 0, 0, round.gone());
     }
 
     /** Two records of what one player is owed of the same rounds: the one with less left, so that no round is paid twice. */
@@ -115,13 +115,13 @@ final class TeamRewards {
         }
         Set<Integer> claimed = new java.util.TreeSet<>(a.claimed());
         claimed.addAll(b.claimed());
-        return new QuestProgress(a.tasks(), a.completedAt(), List.copyOf(claimed), 0, Math.min(a.times(), b.times()));
+        return new QuestProgress(a.tasks(), a.completedAt(), List.copyOf(claimed), 0, Math.min(a.times(), b.times()), a.gone()).withGoneOf(b);
     }
 
     /** What one player is owed of rounds done apart, under two ids: the older round first, all the others behind it. */
     static QuestProgress bothOwed(QuestProgress a, QuestProgress b) {
         QuestProgress first = a.completedAt() <= b.completedAt() ? a : b;
-        return new QuestProgress(first.tasks(), first.completedAt(), first.claimed(), 0, a.times() + b.times() + 1);
+        return new QuestProgress(first.tasks(), first.completedAt(), first.claimed(), 0, a.times() + b.times() + 1, first.gone());
     }
 
     /** What stays owed after the member took rewards of their owed round: the rest of it, the next owed round, or nothing. */

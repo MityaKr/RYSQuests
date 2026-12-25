@@ -1547,6 +1547,7 @@ public final class ProgressService {
         BUILDS_READ.clear();
         BuildService.clear();
         MemberStats.clear();
+        ProgressCopies.forgetSession();
     }
 
     /** Forgets caches after progress was replaced from outside, such as an import or a migration. */

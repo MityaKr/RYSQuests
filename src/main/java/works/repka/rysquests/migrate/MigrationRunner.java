@@ -10,17 +10,15 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import works.repka.rysquests.data.BookHolder;
 import works.repka.rysquests.migrate.MigrationEngine.Result;
 import works.repka.rysquests.migrate.MigrationEngine.State;
 import works.repka.rysquests.progress.BookFollower;
+import works.repka.rysquests.progress.ProgressCopies;
 import works.repka.rysquests.progress.ProgressService;
 import works.repka.rysquests.progress.ProgressStore;
 import works.repka.rysquests.progress.QuestProgress;
@@ -75,23 +73,10 @@ public final class MigrationRunner {
     }
 
     public static void commit(MinecraftServer server, Result result) {
-        backup(server);
+        ProgressCopies.beforeMigration(server);
         ProgressStore.get(server).restore(result.state().teams(), result.state().archive(), result.state().applied());
         ProgressService.invalidateAll();
         writeReport(server, result, "applied");
-    }
-
-    /** A copy of the store next to it, {@code data/rysquests_progress.backup-<time>.dat}, before anything replaces or adds records. */
-    public static void backup(MinecraftServer server) {
-        Path file = server.getWorldPath(LevelResource.ROOT).resolve("data").resolve("rysquests_progress.backup-" + System.currentTimeMillis() + ".dat");
-        try {
-            // whole, as the game's own file: put in its place it is read
-            CompoundTag root = ProgressStore.get(server).fileTag(server.registryAccess());
-            Files.createDirectories(file.getParent());
-            NbtIo.writeCompressed(root, file);
-        } catch (IOException e) {
-            LOGGER.warn("Could not back up quest progress to {}", file, e);
-        }
     }
 
     public static void writeReport(MinecraftServer server, Result result, String mode) {
