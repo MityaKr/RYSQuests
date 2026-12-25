@@ -177,12 +177,15 @@ final class TextBlock {
         }
     }
 
+    /** A word on its way to a line: the space before it, whether it follows the one before with none, and the span it came from. */
+    private record Flowing(Word word, float gap, boolean glued, Object link) {
+    }
+
     private static float flow(Ui ui, Paragraph paragraph, float x, float y, float width, Look look, String source, int key, Format format, List<Item> out) {
         boolean warning = paragraph.warning();
-        float cursor = x;
+        List<Flowing> words = new ArrayList<>();
         float space = ui.width(" ", look.px, Ui.REGULAR);
         boolean endedWithSpace = true;
-        Object previousLink = null;
         for (Span span : paragraph.spans()) {
             String spoilerKey = source.hashCode() + ":" + key + ":" + span.text();
             boolean hidden = span.spoiler() && !BookState.REVEALED.contains(spoilerKey);
@@ -190,26 +193,43 @@ final class TextBlock {
             boolean glued = !endedWithSpace && !span.text().startsWith(" ");
             Object linkIdentity = new Object();
             for (Word word : words(ui, span, reveal, hidden, look, format, warning)) {
-                float gap = word.attached ? ICON_GAP : glued ? 0 : space;
+                boolean joined = !word.attached && glued && !words.isEmpty();
+                words.add(new Flowing(word, word.attached ? ICON_GAP : glued ? 0 : space, joined, linkIdentity));
                 glued = false;
-                if (cursor > x && cursor + gap + word.width > x + width) {
-                    cursor = x;
-                    gap = 0;
-                    y += look.lineHeight;
-                }
-                float at = cursor == x ? x : cursor + gap;
-                // The underline of a link runs on under the spaces between its words.
-                boolean continuesLink = word.link && !word.hidden && !word.attached && word.icon.isEmpty() && previousLink == linkIdentity;
-                if (continuesLink && at > cursor && cursor > x) {
-                    out.add(new Underline(cursor, y + look.lineHeight / 2f + look.px * 0.5f, at - cursor));
-                }
-                if (!merge(out, word, at, y, gap, cursor)) {
-                    out.add(new Placed(word, at, y));
-                }
-                previousLink = word.link && word.icon.isEmpty() ? linkIdentity : null;
-                cursor = at + word.width;
             }
             endedWithSpace = !span.isLink() && span.text().endsWith(" ");
+        }
+        int n = words.size();
+        float[] widths = new float[n];
+        float[] gaps = new float[n];
+        boolean[] joins = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            widths[i] = words.get(i).word.width;
+            gaps[i] = words.get(i).gap;
+            joins[i] = words.get(i).glued;
+        }
+        boolean[] starts = LineBreaks.starts(widths, gaps, joins, width);
+        float cursor = x;
+        Object previousLink = null;
+        for (int i = 0; i < n; i++) {
+            Word word = words.get(i).word;
+            float gap = gaps[i];
+            if (starts[i]) {
+                cursor = x;
+                gap = 0;
+                y += look.lineHeight;
+            }
+            float at = cursor == x ? x : cursor + gap;
+            // The underline of a link runs on under the spaces between its words.
+            boolean continuesLink = word.link && !word.hidden && !word.attached && word.icon.isEmpty() && previousLink == words.get(i).link;
+            if (continuesLink && at > cursor && cursor > x) {
+                out.add(new Underline(cursor, y + look.lineHeight / 2f + look.px * 0.5f, at - cursor));
+            }
+            if (!merge(out, word, at, y, gap, cursor)) {
+                out.add(new Placed(word, at, y));
+            }
+            previousLink = word.link && word.icon.isEmpty() ? words.get(i).link : null;
+            cursor = at + word.width;
         }
         return y + look.lineHeight;
     }

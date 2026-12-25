@@ -192,6 +192,10 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.47 (черновик, 25.12.2026):
+  - Точка, запятая и скобка рядом со ссылкой больше не уходят на новую строку одни.
+  EN (draft):
+  - A full stop, a comma or a bracket next to a link no longer moves to a new line alone.
 - 0.2.46 (черновик, 25.12.2026):
   - Кто был в чужой команде из `/rysquests team`, при первом входе с RYSTeams получает в свою книгу всё, что команда сделала вместе. Своё тоже остаётся, взятые награды второй раз не выдаются, хозяин команды ничего не теряет.
   EN (draft):
