@@ -61,6 +61,8 @@ final class Repys31Scenario {
     static void build() {
         RepysScenario.check(Repys31Scenario::newPlayer);
         bake();
+        tooltips();
+        foundry();
         family();
         notices();
         index();
@@ -133,6 +135,71 @@ final class Repys31Scenario {
         } catch (java.io.IOException e) {
             return null;
         }
+    }
+
+    // --- what the pack writes under its items (progression_tooltips.js) and the quest of the foundry ---
+
+    private static void tooltips() {
+        List<String> items = List.of("mekanism:basic_smelting_factory", "mekmm:ultimate_washing_factory", "kubejs:creator_note_01");
+        step("items with hints of the pack", () -> {
+            mc().setScreen(null);
+            command("clear @s");
+            items.forEach(id -> command("give @s " + id));
+        }, 40);
+        step("their hints", () -> {
+            for (var stack : mc().player.getInventory().items) {
+                if (stack.isEmpty()) {
+                    continue;
+                }
+                var lines = stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(mc().level), mc().player, net.minecraft.world.item.TooltipFlag.NORMAL);
+                LOGGER.info("[autotest] hint of {}: {}", stack.getItem(), lines.stream().map(net.minecraft.network.chat.Component::getString).toList());
+            }
+            for (int i = 1; i <= 20; i++) {
+                String id = String.format(java.util.Locale.ROOT, "creator_note_%02d", i);
+                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("kubejs:" + id));
+                var lines = new ItemStack(item).getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(mc().level), mc().player,
+                        net.minecraft.world.item.TooltipFlag.NORMAL).stream().map(net.minecraft.network.chat.Component::getString).toList();
+                if (lines.size() < 3 || lines.stream().anyMatch(line -> line.contains("tooltip.repys"))) {
+                    fail("the hint of " + id + ": " + lines);
+                }
+            }
+        }, 1);
+        for (int i = 0; i < items.size(); i++) {
+            String id = items.get(i);
+            step("point at " + id, () -> {
+                var screen = new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc().player);
+                mc().setScreen(screen);
+                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(id));
+                var slot = screen.getMenu().slots.stream().filter(s -> s.getItem().is(item)).findFirst().orElse(null);
+                if (slot == null) {
+                    fail("not in the inventory: " + id);
+                    return;
+                }
+                moveMouse(screen.getGuiLeft() + slot.x + 8, screen.getGuiTop() + slot.y + 8);
+            }, 20);
+            screenshot("r31_hint_" + id.substring(id.indexOf(':') + 1));
+        }
+        step("hints seen", () -> {
+            mc().setScreen(null);
+            command("clear @s");
+        }, 10);
+    }
+
+    private static void foundry() {
+        var chapter = net.minecraft.resources.ResourceLocation.parse("repys:b01_e1_brass");
+        var quest = net.minecraft.resources.ResourceLocation.parse("repys:b01_e1_brass/kinetic_foundry");
+        step("the quest of the foundry", () -> {
+            BookRole.forceForTest(false);
+            mc().setScreen(new BookScreen());
+            BookScreen.openTabForTest("map");
+            BookScreen.showForTest(ViewMode.MAP);
+            BookScreen.selectForTest(chapter, quest);
+            BookScreen.mapFlyForTest(null, 0, quest);
+            moveMouse(1, 1);
+        }, 40);
+        screenshot("r31_foundry_quest");
+        step("what is next, on the screen", () -> mc().setScreen(null), 30);
+        screenshot("r31_next_hud");
     }
 
     // --- the windows of the family ---

@@ -138,7 +138,7 @@ neoForge {
                 systemProperty 'rysindex.autotest.treeShots', 'true'
                 systemProperty 'rysindex.autotest.trees', project.findProperty('trees') ?: 'ae2:logic_processor,create:precision_mechanism,create:brass_casing,mekanism:steel_casing,minecraft:leather,minecraft:bone_meal,ae2:controller,@repys:kinetic_foundry'
                 systemProperty 'rysindex.autotest.rates', project.findProperty('rates') ?: 'ae2:logic_processor,create:precision_mechanism'
-                systemProperty 'rysindex.autotest.cards', project.findProperty('cards') ?: 'create:precision_mechanism,kubejs:neural_matrix,ae2:logic_processor,@repys:kinetic_foundry,functionalstorage:oak_1,mekanism:advanced_smelting_factory'
+                systemProperty 'rysindex.autotest.cards', project.findProperty('cards') ?: 'create:precision_mechanism,kubejs:neural_matrix,ae2:logic_processor,@repys:kinetic_foundry,functionalstorage:oak_1,mekanism:advanced_smelting_factory,mekanism:advanced_bin'
             }
             // The book of RepYS for the pack's kubejs, as _audit/book2/repys-data/CHANGES.md lays it out.
             systemProperty 'rysquests.autotest.repysData', project.findProperty('repysData') ?: project.file('../../_shared/_audit/book2/repys-data').absolutePath
