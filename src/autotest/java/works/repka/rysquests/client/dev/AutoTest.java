@@ -95,8 +95,13 @@ public final class AutoTest {
     /** The first run carries a whole FTB book over and lays out four maps of it: longer than the other scenarios. */
     private static final boolean LONG_SCENARIO = List.of("first", "themes", "panel_notify").contains(System.getProperty(SCENARIO_PROPERTY));
     // "check" joins a server of the whole pack and looks at a lot: up to an hour.
-    private static final int TOTAL_TICK_LIMIT = 20 * ("check".equals(System.getProperty(SCENARIO_PROPERTY)) ? 3600 : AS_PLAYER || LONG_SCENARIO ? 1200 : 300);
+    private static final int TOTAL_TICK_LIMIT = 20 * (List.of("check", "repys31").contains(System.getProperty(SCENARIO_PROPERTY)) ? 3600 : AS_PLAYER || LONG_SCENARIO ? 1200 : 300);
     private static final int STEP_TICK_LIMIT = 20 * (AS_PLAYER ? 600 : 120);
+    /** One long run over the whole pack ("repys31"): a failed check is written down and the run goes on, the loading is too dear to repeat. */
+    private static final boolean SOFT = "repys31".equals(System.getProperty(SCENARIO_PROPERTY));
+    private static final int SOFT_STEP_LIMIT = 20 * 45;
+    private static final java.util.Map<String, Integer> OWN_LIMIT = new java.util.HashMap<>();
+    private static final List<String> SOFT_FAILS = new ArrayList<>();
     private static final int REPYS_MIN_QUESTS = 2000;
     private static final UUID REPYS_PLAYER = UUID.fromString("216ea99a-d6eb-45be-8a5b-3da7852588a5");
     private static final long STARTED_AT = System.currentTimeMillis();
@@ -155,6 +160,8 @@ public final class AutoTest {
             buildDockScenario();
         } else if ("repys".equals(scenario)) {
             RepysScenario.check();
+        } else if ("repys31".equals(scenario)) {
+            Repys31Scenario.build();
         } else if ("migrate".equals(scenario)) {
             MigrateScenario.check();
         } else if ("items".equals(scenario)) {
@@ -2887,6 +2894,12 @@ public final class AutoTest {
         STEPS.add(new Step(name, condition, () -> {}, 0));
     }
 
+    /** A check with its own patience, in ticks (the soft run waits 45 seconds for the others). */
+    static void expect(String name, int ticks, BooleanSupplier condition) {
+        OWN_LIMIT.put(name, ticks);
+        expect(name, condition);
+    }
+
     static void openWorld() {
         // A fresh game directory opens the accessibility onboarding instead of the title screen.
         STEPS.add(new Step("open world", () -> mc().screen != null && mc().level == null && mc().getOverlay() == null && total > 40, () -> {
@@ -2912,6 +2925,10 @@ public final class AutoTest {
         }, 20));
         STEPS.add(new Step("world loaded", () -> {
             skipBackupQuestion();
+            if (SOFT && mc().player != null && mc().level != null && mc().screen != null && ++overWorld > 200) {
+                softFail("a window opened by itself in the new world: " + mc().screen.getClass().getName());
+                mc().setScreen(null);
+            }
             return mc().player != null && mc().level != null && mc().screen == null;
         }, AutoTest::cleanWorld, 40));
     }
@@ -2964,6 +2981,13 @@ public final class AutoTest {
         }
     }
 
+    private static int overWorld;
+
+    private static void softFail(String reason) {
+        SOFT_FAILS.add(reason);
+        LOGGER.error("[autotest] SOFT FAIL: {}", reason);
+    }
+
     private static void tick() {
         if (finished) {
             return;
@@ -2983,9 +3007,16 @@ public final class AutoTest {
             return;
         }
         if (!isReady(step)) {
-            if (++stuck > STEP_TICK_LIMIT) {
-                fail("step timed out: " + step.name);
+            boolean skip = SOFT && index >= 2 && stuck > OWN_LIMIT.getOrDefault(step.name, SOFT_STEP_LIMIT);
+            if (!skip) {
+                if (++stuck > (SOFT ? 20 * 1800 : STEP_TICK_LIMIT)) {
+                    fail("step timed out: " + step.name);
+                }
+                return;
             }
+            softFail(step.name);
+            stuck = 0;
+            next();
             return;
         }
         stuck = 0;
@@ -2995,11 +3026,21 @@ public final class AutoTest {
         } catch (RuntimeException e) {
             LOGGER.error("[autotest] step failed: {}", step.name, e);
             fail("step threw: " + step.name);
-            return;
+            if (!SOFT) {
+                return;
+            }
         }
         wait = step.waitAfter;
+        next();
+    }
+
+    private static void next() {
         if (!finished && ++index >= STEPS.size()) {
-            LOGGER.info("[autotest] PASS: {}", scenario);
+            if (SOFT_FAILS.isEmpty()) {
+                LOGGER.info("[autotest] PASS: {}", scenario);
+            } else {
+                LOGGER.error("[autotest] {} of the checks failed: {}", SOFT_FAILS.size(), String.join("; ", SOFT_FAILS));
+            }
             finished = true;
             mc().stop();
         }
@@ -3014,6 +3055,10 @@ public final class AutoTest {
     }
 
     static void fail(String reason) {
+        if (SOFT && index >= 2 && !reason.startsWith("total time") && !reason.startsWith("step timed out")) {
+            softFail(reason);
+            return;
+        }
         LOGGER.error("[autotest] FAIL: {}", reason);
         finished = true;
         mc().stop();

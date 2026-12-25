@@ -108,7 +108,7 @@
   "rysquests.task.build_stage": "%s, stage %s",
   "rysquests.task.visit": "Visit: %s",
   "rysquests.task.advancement": "Advancement: %s",
-  "rysquests.task.checkbox": "Click to confirm",
+  "rysquests.task.checkbox": "Read it and tick it in the book",
   "rysquests.import.done": "Imported from FTB Quests: %s chapters, %s quests, %s hidden until you check them; the report is in config/rysquests/import/import-report.md.",
   "rysquests.import.book_exists": "There is a quest book already. The import adds the FTB Quests quests to it and removes nothing of its own. To import anyway: %s",
   "rysquests.import.failed": "FTB Quests import failed: %s",

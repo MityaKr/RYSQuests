@@ -1849,11 +1849,16 @@ public final class MapCanvas {
             px = f.px(region.pts()[0]) + 19;
             py = f.py(region.pts()[1]) + 14;
         } else {
-            px = f.px(anchor.x());
-            py = f.py(anchor.y());
-            for (int i = 0; i < 6 && collides(px - w / 2, py - h / 2, w, h); i++) {
-                py += 21;
+            float ax = f.px(anchor.x());
+            float ay = Math.max(f.py(anchor.y()), vy + 12);
+            // an epoch's plate over the corner: the nearest free spot of the same chapter, never outside it
+            float[] spot = NumberSpot.near(ax, ay, (x, y) -> y >= vy + 12 && !collides(x - w / 2, y - h / 2, w, h),
+                    (x, y) -> region.contains((float) (anchor.x() + (x - ax) / f.s), (float) (anchor.y() + (y - ay) / f.s)));
+            if (spot == null) {
+                return false;
             }
+            px = spot[0];
+            py = spot[1];
         }
         py = Math.max(py, vy + 12);
         byte st = chapterState[c];

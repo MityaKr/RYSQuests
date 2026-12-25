@@ -155,10 +155,13 @@ final class RepysScenario {
         step("match the window of the mockups", () -> {
             mc().getWindow().setWindowed(1280, 800);
             mc().options.guiScale().set(2);
-            mc().options.languageCode = "ru_ru";
-            mc().getLanguageManager().setSelected("ru_ru");
             mc().resizeDisplay();
-            mc().reloadResourcePacks();
+            // reading the resources of the whole pack again takes minutes: only when the language is another one
+            if (!"ru_ru".equals(mc().getLanguageManager().getSelected())) {
+                mc().options.languageCode = "ru_ru";
+                mc().getLanguageManager().setSelected("ru_ru");
+                mc().reloadResourcePacks();
+            }
         }, 60);
         expect("language applied", () -> mc().getOverlay() == null);
     }
@@ -177,6 +180,12 @@ final class RepysScenario {
     // --- repys ---
 
     static void check() {
+        check(() -> {
+        });
+    }
+
+    /** @param fresh steps for a player who has done nothing yet, before the scenario gives him the first epoch */
+    static void check(Runnable fresh) {
         listen();
         openWorld();
         expect("the RepYS book reached the client", () -> ClientBook.current().quests().size() > 1300);
@@ -184,6 +193,7 @@ final class RepysScenario {
         logReport("repys");
         expect("the baked layout came with the book", () -> ClientBook.current().layout().isPresent());
         expect("no stale layout", () -> BookHolder.current().report().issues().stream().noneMatch(issue -> issue.code().equals("layout_stale")));
+        fresh.run();
         progress();
 
         step("as a player", () -> {

@@ -131,6 +131,15 @@ neoForge {
             // repys: the whole book as a player and as an operator; upgrade_new: a world of RYSQuests 0.1.0 opened on this one.
             systemProperty 'rysquests.autotest', project.findProperty('autotest') ?: 'repys'
             systemProperty 'rysquests.autotest.world', project.findProperty('world') ?: ''
+            if (project.findProperty('autotest') == 'repys31') {
+                // the whole family in one loading: RYSIndex's own autotest runs in the same world (its -autotest jar lies in the run's mods)
+                systemProperty 'rysindex.autotest', 'big'
+                systemProperty 'rysindex.autotest.join', 'true'
+                systemProperty 'rysindex.autotest.treeShots', 'true'
+                systemProperty 'rysindex.autotest.trees', project.findProperty('trees') ?: 'ae2:logic_processor,create:precision_mechanism,create:brass_casing,mekanism:steel_casing,minecraft:leather,minecraft:bone_meal,ae2:controller,@repys:kinetic_foundry'
+                systemProperty 'rysindex.autotest.rates', project.findProperty('rates') ?: 'ae2:logic_processor,create:precision_mechanism'
+                systemProperty 'rysindex.autotest.cards', project.findProperty('cards') ?: 'create:precision_mechanism,kubejs:neural_matrix,ae2:logic_processor,@repys:kinetic_foundry,functionalstorage:oak_1,mekanism:advanced_smelting_factory'
+            }
             // The book of RepYS for the pack's kubejs, as _audit/book2/repys-data/CHANGES.md lays it out.
             systemProperty 'rysquests.autotest.repysData', project.findProperty('repysData') ?: project.file('../../_shared/_audit/book2/repys-data').absolutePath
             systemProperty 'rysquests.autotest.asPlayer', 'true'

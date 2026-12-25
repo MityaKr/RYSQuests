@@ -192,6 +192,12 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.44 (черновик, 25.12.2026):
+  - Номер главы на карте не уходит за край книги, если на его месте стоит название эпохи.
+  - У задачи-галочки подпись «Прочитай и отметь в книге»: на экране в мире было непонятно, что нажимать.
+  EN (draft):
+  - A chapter's number no longer leaves the map when an epoch's name stands in its place.
+  - A tick-box task says "Read it and tick it in the book": in the world it was unclear what to click.
 - 0.2.43 (черновик, 25.12.2026):
   - Перенос на новый UUID: если раньше ты играл один, а под новым ником уже в команде, твои задания войдут в прогресс команды, как при обычном вступлении. Взятые награды второй раз не выдаются, монеты остаются твоими. Показ перед переносом говорит об этом.
   - Награда, которую ты взял, а сборка убрала и потом вернула, остаётся взятой.
