@@ -9,6 +9,7 @@ import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 import works.repka.rysquests.data.Quest;
+import works.repka.rysquests.data.QuestShape;
 import works.repka.rysquests.data.TaskDef;
 import works.repka.rysquests.data.TestBooks;
 
@@ -52,27 +53,31 @@ class ReviewFixesTest {
                 + "\"rewards\":[{\"type\":\"rysquests:xp\",\"levels\":1},{\"type\":\"rysquests:item\",\"item\":\"minecraft:apple\",\"count\":1}]}");
     }
 
+    private static QuestShape shape(Quest quest) {
+        return QuestShape.of(quest, JsonOps.INSTANCE);
+    }
+
     @Test
     void reorderedTasksKeepTheirOwnProgress() {
         Quest before = withTasks(STONE, DIRT, CHECK);
         Quest after = withTasks(CHECK, STONE, DIRT);
         QuestProgress progress = new QuestProgress(List.of(10, 3, 1), 0, List.of());
-        QuestProgress moved = ProgressRemap.apply(progress, ProgressRemap.between(before, after));
+        QuestProgress moved = ProgressRemap.apply(progress, ProgressRemap.between(shape(before), shape(after)));
         assertEquals(List.of(1, 10, 3), moved.tasks());
     }
 
     @Test
     void anAddedTaskStartsAtZeroAndARemovedOneTakesNothingWithIt() {
         QuestProgress progress = new QuestProgress(List.of(10, 3), 0, List.of());
-        assertEquals(List.of(0, 10, 3), ProgressRemap.apply(progress, ProgressRemap.between(withTasks(STONE, DIRT), withTasks(CHECK, STONE, DIRT))).tasks());
-        assertEquals(List.of(3), ProgressRemap.apply(progress, ProgressRemap.between(withTasks(STONE, DIRT), withTasks(DIRT))).tasks());
+        assertEquals(List.of(0, 10, 3), ProgressRemap.apply(progress, ProgressRemap.between(shape(withTasks(STONE, DIRT)), shape(withTasks(CHECK, STONE, DIRT)))).tasks());
+        assertEquals(List.of(3), ProgressRemap.apply(progress, ProgressRemap.between(shape(withTasks(STONE, DIRT)), shape(withTasks(DIRT)))).tasks());
     }
 
     @Test
     void aTaskChangedInPlaceKeepsWhatWasDone() {
         QuestProgress progress = new QuestProgress(List.of(10, 3), 0, List.of());
         Quest after = withTasks(STONE.replace("16", "32"), DIRT);
-        assertEquals(List.of(10, 3), ProgressRemap.apply(progress, ProgressRemap.between(withTasks(STONE, DIRT), after)).tasks());
+        assertEquals(List.of(10, 3), ProgressRemap.apply(progress, ProgressRemap.between(shape(withTasks(STONE, DIRT)), shape(after))).tasks());
     }
 
     @Test
@@ -81,14 +86,14 @@ class ReviewFixesTest {
         Quest after = quest("{\"id\":\"t:q\",\"title\":\"q\",\"tasks\":[" + STONE + "],"
                 + "\"rewards\":[{\"type\":\"rysquests:item\",\"item\":\"minecraft:apple\",\"count\":1},{\"type\":\"rysquests:xp\",\"levels\":1}]}");
         QuestProgress claimedXp = new QuestProgress(List.of(16), 5, List.of(0));
-        QuestProgress moved = ProgressRemap.apply(claimedXp, ProgressRemap.between(before, after));
+        QuestProgress moved = ProgressRemap.apply(claimedXp, ProgressRemap.between(shape(before), shape(after)));
         assertEquals(List.of(1), moved.claimed(), "the experience moved to the second place and stays taken");
         assertEquals(5, moved.completedAt());
     }
 
     @Test
     void anUnchangedQuestIsLeftAlone() {
-        assertTrue(ProgressRemap.between(withTasks(STONE, DIRT), withTasks(STONE, DIRT)).identity());
-        assertTrue(!ProgressRemap.between(withTasks(STONE, DIRT), withTasks(DIRT, STONE)).identity());
+        assertTrue(ProgressRemap.between(shape(withTasks(STONE, DIRT)), shape(withTasks(STONE, DIRT))).identity());
+        assertTrue(!ProgressRemap.between(shape(withTasks(STONE, DIRT)), shape(withTasks(DIRT, STONE))).identity());
     }
 }

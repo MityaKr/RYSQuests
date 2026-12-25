@@ -64,6 +64,12 @@ final class CardsView implements BookView {
         return card.icon().map(TaskText::stackOf).orElse(ItemStack.EMPTY);
     }
 
+    /** Left of the panel, so that neither the book's line nor a notice covers it. */
+    @Override
+    public int[] messageArea(int x, int y, int w, int h) {
+        return new int[] {x, y, panelLeft - x, h};
+    }
+
     @Override
     public void render(Ui ui, int x, int y, int w, int h) {
         if (!(BookState.customSection() instanceof CardsSection section)) {

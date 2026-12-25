@@ -393,6 +393,15 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
         }
     }
 
+    /** The part of the page beside its panels this frame, in mockup pixels, or null for a page that names none. */
+    private int @Nullable [] free;
+
+    /** A notice that finds no room around the window stands over the page's middle, never on the panel at its right (RYSCore 1.33). */
+    @Override
+    protected int @Nullable [] noticeArea() {
+        return free == null ? null : BookView.noticeArea(free);
+    }
+
     private void drawBook(Ui ui, int x, int y, int w, int h) {
         BookView body = body();
         shown = body;
@@ -408,6 +417,7 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
         int bodyH = y + h - top;
         body.render(ui, x, top, w, bodyH);
         int[] area = body.messageArea(x, top, w, bodyH);
+        free = area;
         int[] line = area != null ? area : new int[] {x, top, w, bodyH};
         ui.aboveItems(() -> BookMessageLine.render(ui, line));
         if (!bare) {
@@ -801,12 +811,12 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
 
     // --- hooks for the in-game autotest ---
 
-    /** Which body the book shows: "loading", "empty", "page" or the open tab's id. */
-    /** Items drawn last frame with their tooltip and recipe keys, in the book's coordinates: x, y, w, h, 1 for hover only. */
+    /** Items drawn last frame with their tooltip and recipe keys, in the book's coordinates: x, y, w, h, 1 for hover only, 2 in a text. */
     public static List<float[]> itemSpotsForTest() {
         return itemSpots;
     }
 
+    /** Which body the book shows: "loading", "empty", "page" or the open tab's id. */
     public static String bodyForTest() {
         if (!(Minecraft.getInstance().screen instanceof BookScreen screen)) {
             return "closed";
@@ -1105,6 +1115,16 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
     public static void selectGuideForTest(ResourceLocation id) {
         BookState.guide = id;
         BookState.openLibrary();
+    }
+
+    /** The middle of a guide's card in the library, in mockup pixels, or null when it is not drawn. */
+    public static float @Nullable [] guideCardForTest(ResourceLocation guide) {
+        return Minecraft.getInstance().screen instanceof BookScreen screen ? screen.guidesTab().library.cardForTest(guide) : null;
+    }
+
+    /** The middle of the first row in the list of the open guide's pages, in mockup pixels. */
+    public static float @Nullable [] guideFirstRowForTest() {
+        return Minecraft.getInstance().screen instanceof BookScreen screen ? screen.guidesTab().guidePage.firstRow : null;
     }
 
     public static int guidePageForTest() {

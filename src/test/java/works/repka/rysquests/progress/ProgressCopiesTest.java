@@ -1,0 +1,93 @@
+package works.repka.rysquests.progress;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Stream;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Copies of the saved progress before an update or a changed book: whole, three of a kind, and nobody else's file is touched. */
+class ProgressCopiesTest {
+    @TempDir
+    Path folder;
+
+    @BeforeAll
+    static void version() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+    }
+
+    private Path file() {
+        return folder.resolve("rysquests_progress.dat");
+    }
+
+    private List<String> names(String part) throws IOException {
+        try (Stream<Path> files = Files.list(folder)) {
+            return files.map(path -> path.getFileName().toString()).filter(name -> name.contains(part)).sorted().toList();
+        }
+    }
+
+    private void copy(String kind, String text) throws Exception {
+        ProgressCopies.write(file(), kind, "0.2.42", temporary -> Files.writeString(temporary, text));
+        Thread.sleep(2); // the stamp counts milliseconds
+    }
+
+    @Test
+    void theLastThreeOfEachKindStay() throws Exception {
+        Files.writeString(folder.resolve("rysquests_progress.backup-1.dat"), "a migration's");
+        Files.writeString(folder.resolve("rysquests_progress.before-update-mine.dat"), "the owner's");
+        for (int i = 0; i < 5; i++) {
+            copy(ProgressCopies.UPDATE, "update " + i);
+        }
+        copy(ProgressCopies.BOOK, "book");
+
+        List<String> updates = names("before-update-2");
+        assertEquals(3, updates.size());
+        assertEquals("update 2", Files.readString(folder.resolve(updates.getFirst())));
+        assertEquals("update 4", Files.readString(folder.resolve(updates.getLast())));
+        assertTrue(updates.getLast().endsWith("-v0.2.42.dat"));
+        assertEquals(1, names("before-book-").size());
+        assertEquals(1, names("backup-1").size());
+        assertEquals(1, names("before-update-mine").size());
+        assertEquals(0, names(".tmp").size());
+    }
+
+    @Test
+    void aFailedCopyLeavesTheOthersAlone() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            copy(ProgressCopies.UPDATE, "update " + i);
+        }
+
+        ProgressCopies.write(file(), ProgressCopies.UPDATE, "0.2.42", temporary -> {
+            throw new IOException("disk full");
+        });
+
+        assertEquals(3, names("before-update-").size());
+    }
+
+    @Test
+    void aCopyIsReadWhenPutInPlace() throws Exception {
+        ProgressStore store = new ProgressStore();
+        UUID player = UUID.randomUUID();
+        ResourceLocation quest = ResourceLocation.parse("t:q");
+        store.put(player, Map.of(quest, new QuestProgress(List.of(1), 5, List.of(0))));
+        CompoundTag root = store.fileTag(null);
+
+        ProgressCopies.write(file(), ProgressCopies.BOOK, "0.2.42", temporary -> NbtIo.writeCompressed(root, temporary));
+
+        CompoundTag read = NbtIo.readCompressed(folder.resolve(names("before-book-").getFirst()), NbtAccounter.unlimitedHeap());
+        assertTrue(read.contains("DataVersion"));
+        assertEquals(List.of(0), ProgressStore.load(read.getCompound("data"), null).get(player, quest).claimed());
+    }
+}

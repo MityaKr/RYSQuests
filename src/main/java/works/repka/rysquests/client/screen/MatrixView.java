@@ -81,6 +81,12 @@ final class MatrixView implements BookView {
         return Component.translatable(key, args).getString();
     }
 
+    /** Left of the panel, so that neither the book's line nor a notice covers it. */
+    @Override
+    public int[] messageArea(int x, int y, int w, int h) {
+        return new int[] {x, y, panelLeft - x, h};
+    }
+
     @Override
     public void render(Ui ui, int x, int y, int w, int h) {
         if (!(BookState.customSection() instanceof MatrixSection section)) {

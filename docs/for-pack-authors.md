@@ -261,6 +261,7 @@ ServerEvents.recipes(event => {
 | `/rysquests wallet get <игрок> <валюта>` | баланс; результат команды равен балансу, для `/execute` | чат |
 | `/rysquests wallet add\|take\|set <игроки> <валюта> <сумма>` | зачислить, списать (не больше, чем есть), поставить | чат, история игрока |
 | `/rysquests wallet treasury get\|add\|take\|set ...` | то же для казны команды игрока | чат |
+| `/rysquests wallet orphans`, `wallet orphans give <кошелёк> <игрок>` | кошельки команд, которых больше нет; передать команде игрока | чат |
 | `/rysquests shop reset <игроки> [сделка]` | сбросить лимиты магазина, личные и команды | чат |
 | `/rysquests title give\|take <игроки> <ключ>` | выдать или снять титул | чат |
 | `/rysquests achievement complete <игрок> <id> [уровень]` | засчитать, вместе с нижними уровнями; награды выдаются | чат |
@@ -269,7 +270,7 @@ ServerEvents.recipes(event => {
 | `/rysquests migrate --dry-run` | что изменят миграции | чат, `logs/rysquests-migrate.txt` |
 | `/rysquests migrate --apply` | применить, сначала бэкап | бэкап в `world/data/` |
 | `/rysquests progress <игрок> reset\|complete <квест>` | правка прогресса | |
-| `/rysquests team create\|invite <игрок>\|join\|leave` | команды игроков | |
+| `/rysquests team create\|invite <игрок>\|join\|leave` | команды игроков, только без RYSTeams | |
 
 Новые миграции применяются сами при старте мира и после `/reload`.
 

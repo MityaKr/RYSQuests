@@ -21,6 +21,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import works.repka.ryscore.team.TeamsApi;
 import works.repka.rysquests.data.ProgressMode;
 import works.repka.rysquests.data.Quest;
+import works.repka.rysquests.data.QuestShape;
 import works.repka.rysquests.data.ShopOffer;
 import works.repka.rysquests.migrate.MigrationEngine;
 import works.repka.rysquests.shop.ShopLimits;
@@ -48,10 +49,13 @@ public final class ProgressStore extends SavedData {
     private static final String SETTLED_ROUNDS = "settled_rounds";
     private static final String DELIVERIES = "deliveries";
     private static final String COUNTERS = "counters";
+    private static final String SHAPES = "shapes";
+    private static final String WRITTEN_BY = "mod_version";
+    private static final String MOVED = "moved_players";
     private static final int HISTORY_LINES = 30;
     /** How many settled rounds of a quest are remembered for a player: a copy of an older one has long been played on. */
     static final int SETTLED_KEPT = 32;
-    private static final UUID SERVER_TEAM = new UUID(0, 0);
+    static final UUID SERVER_TEAM = new UUID(0, 0);
 
     private static final Codec<Map<UUID, Map<ResourceLocation, QuestProgress>>> CODEC = Codec.unboundedMap(
             UUIDUtil.STRING_CODEC, Codec.unboundedMap(ResourceLocation.CODEC, QuestProgress.CODEC));
@@ -107,6 +111,12 @@ public final class ProgressStore extends SavedData {
     private final DeliveryLedger deliveries = new DeliveryLedger(this::setDirty);
     /** Named counters of owners of progress (task 8.4 of the Engine of Destruction): what counter tasks read, set by code. */
     private final Map<UUID, Map<ResourceLocation, Long>> counters = new HashMap<>();
+    /** The lists of tasks and rewards the numbers of all these records belong to (ADR-77). */
+    private final ProgressShapes shapes = new ProgressShapes();
+    /** Players whose UUID changed, by the old one: blocks in unloaded chunks still name it (ADR-80). */
+    private final Map<UUID, Moved> moved = new HashMap<>();
+    /** The version of the mod that last had this world; empty before 0.2.42, which did not say. */
+    private String writtenBy = "";
 
     /**
      * One operation with money.
@@ -133,6 +143,14 @@ public final class ProgressStore extends SavedData {
         public ShopLine(long time, long delta, String currency, String ref, int times) {
             this(time, delta, currency, ref, times, false);
         }
+    }
+
+    /** @param at when, in milliseconds: a block claimed later is not meant */
+    private record Moved(UUID to, long at) {
+        static final Codec<Map<UUID, Moved>> CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, RecordCodecBuilder.create(instance -> instance.group(
+                UUIDUtil.STRING_CODEC.fieldOf("to").forGetter(Moved::to),
+                Codec.LONG.fieldOf("at").forGetter(Moved::at)
+        ).apply(instance, Moved::new)));
     }
 
     public static ProgressStore get(MinecraftServer server) {
@@ -201,6 +219,13 @@ public final class ProgressStore extends SavedData {
         if (tag.contains(COUNTERS)) {
             COUNTERS_CODEC.parse(NbtOps.INSTANCE, tag.get(COUNTERS)).resultOrPartial(LOGGER::error).ifPresent(saved -> saved.forEach((owner, values) -> store.counters.put(owner, new HashMap<>(values))));
         }
+        if (tag.contains(SHAPES)) {
+            ProgressShapes.Saved.CODEC.parse(NbtOps.INSTANCE, tag.get(SHAPES)).resultOrPartial(LOGGER::error).ifPresent(store.shapes::load);
+        }
+        store.writtenBy = tag.getString(WRITTEN_BY);
+        if (tag.contains(MOVED)) {
+            Moved.CODEC.parse(NbtOps.INSTANCE, tag.get(MOVED)).resultOrPartial(LOGGER::error).ifPresent(store.moved::putAll);
+        }
         return store;
     }
 
@@ -233,6 +258,11 @@ public final class ProgressStore extends SavedData {
         }
         tag.put(DELIVERIES, DeliveryLedger.CODEC.encodeStart(NbtOps.INSTANCE, deliveries.saved()).getOrThrow());
         tag.put(COUNTERS, COUNTERS_CODEC.encodeStart(NbtOps.INSTANCE, counters).getOrThrow());
+        tag.put(SHAPES, ProgressShapes.Saved.CODEC.encodeStart(NbtOps.INSTANCE, shapes.save(recordedQuests())).getOrThrow());
+        tag.putString(WRITTEN_BY, writtenBy);
+        if (!moved.isEmpty()) {
+            tag.put(MOVED, Moved.CODEC.encodeStart(NbtOps.INSTANCE, moved).getOrThrow());
+        }
         return tag;
     }
 
@@ -242,15 +272,69 @@ public final class ProgressStore extends SavedData {
      * the family's migration marks it done. The store stays dirty, so the world's own save writes it again.
      */
     public void writeNow(MinecraftServer server) throws java.io.IOException {
-        java.nio.file.Path file = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("data").resolve(NAME + ".dat");
-        CompoundTag root = new CompoundTag();
-        root.put("data", save(new CompoundTag(), server.registryAccess()));
-        net.minecraft.nbt.NbtUtils.addCurrentDataVersion(root);
+        java.nio.file.Path file = file(server);
+        CompoundTag root = fileTag(server.registryAccess());
         java.nio.file.Files.createDirectories(file.getParent());
         java.nio.file.Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         net.minecraft.nbt.NbtIo.writeCompressed(root, tmp);
         java.nio.file.Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         setDirty();
+    }
+
+    /** Where the world keeps the store. */
+    static java.nio.file.Path file(MinecraftServer server) {
+        return server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("data").resolve(NAME + ".dat");
+    }
+
+    /** The store as its file holds it, a copy of its own that another thread may write. */
+    public CompoundTag fileTag(HolderLookup.Provider registries) {
+        CompoundTag root = new CompoundTag();
+        root.put("data", save(new CompoundTag(), registries));
+        net.minecraft.nbt.NbtUtils.addCurrentDataVersion(root);
+        return root;
+    }
+
+    String writtenBy() {
+        return writtenBy;
+    }
+
+    void setWrittenBy(String version) {
+        writtenBy = version;
+        setDirty();
+    }
+
+    /** The quests anyone has progress in, owed rounds included. */
+    private Set<ResourceLocation> recordedQuests() {
+        Set<ResourceLocation> recorded = new HashSet<>();
+        for (var rows : List.of(teams, owedRounds)) {
+            rows.values().forEach(row -> row.forEach((quest, progress) -> {
+                if (!progress.equals(QuestProgress.EMPTY)) {
+                    recorded.add(quest);
+                }
+            }));
+        }
+        return recorded;
+    }
+
+    /** What the book just loaded changes for this progress; nothing is touched yet. @param moves see {@link ProgressShapes#moves} */
+    ProgressShapes.Plan bookPlan(Map<ResourceLocation, QuestShape> book, Map<ResourceLocation, ResourceLocation> moves) {
+        return shapes.plan(book, moves, recordedQuests());
+    }
+
+    /**
+     * Moves every record to the new lists of its quest. Runs before the book's own migrations, which move records between ids.
+     *
+     * @param quests the quests of the book by the id a record is saved under, or null
+     */
+    void followBook(ProgressShapes.Plan plan, java.util.function.Function<ResourceLocation, Quest> quests) {
+        plan.moved().forEach((id, mapping) -> remapQuest(id, quests.apply(id), progress -> ProgressRemap.apply(progress, mapping)));
+    }
+
+    /** The numbers mean the lists of this book from now on. */
+    void adoptBook(Map<ResourceLocation, QuestShape> book) {
+        if (shapes.adopt(book, recordedQuests())) {
+            setDirty();
+        }
     }
 
     public java.util.Optional<ResourceLocation> lastChapter(UUID player) {
@@ -266,8 +350,12 @@ public final class ProgressStore extends SavedData {
         return true;
     }
 
-    /** Rewrites one quest's progress in every record that has it: teams, and the players' own records of claims. */
-    public void remapQuest(ResourceLocation quest, java.util.function.UnaryOperator<QuestProgress> change) {
+    /**
+     * Rewrites one quest's progress in every record that has it: teams, and the players' own records of claims.
+     *
+     * @param definition the quest as the book has it now
+     */
+    private void remapQuest(ResourceLocation quest, Quest definition, java.util.function.UnaryOperator<QuestProgress> change) {
         boolean changed = false;
         for (Map<ResourceLocation, QuestProgress> row : teams.values()) {
             QuestProgress before = row.get(quest);
@@ -277,11 +365,15 @@ public final class ProgressStore extends SavedData {
             }
         }
         // An owed round is the same kind of record, kept apart only until its rewards are taken.
-        for (Map<ResourceLocation, QuestProgress> row : owedRounds.values()) {
-            QuestProgress before = row.get(quest);
+        for (UUID player : List.copyOf(owedRounds.keySet())) {
+            QuestProgress before = owed(player, quest);
             if (before != null) {
-                row.put(quest, change.apply(before));
-                changed = true;
+                QuestProgress after = change.apply(before);
+                // A round with nothing left to take must not stand in front of the next one.
+                while (after != null && after.claimed().size() >= definition.rewards().size()) {
+                    after = TeamRewards.owedAfterClaim(definition, after, after.claimed());
+                }
+                setOwed(player, quest, after);
             }
         }
         if (changed) {
@@ -393,7 +485,7 @@ public final class ProgressStore extends SavedData {
         candidates.addAll(TeamsApi.get().members(team));
         candidates.addAll(members.keySet());
         candidates.remove(SERVER_TEAM);
-        return TeamRewards.roundMembers(candidates, team, player -> teamOf(player, mode), team.equals(members.get(team)));
+        return TeamRewards.roundMembers(candidates, team, player -> teamOf(player, mode), team.equals(ownTeam(team)) && !OwnTeams.replaced());
     }
 
     /**
@@ -504,6 +596,160 @@ public final class ProgressStore extends SavedData {
 
     public Map<String, Long> balances(UUID owner) {
         return wallets.getOrDefault(owner, Map.of());
+    }
+
+    /** Everyone whose wallet holds something, players and teams. */
+    Map<UUID, Map<String, Long>> filledWallets() {
+        Map<UUID, Map<String, Long>> filled = new HashMap<>();
+        wallets.forEach((owner, money) -> {
+            Map<String, Long> coins = new java.util.TreeMap<>(money);
+            coins.values().removeIf(amount -> amount <= 0);
+            if (!coins.isEmpty()) {
+                filled.put(owner, coins);
+            }
+        });
+        return filled;
+    }
+
+    /** Whether the save holds anything under this id that only a player has, never a team. */
+    boolean knowsPlayer(UUID id) {
+        return id.equals(SERVER_TEAM) || pinned.containsKey(id) || pinnedWays.containsKey(id) || guidePages.containsKey(id) || shopHistory.containsKey(id)
+                || lastChapters.containsKey(id) || titles.containsKey(id) || activeTitles.containsKey(id) || storyOff.contains(id)
+                || countedUsage.containsKey(id) || owedRounds.containsKey(id) || settledRounds.containsKey(id)
+                || members.containsKey(id) || members.containsValue(id)
+                || moved.containsKey(id) || moved.values().stream().anyMatch(move -> move.to().equals(id));
+    }
+
+    /**
+     * What lies under one player's id.
+     *
+     * @param quests done in their own record
+     * @param claims quests with rewards they took for themselves, alone or in a team
+     * @param other anything else of theirs
+     */
+    record Held(int quests, int claims, Map<String, Long> coins, int titles, int pins, boolean other) {
+    }
+
+    Held held(UUID player) {
+        java.util.Collection<QuestProgress> row = teams.getOrDefault(player, Map.of()).values();
+        boolean other = java.util.stream.Stream.<Map<UUID, ? extends Map<?, ?>>>of(archive, counters, owedRounds, settledRounds, shopUsage, countedUsage)
+                .anyMatch(table -> table.get(player) != null && !table.get(player).isEmpty())
+                || row.stream().anyMatch(progress -> !progress.equals(QuestProgress.EMPTY))
+                || !deliveries.all(player).isEmpty() || !shopHistory(player).isEmpty() || !guidePages(player).isEmpty()
+                || lastChapters.containsKey(player) || storyOff.contains(player) || members.containsKey(player) || members.containsValue(player);
+        return new Held((int) row.stream().filter(QuestProgress::completed).count(), (int) row.stream().filter(progress -> !progress.claimed().isEmpty()).count(),
+                filledWallets().getOrDefault(player, Map.of()), titles(player).size(), pinned(player).size() + pinnedWays(player).size(), other);
+    }
+
+    /**
+     * A player goes on under another UUID (ADR-80). What both have adds up as it does when a player joins a team with their progress:
+     * the better record of each quest, every reward either took, both wallets. Nothing stays under the old id.
+     *
+     * @param replace a choice only one of which can stand (the title worn, the last chapter) is the old id's even when the new has one
+     * @param progress whether progress, claims and shop limits move too; not while the old id is still in somebody's team, where they
+     *                 guard against taking a reward or buying a trade again
+     */
+    void movePlayer(UUID from, UUID to, boolean replace, boolean progress, long now) {
+        if (from.equals(to)) {
+            return;
+        }
+        if (progress) {
+            Map<ResourceLocation, QuestProgress> owed = new HashMap<>(owedRounds.getOrDefault(to, Map.of()));
+            owedRounds.getOrDefault(from, Map.of()).forEach((quest, round) -> owed.merge(quest, round, (mine, theirs) -> sameRounds(from, to, quest)
+                    ? TeamRewards.fewerOwed(mine, theirs) : TeamRewards.bothOwed(mine, theirs)));
+            owedRounds.remove(from);
+            if (!owed.isEmpty()) {
+                owedRounds.put(to, owed);
+            }
+            settledRounds.getOrDefault(from, Map.of()).forEach((quest, rounds) -> rounds.forEach(round -> settle(to, quest, round)));
+            settledRounds.remove(from);
+            moveRow(teams, from, to, MigrationEngine::best);
+            moveRow(archive, from, to, MigrationEngine::best);
+            moveRow(counters, from, to, Long::sum);
+            moveRow(shopUsage, from, to, ShopLimits.Usage::plus);
+            moveRow(countedUsage, from, to, ShopLimits.Usage::plus);
+            deliveries.move(from, to);
+        }
+        moveBalances(from, to);
+        List<ShopLine> lines = new ArrayList<>(shopHistory(from));
+        lines.addAll(shopHistory(to));
+        lines.sort(java.util.Comparator.comparingLong(ShopLine::time).reversed());
+        shopHistory.remove(from);
+        if (!lines.isEmpty()) {
+            shopHistory.put(to, new ArrayList<>(lines.subList(0, Math.min(HISTORY_LINES, lines.size()))));
+        }
+        openSummaries.remove(from);
+        openSummaries.remove(to);
+        moveSet(titles, from, to);
+        moveSet(guidePages, from, to);
+        moveList(pinned, from, to);
+        moveList(pinnedWays, from, to);
+        moveChoice(activeTitles, from, to, replace);
+        moveChoice(lastChapters, from, to, replace);
+        if (storyOff.remove(from)) {
+            storyOff.add(to);
+        }
+        // Teams of our own commands: the owner's id is the team's, and the others follow it.
+        members.replaceAll((player, team) -> team.equals(from) ? to : team);
+        moveChoice(members, from, to, replace);
+        moved.put(from, new Moved(to, now));
+        setDirty();
+    }
+
+    /** Whether two ids of one player were in one team at a time: a round one is done with, or owed, is then the other's too. */
+    private boolean sameRounds(UUID from, UUID to, ResourceLocation quest) {
+        List<Long> theirs = settledRounds.getOrDefault(from, Map.of()).getOrDefault(quest, List.of());
+        return settledRounds.getOrDefault(to, Map.of()).getOrDefault(quest, List.of()).stream().anyMatch(theirs::contains);
+    }
+
+    private static <K, V> void moveRow(Map<UUID, Map<K, V>> table, UUID from, UUID to, java.util.function.BinaryOperator<V> both) {
+        Map<K, V> row = table.remove(from);
+        if (row != null && !row.isEmpty()) {
+            Map<K, V> own = new HashMap<>(table.getOrDefault(to, Map.of()));
+            row.forEach((key, value) -> own.merge(key, value, both));
+            table.put(to, own);
+        }
+    }
+
+    private static <V> void moveSet(Map<UUID, Set<V>> table, UUID from, UUID to) {
+        Set<V> theirs = table.remove(from);
+        if (theirs != null) {
+            Set<V> all = new HashSet<>(table.getOrDefault(to, Set.of()));
+            all.addAll(theirs);
+            table.put(to, all);
+        }
+    }
+
+    private static <V> void moveList(Map<UUID, List<V>> table, UUID from, UUID to) {
+        List<V> theirs = table.remove(from);
+        if (theirs != null) {
+            Set<V> all = new java.util.LinkedHashSet<>(table.getOrDefault(to, List.of()));
+            all.addAll(theirs);
+            table.put(to, List.copyOf(all));
+        }
+    }
+
+    private static <V> void moveChoice(Map<UUID, V> table, UUID from, UUID to, boolean replace) {
+        V theirs = table.remove(from);
+        if (theirs != null && (replace || !table.containsKey(to))) {
+            table.put(to, theirs);
+        }
+    }
+
+    /**
+     * Who a block's owner is now. @param since when the block was claimed, 0 when it does not say
+     *
+     * @return the same id for whoever did not move after that
+     */
+    public UUID movedTo(UUID owner, long since) {
+        UUID now = owner;
+        long at = since;
+        // Later moves only, so moving there and back ends where it should and never goes round.
+        for (Moved move = moved.get(now); move != null && move.at() > at; move = moved.get(now)) {
+            now = move.to();
+            at = move.at();
+        }
+        return now;
     }
 
     public long balance(UUID owner, String currency) {
@@ -757,9 +1003,9 @@ public final class ProgressStore extends SavedData {
             case SOLO -> player;
             case SERVER -> SERVER_TEAM;
             case TEAM -> {
-                // A team mod, when installed, decides. Our own commands only apply without one.
+                // A team mod, when installed, decides, also when it says "alone". Our own commands only apply without one (ADR-78).
                 UUID shared = TeamsApi.get().teamOf(player);
-                yield shared.equals(player) ? members.getOrDefault(player, player) : shared;
+                yield shared.equals(player) && !OwnTeams.replaced() ? members.getOrDefault(player, player) : shared;
             }
         };
     }
@@ -828,7 +1074,13 @@ public final class ProgressStore extends SavedData {
 
     /** Players in a team made with our own commands. */
     public int memberCount(UUID team) {
-        return (int) members.values().stream().filter(team::equals).count();
+        return OwnTeams.replaced() ? 0 : (int) members.values().stream().filter(team::equals).count();
+    }
+
+    /** The team of our own commands a player is written into, by its owner's id, whether or not it counts now. */
+    @Nullable
+    UUID ownTeam(UUID player) {
+        return members.get(player);
     }
 
     public void setTeam(UUID player, UUID team) {

@@ -56,6 +56,8 @@ public final class Dispenser {
 
     private @Nullable UUID owner;
     private String ownerName = "";
+    /** When the owner became it, in milliseconds; 0 for a block from before 0.2.42. */
+    private long ownerSince;
     private DispenserSettings settings = DispenserSettings.DEFAULT;
     private Runnable changed = () -> {
     };
@@ -108,6 +110,10 @@ public final class Dispenser {
         return owner;
     }
 
+    public long ownerSince() {
+        return ownerSince;
+    }
+
     public String ownerName() {
         return ownerName;
     }
@@ -115,6 +121,7 @@ public final class Dispenser {
     public void setOwner(UUID owner, String name) {
         this.owner = owner;
         this.ownerName = name;
+        this.ownerSince = System.currentTimeMillis();
     }
 
     /** Told whenever the own slot changes, by the block or by a pipe: the world saves the block and the comparator looks again. */
@@ -353,6 +360,7 @@ public final class Dispenser {
         if (owner != null) {
             tag.putUUID("owner", owner);
             tag.putString("owner_name", ownerName);
+            tag.putLong("owner_since", ownerSince);
         }
         settings.offer().ifPresent(id -> tag.putString("offer", id.toString()));
         tag.putBoolean("treasury", settings.treasury());
@@ -376,6 +384,7 @@ public final class Dispenser {
     public void load(CompoundTag tag, HolderLookup.Provider registries) {
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         ownerName = tag.getString("owner_name");
+        ownerSince = tag.getLong("owner_since");
         Optional<ResourceLocation> offer = tag.contains("offer") ? Optional.ofNullable(ResourceLocation.tryParse(tag.getString("offer"))) : Optional.empty();
         Optional<Direction> output = Optional.ofNullable(Direction.byName(tag.getString("output")));
         settings = new DispenserSettings(offer, tag.getBoolean("treasury"), output, tag.getBoolean("budget_on"), tag.getLong("budget"), tag.getBoolean("reserve_on"),

@@ -34,6 +34,8 @@ public final class Receiver {
 
     private @Nullable UUID owner;
     private String ownerName = "";
+    /** When the owner became it, in milliseconds; 0 for a block from before 0.2.42. */
+    private long ownerSince;
     private ResourceLocation program = ReceiverPrograms.SELL.id();
     private @Nullable ResourceLocation offer;
     private boolean treasury;
@@ -55,6 +57,10 @@ public final class Receiver {
         return owner;
     }
 
+    public long ownerSince() {
+        return ownerSince;
+    }
+
     public String ownerName() {
         return ownerName;
     }
@@ -62,6 +68,7 @@ public final class Receiver {
     public void setOwner(UUID owner, String name) {
         this.owner = owner;
         this.ownerName = name;
+        this.ownerSince = System.currentTimeMillis();
     }
 
     public ResourceLocation programId() {
@@ -302,6 +309,7 @@ public final class Receiver {
         if (owner != null) {
             tag.putUUID("owner", owner);
             tag.putString("owner_name", ownerName);
+            tag.putLong("owner_since", ownerSince);
         }
         tag.putString("program", program.toString());
         if (offer != null) {
@@ -324,6 +332,7 @@ public final class Receiver {
     public void load(CompoundTag tag) {
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         ownerName = tag.getString("owner_name");
+        ownerSince = tag.getLong("owner_since");
         ResourceLocation saved = ResourceLocation.tryParse(tag.getString("program"));
         program = saved != null ? saved : ReceiverPrograms.SELL.id();
         offer = tag.contains("offer") ? ResourceLocation.tryParse(tag.getString("offer")) : null;

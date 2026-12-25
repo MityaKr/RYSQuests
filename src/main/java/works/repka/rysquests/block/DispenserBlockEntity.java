@@ -2,6 +2,7 @@ package works.repka.rysquests.block;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -23,6 +24,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 import works.repka.rysquests.data.BookHolder;
+import works.repka.rysquests.progress.ProgressStore;
 import works.repka.rysquests.data.ShopOffer;
 import works.repka.rysquests.shop.ShopService;
 
@@ -55,10 +57,26 @@ public final class DispenserBlockEntity extends BlockEntity implements MenuProvi
     }
 
     private @Nullable ReceiverMarket market() {
-        if (market == null && level instanceof ServerLevel server) {
-            market = ReceiverMarket.of(server.getServer());
+        if (level instanceof ServerLevel server) {
+            if (market == null) {
+                market = ReceiverMarket.of(server.getServer());
+            }
+            followOwner(server);
         }
         return market;
+    }
+
+    /** The owner goes by another UUID now (ADR-80): the block, which may have been unloaded at the time, goes with them. */
+    private void followOwner(ServerLevel server) {
+        UUID owner = dispenser.owner();
+        if (owner == null) {
+            return;
+        }
+        UUID now = ProgressStore.get(server.getServer()).movedTo(owner, dispenser.ownerSince());
+        if (!now.equals(owner)) {
+            dispenser.setOwner(now, dispenser.ownerName());
+            setChanged();
+        }
     }
 
     // --- once a second ---

@@ -835,11 +835,12 @@ python tools/rysquests_check.py <корень пака> --registry logs/rysquest
 | `/rysquests wallet get <игрок> <валюта>` | баланс; результат команды равен балансу, удобно для `/execute` |
 | `/rysquests wallet add\|take\|set <игроки> <валюта> <сумма>` | зачислить, списать (не больше, чем есть), поставить |
 | `/rysquests wallet treasury get\|add\|take\|set ...` | то же для казны команды игрока |
+| `/rysquests wallet orphans`, `wallet orphans give <кошелёк> <игрок>` | кошельки команд, которых больше нет; передать команде игрока |
 | `/rysquests shop reset <игроки> [сделка]` | сбросить лимиты, личные и команды |
 | `/rysquests title give\|take <игроки> <ключ>` | выдать или снять титул |
 | `/rysquests achievement complete <игрок> <id> [уровень]` | засчитать вместе с нижними уровнями, награды выдаются |
 | `/rysquests achievement reset <игрок> <id> [уровень]` | сбросить вместе с верхними уровнями, выданное не забирается |
-| `/rysquests team create\|invite <игрок>\|join\|leave` | команды игроков |
+| `/rysquests team create\|invite <игрок>\|join\|leave` | команды игроков, только без RYSTeams |
 
 ## 21. Настройки и переводы
 

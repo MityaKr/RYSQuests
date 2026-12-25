@@ -772,15 +772,29 @@ public final class AutoTest {
         }), 1);
         step("open the book", () -> pressKey(GLFW.GLFW_KEY_K), 30);
         expect("book screen open", () -> mc().screen instanceof BookScreen);
-        step("click the guides on the rail", () -> mc().screen.mouseClicked(41.5, 95, GLFW.GLFW_MOUSE_BUTTON_LEFT), 5);
+        step("open the guides tab", () -> BookScreen.openTabForTest("guides"), 5);
         expect("the library is open", () -> BookScreen.inGuidesForTest() && BookScreen.guidePageForTest() == -1);
-        step("select the guide", () -> BookScreen.selectGuideForTest(furnace), 5);
         screenshot("guides_example_library");
-        step("click its first page", () -> mc().screen.mouseClicked(504, 72, GLFW.GLFW_MOUSE_BUTTON_LEFT), 15);
+        // The world is kept between runs: a card opens the first page not read yet, whichever it is this time.
+        int[] unread = {0};
+        step("click the guide's card", () -> {
+            int first = 0;
+            while (first < 3 && isRead(furnace, first)) {
+                first++;
+            }
+            unread[0] = first % 3;
+            clickMiddle(BookScreen.guideCardForTest(furnace));
+        }, 15);
+        expect("the first unread page is open", () -> BookScreen.guidePageForTest() == unread[0]);
+        step("click the first page in the list", () -> clickMiddle(BookScreen.guideFirstRowForTest()), 15);
         expect("the page is open", () -> BookScreen.guidePageForTest() == 0);
         expect("the page counts as read", () -> isRead(furnace, 0));
         screenshot("guides_example_page");
-        step("click the item in the text", () -> mc().screen.mouseClicked(169.5, 56, GLFW.GLFW_MOUSE_BUTTON_LEFT), 3);
+        step("click the item in the text", () -> {
+            RECIPE_REQUESTS.clear();
+            BookScreen.itemSpotsForTest().stream().filter(spot -> spot[4] == 2).findFirst()
+                    .ifPresent(spot -> click(spot[0] + spot[2] / 2f, spot[1] + spot[3] / 2f));
+        }, 3);
         expect("the item opens its recipe", () -> RECIPE_REQUESTS.stream().anyMatch(stack -> stack.is(net.minecraft.world.item.Items.FURNACE)));
         step("turn the page", () -> pressKey(GLFW.GLFW_KEY_RIGHT), 40);
         expect("the next page is open", () -> BookScreen.guidePageForTest() == 1);
@@ -792,10 +806,10 @@ public final class AutoTest {
         step("back to the story", () -> {
             BookScreen.showStoryForTest();
             BookScreen.selectForTest(ResourceLocation.parse("example:01_start"), ResourceLocation.parse("example:start/first_furnace"));
-            BookScreen.showForTest(ViewMode.FLOW);
+            BookScreen.showForTest(ViewMode.LIST);
         }, 15);
         expect("the story is open", () -> !BookScreen.inGuidesForTest());
-        screenshot("guides_example_flow");
+        screenshot("guides_example_quest");
         ResourceLocation furnaceQuest = ResourceLocation.parse("example:start/first_furnace");
         step("press how it works", () -> BookScreen.openRefForTest(ClientBook.current().quests().get(furnaceQuest).guide().orElseThrow()), 10);
         step("pick another page in the list", () -> BookScreen.openGuideForTest(furnace, 1), 10);
@@ -806,6 +820,15 @@ public final class AutoTest {
         step("press Backspace again", () -> pressKey(GLFW.GLFW_KEY_BACKSPACE), 10);
         expect("back at the quest", () -> !BookScreen.inGuidesForTest() && furnaceQuest.equals(BookScreen.selectedQuestForTest()));
         step("close the book", () -> pressKey(GLFW.GLFW_KEY_ESCAPE), 8);
+    }
+
+    /** Clicks a place the book said it had drawn; one it had not fails the step after. */
+    private static void clickMiddle(float[] middle) {
+        if (middle != null) {
+            click(middle[0], middle[1]);
+        } else {
+            LOGGER.info("[autotest] nothing drawn to click");
+        }
     }
 
     private static boolean isRead(ResourceLocation guide, int page) {

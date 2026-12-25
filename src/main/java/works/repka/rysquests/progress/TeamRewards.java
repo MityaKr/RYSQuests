@@ -108,6 +108,22 @@ final class TeamRewards {
         return new QuestProgress(round.tasks(), round.completedAt(), List.copyOf(taken), 0, 0);
     }
 
+    /** Two records of what one player is owed of the same rounds: the one with less left, so that no round is paid twice. */
+    static QuestProgress fewerOwed(QuestProgress a, QuestProgress b) {
+        if (a.completedAt() != b.completedAt()) {
+            return a.completedAt() > b.completedAt() ? a : b;
+        }
+        Set<Integer> claimed = new java.util.TreeSet<>(a.claimed());
+        claimed.addAll(b.claimed());
+        return new QuestProgress(a.tasks(), a.completedAt(), List.copyOf(claimed), 0, Math.min(a.times(), b.times()));
+    }
+
+    /** What one player is owed of rounds done apart, under two ids: the older round first, all the others behind it. */
+    static QuestProgress bothOwed(QuestProgress a, QuestProgress b) {
+        QuestProgress first = a.completedAt() <= b.completedAt() ? a : b;
+        return new QuestProgress(first.tasks(), first.completedAt(), first.claimed(), 0, a.times() + b.times() + 1);
+    }
+
     /** What stays owed after the member took rewards of their owed round: the rest of it, the next owed round, or nothing. */
     @Nullable
     static QuestProgress owedAfterClaim(Quest quest, QuestProgress owed, List<Integer> claimed) {

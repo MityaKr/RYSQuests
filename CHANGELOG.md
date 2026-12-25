@@ -192,6 +192,24 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.42 (черновик, 25.12.2026):
+  - Когда сборка обновляет книгу и меняет список заданий или наград, твой прогресс остаётся при своих заданиях, а взятые награды не выдаются второй раз.
+  - Перед обновлением мода и перед большой правкой книги мир сохраняет копию прогресса рядом с файлом, по три последних.
+  - Операторам: `/rysquests wallet orphans` показывает кошельки команд, которых больше нет, и передаёт их команде игрока.
+  - Со стоящим RYSTeams команда `/rysquests team` больше не создаёт вторую, невидимую команду. Кто был в такой, при входе узнает, что изменилось.
+  - Сменился UUID: книга переезжает вместе с игроком по `/rys player move`. Прогресс, взятые награды, монеты, лимиты и история магазина, титулы, закрепы. Приёмники и раздатчики переходят к новому владельцу сами.
+  - Уведомления больше не закрывают правую панель книги.
+  - Копия прогресса, которую делает перенос квестов, теперь читается игрой, если положить её на место файла.
+  - Нужен RYSCore 1.34.0 или новее.
+  EN (draft):
+  - When a pack updates its book and changes the list of tasks or rewards, your progress stays with its own tasks, and rewards you took are not given again.
+  - Before an update of the mod and before a big change of the book the world keeps a copy of the progress beside the file, the last three of each.
+  - For operators: `/rysquests wallet orphans` lists the wallets of teams that are gone and hands them to a player's team.
+  - With RYSTeams installed `/rysquests team` no longer makes a second, invisible team. Whoever was in one is told what changed when they join.
+  - A changed UUID: the book moves with the player on `/rys player move`. Progress, rewards taken, coins, shop limits and history, titles, pins. Receivers and dispensers go over to the new owner by themselves.
+  - Notices no longer cover the panel on the right of the book.
+  - The copy of the progress made before quests are migrated can now be read by the game when put in place of the file.
+  - Needs RYSCore 1.34.0 or newer.
 - 0.2.41 (черновик, 25.12.2026):
   - Повторяемый квест: награду за один и тот же круг ты получаешь один раз, даже если вышел из команды с копией прогресса и вернулся. Незабранные награды прошлых кругов остаются за тобой, как и раньше.
   - Награда «одному на команду» в повторяемом квесте достаётся одному: если её взял тот, кто закрыл круг, остальным она больше не приходит.

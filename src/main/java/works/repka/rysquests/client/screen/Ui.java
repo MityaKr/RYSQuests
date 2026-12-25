@@ -66,7 +66,7 @@ public final class Ui {
     /** A line under the game's tooltip of {@link #hoveredStack}: the chance of a random reward. */
     @Nullable
     Component hoveredNote;
-    /** Where items with a tooltip and the recipe keys were drawn this frame: x, y, w, h and 1 for hover only (autotest). */
+    /** Where items with a tooltip and the recipe keys were drawn this frame: x, y, w, h and 1 for hover only, 2 in a text (autotest). */
     final List<float[]> itemSpots = new java.util.ArrayList<>();
     /** Set while the rail of sections touches the window's left edge: the columns beside it have square corners there. */
     boolean squareLeft;

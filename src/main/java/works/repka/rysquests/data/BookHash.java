@@ -87,7 +87,7 @@ public final class BookHash {
         return Hashing.sha256().hashString(root.toString(), StandardCharsets.UTF_8).toString();
     }
 
-    private static <A> JsonElement canonical(Codec<A> codec, A value, DynamicOps<JsonElement> ops) {
+    static <A> JsonElement canonical(Codec<A> codec, A value, DynamicOps<JsonElement> ops) {
         return sortKeys(codec.encodeStart(ops, value).getOrThrow());
     }
 

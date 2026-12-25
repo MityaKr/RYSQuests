@@ -31,6 +31,7 @@ import works.repka.rysquests.data.BuildCheck;
 import works.repka.rysquests.data.Chapter;
 import works.repka.rysquests.data.ProgressMode;
 import works.repka.rysquests.data.Quest;
+import works.repka.rysquests.data.QuestShape;
 import works.repka.rysquests.data.QuestBook;
 import works.repka.rysquests.data.QuestOptions;
 import works.repka.rysquests.data.RequiresMode;
@@ -213,7 +214,7 @@ class BuildTaskTest {
         assertEquals(QuestStatus.CLAIMED, QuestLogic.status(after, id -> own), "a quest without rewards, done");
 
         // The same change made in the editor on a live server.
-        QuestProgress remapped = ProgressRemap.apply(own, ProgressRemap.between(before, after));
+        QuestProgress remapped = ProgressRemap.apply(own, ProgressRemap.between(QuestShape.of(before, JsonOps.INSTANCE), QuestShape.of(after, JsonOps.INSTANCE)));
         assertTrue(remapped.completed(), "the value of the replaced task goes, the completion does not");
     }
 

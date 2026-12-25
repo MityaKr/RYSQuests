@@ -20,6 +20,7 @@ import org.slf4j.LoggerFactory;
 import works.repka.rysquests.data.BookHolder;
 import works.repka.rysquests.migrate.MigrationEngine.Result;
 import works.repka.rysquests.migrate.MigrationEngine.State;
+import works.repka.rysquests.progress.BookFollower;
 import works.repka.rysquests.progress.ProgressService;
 import works.repka.rysquests.progress.ProgressStore;
 import works.repka.rysquests.progress.QuestProgress;
@@ -48,8 +49,24 @@ public final class MigrationRunner {
         return MigrationEngine.run(BookHolder.current().migrations(), state);
     }
 
-    /** Applies whatever is new. Runs when the world starts and after each reload. */
+    /**
+     * Brings the progress in line with the book: first the numbers of tasks and rewards follow the quests' new lists (ADR-77), then the
+     * book's migrations that are new. Runs when the world starts and after each reload.
+     */
     public static void applyNew(MinecraftServer server) {
+        BookHolder.Loaded loaded = BookHolder.current();
+        // A book that did not load says nothing about its quests.
+        boolean read = !loaded.book().quests().isEmpty();
+        if (read) {
+            BookFollower.follow(server, loaded);
+        }
+        migrate(server);
+        if (read) {
+            BookFollower.settled(server, loaded);
+        }
+    }
+
+    private static void migrate(MinecraftServer server) {
         Result result = run(snapshot(server));
         if (result.changed()) {
             commit(server, result);
@@ -68,9 +85,10 @@ public final class MigrationRunner {
     public static void backup(MinecraftServer server) {
         Path file = server.getWorldPath(LevelResource.ROOT).resolve("data").resolve("rysquests_progress.backup-" + System.currentTimeMillis() + ".dat");
         try {
-            CompoundTag tag = ProgressStore.get(server).save(new CompoundTag(), server.registryAccess());
+            // whole, as the game's own file: put in its place it is read
+            CompoundTag root = ProgressStore.get(server).fileTag(server.registryAccess());
             Files.createDirectories(file.getParent());
-            NbtIo.writeCompressed(tag, file);
+            NbtIo.writeCompressed(root, file);
         } catch (IOException e) {
             LOGGER.warn("Could not back up quest progress to {}", file, e);
         }

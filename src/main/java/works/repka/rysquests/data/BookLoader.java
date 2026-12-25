@@ -30,6 +30,7 @@ import org.slf4j.LoggerFactory;
 import works.repka.rysquests.data.BookReport.Issue;
 import works.repka.rysquests.data.BookReport.Severity;
 import works.repka.rysquests.editor.EditorFolder;
+import works.repka.rysquests.migrate.MigrationRunner;
 import works.repka.rysquests.network.BookSyncPayload;
 import works.repka.rysquests.progress.ProgressService;
 
@@ -64,7 +65,7 @@ public final class BookLoader extends SimplePreparableReloadListener<BookHolder.
         BookSyncPayload payload = new BookSyncPayload(book.hash(), BookSerializer.encode(book, registries));
         QuestBook shown = book.playerView();
         BookSyncPayload playerPayload = shown == book ? payload : new BookSyncPayload(book.hash(), BookSerializer.encode(shown, registries));
-        return new BookHolder.Loaded(book, result.report(), payload, playerPayload, raw.migrations());
+        return new BookHolder.Loaded(book, result.report(), payload, playerPayload, raw.migrations(), QuestShape.all(book, ops));
     }
 
     /**
@@ -77,6 +78,8 @@ public final class BookLoader extends SimplePreparableReloadListener<BookHolder.
         CompletableFuture.supplyAsync(() -> loader.prepare(server.getResourceManager(), InactiveProfiler.INSTANCE), Util.backgroundExecutor())
                 .thenAcceptAsync(loaded -> {
                     loader.apply(loaded, server.getResourceManager(), InactiveProfiler.INSTANCE);
+                    // as after a /reload: the progress follows its book before anyone is sent either
+                    MigrationRunner.applyNew(server);
                     for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                         PacketDistributor.sendToPlayer(player, loaded.payloadFor(player));
                         ProgressService.sendAll(player);

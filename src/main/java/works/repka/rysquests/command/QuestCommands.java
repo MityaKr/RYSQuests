@@ -27,9 +27,13 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.UuidArgument;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,6 +43,7 @@ import net.neoforged.fml.loading.FMLPaths;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import works.repka.ryscore.team.TeamsApi;
 import works.repka.rysquests.data.Achievement;
 import works.repka.rysquests.data.BookHolder;
 import works.repka.rysquests.data.BookReport;
@@ -62,6 +67,8 @@ import works.repka.rysquests.editor.EditorFolder;
 import works.repka.rysquests.migrate.MigrationEngine;
 import works.repka.rysquests.migrate.MigrationRunner;
 import works.repka.rysquests.progress.AchievementService;
+import works.repka.rysquests.progress.OrphanWallets;
+import works.repka.rysquests.progress.OwnTeams;
 import works.repka.rysquests.progress.ProgressService;
 import works.repka.rysquests.progress.ProgressStore;
 import works.repka.rysquests.progress.QuestProgress;
@@ -85,6 +92,9 @@ public final class QuestCommands {
     private static final SuggestionProvider<CommandSourceStack> QUESTS = (context, builder) -> SharedSuggestionProvider.suggestResource(BookHolder.current().book().quests().keySet(), builder);
     private static final SuggestionProvider<CommandSourceStack> CURRENCIES = (context, builder) -> SharedSuggestionProvider.suggest(currencies(), builder);
 
+    private static final SuggestionProvider<CommandSourceStack> ORPHANS = (context, builder) -> SharedSuggestionProvider.suggest(
+            OrphanWallets.teamsKnown() ? OrphanWallets.find(context.getSource().getServer()).stream().map(orphan -> orphan.owner().toString()) : Stream.empty(), builder);
+
     private QuestCommands() {
     }
 
@@ -106,12 +116,15 @@ public final class QuestCommands {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        if (!OwnTeams.replaced()) {
+            // With a team mod teams are made in its window (ADR-78); OwnTeams answers whoever types this anyway.
+            dispatcher.register(Commands.literal("rysquests").then(Commands.literal("team")
+                    .then(Commands.literal("create").executes(QuestCommands::teamCreate))
+                    .then(Commands.literal("invite").then(Commands.argument("player", EntityArgument.player()).executes(QuestCommands::teamInvite)))
+                    .then(Commands.literal("join").executes(QuestCommands::teamJoin))
+                    .then(Commands.literal("leave").executes(QuestCommands::teamLeave))));
+        }
         dispatcher.register(Commands.literal("rysquests")
-                .then(Commands.literal("team")
-                        .then(Commands.literal("create").executes(QuestCommands::teamCreate))
-                        .then(Commands.literal("invite").then(Commands.argument("player", EntityArgument.player()).executes(QuestCommands::teamInvite)))
-                        .then(Commands.literal("join").executes(QuestCommands::teamJoin))
-                        .then(Commands.literal("leave").executes(QuestCommands::teamLeave)))
                 .then(admin("migrate")
                         .then(Commands.literal("--dry-run").executes(context -> migrate(context, false)))
                         .then(Commands.literal("--apply").executes(context -> migrate(context, true))))
@@ -121,7 +134,10 @@ public final class QuestCommands {
                 .then(admin("reload").executes(QuestCommands::reload))
                 .then(admin("layout").then(Commands.literal("bake").executes(QuestCommands::layoutBake)))
                 .then(admin("validate").executes(QuestCommands::validate))
-                .then(walletBranch(admin("wallet"), false).then(walletBranch(Commands.literal("treasury"), true)))
+                .then(walletBranch(admin("wallet"), false).then(walletBranch(Commands.literal("treasury"), true))
+                        .then(Commands.literal("orphans").executes(QuestCommands::walletOrphans)
+                                .then(Commands.literal("give").then(Commands.argument("wallet", UuidArgument.uuid()).suggests(ORPHANS)
+                                        .then(Commands.argument("player", EntityArgument.player()).executes(QuestCommands::walletGive))))))
                 .then(admin("shop").then(Commands.literal("reset").then(Commands.argument("players", EntityArgument.players())
                         .executes(context -> shopReset(context, null))
                         .then(Commands.argument("offer", ResourceLocationArgument.id()).suggests(OFFERS)
@@ -336,6 +352,59 @@ public final class QuestCommands {
             }
         }
         return done;
+    }
+
+    /** The wallets of teams that are gone (ADR-79). @return how many there are */
+    private static int walletOrphans(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        if (!OrphanWallets.teamsKnown()) {
+            source.sendFailure(Component.translatable("rysquests.wallet.orphans.no_teams"));
+            return 0;
+        }
+        List<OrphanWallets.Orphan> orphans = OrphanWallets.find(source.getServer());
+        if (orphans.isEmpty()) {
+            source.sendSuccess(() -> Component.translatable("rysquests.wallet.orphans.none"), false);
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("rysquests.wallet.orphans.head", orphans.size()), false);
+        for (OrphanWallets.Orphan orphan : orphans) {
+            String give = "/rysquests wallet orphans give " + orphan.owner() + " ";
+            Component id = Component.literal(orphan.owner().toString()).withStyle(style -> style.withUnderlined(true)
+                    .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, give))
+                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(give))));
+            source.sendSuccess(() -> Component.translatable("rysquests.wallet.orphans.line", id, coins(orphan.coins())), false);
+            orphan.heir().ifPresent(heir -> source.sendSuccess(() -> Component.translatable("rysquests.wallet.orphans.heir",
+                    TeamsApi.get().name(heir.team()), heir.same(), heir.of()).withStyle(ChatFormatting.GRAY), false));
+        }
+        source.sendSuccess(() -> Component.translatable("rysquests.wallet.orphans.how"), false);
+        return orphans.size();
+    }
+
+    /** Hands a wallet nobody owns to the player's team, or to the player alone. Any other wallet is refused. */
+    private static int walletGive(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = EntityArgument.getPlayer(context, "player");
+        UUID owner = UuidArgument.getUuid(context, "wallet");
+        if (!OrphanWallets.teamsKnown()) {
+            source.sendFailure(Component.translatable("rysquests.wallet.orphans.no_teams"));
+            return 0;
+        }
+        if (OrphanWallets.find(source.getServer()).stream().noneMatch(orphan -> orphan.owner().equals(owner))) {
+            source.sendFailure(Component.translatable("rysquests.wallet.orphans.owned", owner.toString()));
+            return 0;
+        }
+        Map<String, Long> moved = ShopService.handOver(player, owner);
+        LOGGER.info("{} handed the wallet of {} to {}: {}", source.getTextName(), owner, player.getGameProfile().getName(), moved);
+        source.sendSuccess(() -> Component.translatable(ShopService.hasTreasury(player) ? "rysquests.wallet.orphans.given_team" : "rysquests.wallet.orphans.given",
+                player.getDisplayName(), coins(moved)), true);
+        return 1;
+    }
+
+    private static Component coins(Map<String, Long> coins) {
+        MutableComponent line = Component.empty();
+        coins.forEach((currency, amount) -> line.append(line.getSiblings().isEmpty() ? "" : ", ")
+                .append(Component.translatableWithFallback("rysquests.currency." + currency, currency)).append(": " + amount));
+        return line;
     }
 
     private static int shopReset(CommandContext<CommandSourceStack> context, @Nullable ResourceLocation offer) throws CommandSyntaxException {

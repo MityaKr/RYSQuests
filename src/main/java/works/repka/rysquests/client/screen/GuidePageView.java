@@ -150,6 +150,9 @@ final class GuidePageView implements BookView {
 
     // --- the column on the left ---
 
+    /** The middle of the first page's row, for the in-game tests to click. */
+    float @Nullable [] firstRow;
+
     private void renderSide(Ui ui, Guide guide, int current, int x, int y, int h) {
         SideList.plate(ui, x, y, h);
         float pen = y;
@@ -182,6 +185,9 @@ final class GuidePageView implements BookView {
         ui.clip(x, Math.round(listTop), SideList.WIDTH - 1, Math.round(y + h - listTop));
         float row = listTop - offset;
         for (int i = 0; i < guide.pages().size(); i++) {
+            if (i == 0) {
+                firstRow = new float[] {x + SideList.WIDTH / 2f, row + SideList.SUB_H / 2f};
+            }
             if (ui.rowVisible(row, SideList.SUB_H)) {
                 renderTocRow(ui, guide, i, i == current, x, row);
             }

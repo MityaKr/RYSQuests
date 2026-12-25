@@ -145,6 +145,13 @@ final class GuidesTab implements BookView {
         content().render(ui, x + SideList.WIDTH, y, w - SideList.WIDTH, h);
     }
 
+    @Nullable
+    @Override
+    public int[] messageArea(int x, int y, int w, int h) {
+        int sideW = ownColumn() || screen.compact() ? 0 : SideList.WIDTH;
+        return content().messageArea(x + sideW, y, w - sideW, h);
+    }
+
     @Override
     public void scroll(double mouseX, double mouseY, double amount) {
         if (!ownColumn() && !screen.compact() && mouseX < topicsRight) {

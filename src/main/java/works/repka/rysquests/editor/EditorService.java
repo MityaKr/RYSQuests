@@ -46,9 +46,6 @@ import works.repka.rysquests.network.MapFormPayload;
 import works.repka.rysquests.network.NewBookPayload;
 import works.repka.rysquests.network.PublishPayload;
 import works.repka.rysquests.network.QuestEditorSavePayload;
-import works.repka.rysquests.progress.ProgressRemap;
-import works.repka.rysquests.progress.ProgressService;
-import works.repka.rysquests.progress.ProgressStore;
 
 /** Saves what an author made in the book. Only operators may, and the server checks everything again. */
 public final class EditorService {
@@ -128,7 +125,6 @@ public final class EditorService {
                 EditorFiles.saveChapter(root, payload.chapter(), payload.chapterChanged(), payload.quests(), questFiles(resources), payload.language(), payload.texts(), ops, createPack);
                 server.execute(() -> {
                     LAST_SAVED_BY.put(chapterId, player.getGameProfile().getName());
-                    followTasks(server, before, payload.quests());
                     reloadBook(player, book -> book.chapters().containsKey(chapterId) && payload.quests().stream().allMatch(quest -> book.quests().containsKey(quest.id())), firstSave);
                 });
             } catch (EditorFiles.Rejected e) {
@@ -179,27 +175,6 @@ public final class EditorService {
                 server.execute(() -> reply(player, false, FAILED));
             }
         }, Util.ioPool());
-    }
-
-    /** Progress follows its own tasks and rewards when the editor moved, added or removed some (review C1). */
-    private static void followTasks(MinecraftServer server, QuestBook before, List<Quest> saved) {
-        ProgressStore store = ProgressStore.get(server);
-        boolean moved = false;
-        for (Quest quest : saved) {
-            Quest old = before.quests().get(quest.id());
-            if (old == null) {
-                continue;
-            }
-            ProgressRemap.Mapping mapping = ProgressRemap.between(old, quest);
-            if (!mapping.identity()) {
-                store.remapQuest(quest.id(), progress -> ProgressRemap.apply(progress, mapping));
-                LOGGER.debug("Moved progress of {} with {}", quest.id(), mapping);
-                moved = true;
-            }
-        }
-        if (moved) {
-            ProgressService.invalidateAll();
-        }
     }
 
     /** Opens the book to players or closes it again. Operators keep seeing it either way. */

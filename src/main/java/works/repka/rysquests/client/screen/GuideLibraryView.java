@@ -199,17 +199,26 @@ final class GuideLibraryView implements BookView {
 
     // --- the cards ---
 
+    /** The middles of the cards drawn last, for the in-game tests to click. */
+    private final java.util.Map<net.minecraft.resources.ResourceLocation, float[]> cards = new java.util.HashMap<>();
+
+    float @Nullable [] cardForTest(net.minecraft.resources.ResourceLocation guide) {
+        return cards.get(guide);
+    }
+
     private void renderGrid(Ui ui, List<Guide> shown, float x, float y, float w, float h, int columns) {
         float cardW = (w - (columns - 1) * CARD_GAP) / columns;
         int rows = (shown.size() + columns - 1) / columns;
         gridScroll.content(rows * CARD_H + Math.max(0, rows - 1) * CARD_GAP, Math.round(h));
         int offset = gridScroll.offset();
         ui.clip(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+        cards.clear();
         for (int i = 0; i < shown.size(); i++) {
             float cy = y + (i / columns) * (CARD_H + CARD_GAP) - offset;
             if (cy + CARD_H > y && cy < y + h) {
                 Guide guide = shown.get(i);
                 boolean locked = ClientProgress.isGuideLocked(guide.id());
+                cards.put(guide.id(), new float[] {x + (i % columns) * (cardW + CARD_GAP) + cardW / 2f, cy + CARD_H / 2f});
                 GridCard.of("").off(locked).onClick(locked ? null : () -> BookState.openGuide(guide, BookState.firstUnread(guide)))
                         .body((u, ix, iy, iw, ih) -> renderCard(u, guide, locked, ix, iy, iw, ih))
                         .render(ui, x + (i % columns) * (cardW + CARD_GAP), cy, cardW, CARD_H);

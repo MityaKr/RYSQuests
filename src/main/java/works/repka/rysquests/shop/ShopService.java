@@ -233,6 +233,21 @@ public final class ShopService {
         return true;
     }
 
+    /**
+     * An operator hands a wallet nobody owns any more to a player's team, or to the player when they have none.
+     *
+     * @return what moved, by currency
+     */
+    public static Map<String, Long> handOver(ServerPlayer player, UUID owner) {
+        ProgressStore store = ProgressStore.get(player.server);
+        boolean shared = inTeam(player);
+        Map<String, Long> moved = store.moveBalances(owner, team(player));
+        moved.forEach((currency, amount) -> store.addShopHistory(player.getUUID(),
+                new ProgressStore.ShopLine(System.currentTimeMillis(), amount, currency, ProgressStore.ShopLine.TRANSFER, 0, shared)));
+        sendToTeam(player);
+        return moved;
+    }
+
     /** @return the coins added. Takes items first in whole batches, so that nothing can be paid twice or lost. */
     public static long exchange(ServerPlayer player, String item, String currency, int items, long coins, boolean heldOnly) {
         if (items < 1 || coins < 1) {

@@ -76,4 +76,10 @@ interface BookView {
     default int[] messageArea(int x, int y, int w, int h) {
         return null;
     }
+
+    /** A {@link #messageArea} in GUI units, half of the mockup's, a little inside its edges: where RYSCore may stand a notice. */
+    static int[] noticeArea(int[] area) {
+        int margin = 6;
+        return new int[] {area[0] / 2 + margin, area[1] / 2 + margin, area[2] / 2 - margin * 2, area[3] / 2 - margin * 2};
+    }
 }

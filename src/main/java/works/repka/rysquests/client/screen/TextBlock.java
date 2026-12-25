@@ -291,6 +291,9 @@ final class TextBlock {
         Runnable click = word.click != null ? word.click : word.item.isEmpty() ? null : () -> onItem.accept(word.item);
         if (click != null) {
             ui.hit(x, y, word.width, look.lineHeight, click);
+            if (!word.icon.isEmpty() && !word.item.isEmpty()) {
+                ui.itemSpots.add(new float[] {x, y, word.width, look.lineHeight, 2});
+            }
         }
     }
 

@@ -3,6 +3,7 @@ package works.repka.rysquests.block;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 import works.repka.rysquests.data.BookHolder;
+import works.repka.rysquests.progress.ProgressStore;
 import works.repka.rysquests.data.ShopOffer;
 
 /**
@@ -81,10 +83,26 @@ public final class ReceiverBlockEntity extends BlockEntity implements MenuProvid
     }
 
     private @Nullable ReceiverMarket market() {
-        if (market == null && level instanceof ServerLevel server) {
-            market = ReceiverMarket.of(server.getServer());
+        if (level instanceof ServerLevel server) {
+            if (market == null) {
+                market = ReceiverMarket.of(server.getServer());
+            }
+            followOwner(server);
         }
         return market;
+    }
+
+    /** The owner goes by another UUID now (ADR-80): the block, which may have been unloaded at the time, goes with them. */
+    private void followOwner(ServerLevel server) {
+        UUID owner = receiver.owner();
+        if (owner == null) {
+            return;
+        }
+        UUID now = ProgressStore.get(server.getServer()).movedTo(owner, receiver.ownerSince());
+        if (!now.equals(owner)) {
+            receiver.setOwner(now, receiver.ownerName());
+            setChanged();
+        }
     }
 
     private long now() {

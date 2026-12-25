@@ -27,6 +27,9 @@ import works.repka.rysquests.migrate.MigrationRunner;
 import works.repka.rysquests.network.ModNetwork;
 import works.repka.rysquests.progress.AchievementService;
 import works.repka.rysquests.progress.BuildService;
+import works.repka.rysquests.progress.OrphanWallets;
+import works.repka.rysquests.progress.OwnTeams;
+import works.repka.rysquests.progress.ProgressCopies;
 import works.repka.rysquests.progress.ProgressService;
 import works.repka.rysquests.progress.TeamBridge;
 import works.repka.rysquests.reward.RewardTypes;
@@ -51,12 +54,25 @@ public final class RYSQuests {
         TeamBridge.register();
         works.repka.ryscore.quest.QuestsApi.provide(works.repka.rysquests.progress.QuestCounters.INSTANCE);
         works.repka.ryscore.builds.Builds.listen(new BuildService());
+        works.repka.ryscore.player.PlayerMoves.register(new works.repka.rysquests.progress.PlayerMove());
         works.repka.ryscore.migrate.Migrations.register(new works.repka.rysquests.integration.ftbq.QuestsMigration());
 
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(new BookLoader(event.getRegistryAccess())));
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> QuestCommands.register(event.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(RYSQuests::onDatapackSync);
-        NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> MigrationRunner.applyNew(event.getServer()));
+        String version = container.getModInfo().getVersion().toString();
+        NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
+            // before anything writes: the file on disk is still the other version's
+            ProgressCopies.beforeUpdate(event.getServer(), version);
+            MigrationRunner.applyNew(event.getServer());
+            OrphanWallets.report(event.getServer());
+        });
+        NeoForge.EVENT_BUS.addListener(OwnTeams::onCommand);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                OwnTeams.settle(player);
+            }
+        });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> ProgressService.onServerStopped());
         NeoForge.EVENT_BUS.addListener(RYSQuests::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(works.repka.rysquests.shop.ShopService::onServerTick);

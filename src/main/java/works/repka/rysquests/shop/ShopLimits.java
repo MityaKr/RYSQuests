@@ -15,6 +15,11 @@ public final class ShopLimits {
                 Codec.LONG.fieldOf("period").forGetter(Usage::period),
                 Codec.INT.fieldOf("count").forGetter(Usage::count)
         ).apply(instance, Usage::new));
+
+        /** What one player used under two ids: of the later period, and of the same one both. */
+        public Usage plus(Usage other) {
+            return period == other.period ? new Usage(period, count + other.count) : period > other.period ? this : other;
+        }
     }
 
     private ShopLimits() {

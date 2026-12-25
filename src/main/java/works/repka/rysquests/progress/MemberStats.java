@@ -69,6 +69,13 @@ final class MemberStats {
         OFFLINE.remove(player.getUUID());
     }
 
+    /** A player's statistics moved to another UUID or away: the file is read again. */
+    static void forget(UUID player) {
+        OFFLINE.remove(player);
+        listed = false;
+        KNOWN.remove(player);
+    }
+
     /** The server stopped: another world may be opened next, in single player. */
     static void clear() {
         OFFLINE.clear();
