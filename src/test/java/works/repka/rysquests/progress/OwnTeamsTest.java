@@ -29,6 +29,12 @@ class OwnTeamsTest {
             { "id": "t:daily", "title": "Daily", "tasks": [ { "type": "rysquests:checkbox" } ],
               "rewards": [ { "type": "rysquests:xp", "levels": 1 } ], "repeatable": { "cooldown_minutes": 0 } }
             """)).getOrThrow();
+    /** The first reward is everyone's, the second goes to one of the team. */
+    private static final Quest PLAIN_QUEST = Quest.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("""
+            { "id": "t:plain", "title": "Plain", "tasks": [ { "type": "rysquests:checkbox" } ],
+              "rewards": [ { "type": "rysquests:xp", "levels": 1 }, { "type": "rysquests:xp", "levels": 2, "team_mode": "once" } ] }
+            """)).getOrThrow();
+    private static final Map<ResourceLocation, Quest> BOOK = Map.of(PLAIN, PLAIN_QUEST, DAILY, QUEST);
 
     private final TeamsApi before = TeamsApi.get();
     private final ProgressStore store = new ProgressStore();
@@ -73,6 +79,10 @@ class OwnTeamsTest {
         });
     }
 
+    private UUID leave(UUID player, List<UUID> limits) {
+        return OwnTeams.leave(store, player, true, id -> BOOK.get(id), limits::add);
+    }
+
     private QuestProgress view(UUID player) {
         UUID team = store.teamOf(player, MODE);
         return store.memberView(QUEST, DAILY, team, player, store.get(team, DAILY));
@@ -113,31 +123,115 @@ class OwnTeamsTest {
     }
 
     @Test
-    void takingOneApartKeepsEveryRecordWhereItIs() {
+    void theOwnerKeepsTheirRecordAsItIs() {
         teamMod();
         store.put(owner, Map.of(PLAIN, new QuestProgress(List.of(1), 100, List.of(0))));
         store.put(mate, Map.of(DAILY, new QuestProgress(List.of(1), 50, List.of())));
+        Map<ResourceLocation, QuestProgress> before = Map.copyOf(store.team(owner));
         List<UUID> limits = new ArrayList<>();
 
-        assertEquals(owner, OwnTeams.leave(store, mate, limits::add));
-        assertEquals(owner, OwnTeams.leave(store, owner, limits::add));
+        assertEquals(owner, leave(mate, limits));
+        assertEquals(before, store.team(owner), "a copy takes nothing from them");
+        assertEquals(owner, leave(owner, limits));
 
+        assertEquals(before, store.team(owner));
         assertEquals(List.of(owner), limits, "only the mate had another's purchases to keep");
-        assertTrue(store.get(owner, PLAIN).completed());
-        assertFalse(store.get(mate, PLAIN).completed(), "what was done together is not doubled");
-        assertTrue(store.get(mate, DAILY).completed(), "the mate's own is not lost");
-        assertNull(OwnTeams.leave(store, mate, limits::add), "once");
+    }
+
+    @Test
+    void aMateGoesOnWithWhatTheTeamDid() {
+        teamMod();
+        store.put(owner, Map.of(PLAIN, new QuestProgress(List.of(1), 100, List.of(0)), DAILY, new QuestProgress(List.of(), 0, List.of(), 0, 3)));
+
+        assertEquals(owner, leave(mate, new ArrayList<>()));
+
+        assertTrue(store.get(mate, PLAIN).completed());
+        assertEquals(List.of(), store.get(mate, PLAIN).claimed(), "the owner took their own, the mate's still waits as it did in the team");
+        assertEquals(3, store.get(mate, DAILY).times());
+    }
+
+    @Test
+    void whatWasTakenIsNotGivenAgain() {
+        teamMod();
+        // The owner's record of 3.0: the reward for one of the team is taken, and the mate took their own.
+        store.put(owner, Map.of(PLAIN, new QuestProgress(List.of(1), 100, List.of(1))));
+        store.setOwnClaims(mate, PLAIN, List.of(0));
+
+        leave(mate, new ArrayList<>());
+
+        assertEquals(Set.of(0, 1), Set.copyOf(store.get(mate, PLAIN).claimed()));
+    }
+
+    @Test
+    void aMateKeepsWhatTheyDidThemselves() {
+        teamMod();
+        ResourceLocation more = ResourceLocation.parse("t:more");
+        store.put(owner, Map.of(PLAIN, new QuestProgress(List.of(1), 100, List.of())));
+        store.put(mate, Map.of(PLAIN, new QuestProgress(List.of(1), 40, List.of(0)), more, new QuestProgress(List.of(1), 50, List.of(0))));
+
+        leave(mate, new ArrayList<>());
+
+        assertEquals(List.of(0), store.get(mate, PLAIN).claimed());
+        assertTrue(store.get(mate, PLAIN).completed());
+        assertEquals(new QuestProgress(List.of(1), 50, List.of(0)), store.get(mate, more));
+    }
+
+    @Test
+    void comingAgainChangesNothing() {
+        teamMod();
+        store.put(owner, Map.of(PLAIN, new QuestProgress(List.of(1), 100, List.of())));
+        List<UUID> limits = new ArrayList<>();
+        leave(mate, limits);
+        Map<ResourceLocation, QuestProgress> once = Map.copyOf(store.team(mate));
+        store.put(owner, Map.of(DAILY, new QuestProgress(List.of(1), 200, List.of())));
+
+        assertNull(leave(mate, limits));
+
+        assertEquals(once, store.team(mate), "what the owner did since is theirs");
+        assertEquals(1, limits.size());
+    }
+
+    @Test
+    void anOwedRoundOfTheOldTeamIsPaidOnce() {
+        OwnTeams.replacedForTest = false;
+        store.put(owner, Map.of(DAILY, new QuestProgress(List.of(1), 100, List.of())));
+        assertEquals(1, claim(owner), "the owner ends the round, the mate is owed it");
+        teamMod();
+        leave(mate, new ArrayList<>());
+
+        assertEquals(1, claim(mate));
+        assertEquals(0, claim(mate));
+        assertEquals(0, claim(owner));
+    }
+
+    @Test
+    void aBookWithoutSharedProgressGivesNothingOfTheOwners() {
+        teamMod();
+        store.put(owner, Map.of(PLAIN, new QuestProgress(List.of(1), 100, List.of())));
+
+        assertEquals(owner, OwnTeams.leave(store, mate, false, BOOK::get, team -> { }));
+
+        assertFalse(store.get(mate, PLAIN).completed());
+        assertNull(store.ownTeam(mate));
     }
 
     @Test
     void inARealTeamTheOldOneOnlyDisappears() {
         teamMod(owner, mate);
+        store.put(owner, Map.of(PLAIN, new QuestProgress(List.of(1), 100, List.of())));
+        store.put(real, Map.of(DAILY, new QuestProgress(List.of(1), 70, List.of())));
+        store.setOwnClaims(mate, DAILY, List.of(0));
+        Map<ResourceLocation, QuestProgress> own = Map.copyOf(store.team(mate));
+        Map<ResourceLocation, QuestProgress> shared = Map.copyOf(store.team(real));
         List<UUID> limits = new ArrayList<>();
 
-        assertEquals(owner, OwnTeams.leave(store, mate, limits::add));
+        assertEquals(owner, leave(mate, limits));
 
         assertTrue(limits.isEmpty());
         assertEquals(real, store.teamOf(mate, MODE));
+        assertEquals(own, store.team(mate));
+        assertEquals(shared, store.team(real));
+        assertNull(store.ownTeam(mate));
     }
 
     @Test
@@ -148,8 +242,8 @@ class OwnTeamsTest {
 
         // They meet in a real team, which takes in the progress of both, and it breaks up with a copy for each.
         teamMod(owner, mate);
-        OwnTeams.leave(store, mate, team -> { });
-        OwnTeams.leave(store, owner, team -> { });
+        leave(mate, new ArrayList<>());
+        leave(owner, new ArrayList<>());
         store.mergeInto(owner, real);
         store.mergeInto(mate, real);
         assertEquals(0, claim(mate), "not again in the real team");

@@ -1031,7 +1031,25 @@ public final class ProgressStore extends SavedData {
      * round of a repeatable quest the player is done with comes as the next one, open: they go on from their own (ADR-76).
      */
     public void copyTeam(UUID from, UUID to) {
-        Map<ResourceLocation, QuestProgress> copy = new HashMap<>(team(from));
+        copyOver(new HashMap<>(team(from)), to);
+    }
+
+    /**
+     * The same for a player of a team made with our own commands. Its record is its owner's own, so the rewards the owner took for
+     * themselves lie there too: those are still the player's to take, as they were in the team. What one took for the whole team is taken.
+     *
+     * @param quests the book's quests by id, null for one it no longer has: then everything taken there counts as taken
+     */
+    void copyOwnTeam(UUID owner, UUID player, java.util.function.Function<ResourceLocation, Quest> quests) {
+        Map<ResourceLocation, QuestProgress> copy = new HashMap<>(team(owner));
+        copy.replaceAll((id, progress) -> {
+            Quest quest = quests.apply(id);
+            return quest == null ? progress : progress.withClaimed(TeamRewards.claimedBy(quest, progress.claimed(), List.of()));
+        });
+        copyOver(copy, player);
+    }
+
+    private void copyOver(Map<ResourceLocation, QuestProgress> copy, UUID to) {
         copy.replaceAll((quest, progress) -> settled(to, quest, progress.completedAt())
                 ? new QuestProgress(List.of(), 0, List.of(), progress.nextAt(), Math.max(1, progress.times())) : progress);
         Map<ResourceLocation, QuestProgress> own = teams.get(to);

@@ -192,6 +192,10 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.46 (черновик, 25.12.2026):
+  - Кто был в чужой команде из `/rysquests team`, при первом входе с RYSTeams получает в свою книгу всё, что команда сделала вместе. Своё тоже остаётся, взятые награды второй раз не выдаются, хозяин команды ничего не теряет.
+  EN (draft):
+  - Whoever was in someone else's `/rysquests team` gets everything the team did together in their own book on the first join with RYSTeams. What they did themselves stays, rewards already taken are not given again, and the owner of the team loses nothing.
 - 0.2.45 (черновик, 25.12.2026):
   - «Сейчас»: в «Можно делать» всегда стоят ближайшие открытые квесты. Если в главе сейчас делать нечего, показаны квесты той же эпохи, потом остальной книги, под ними ссылка на весь список.
   - Глава и её квест с одинаковым именем больше не повторяются рядом: новичок не видит «Андезит» в каждой строке.

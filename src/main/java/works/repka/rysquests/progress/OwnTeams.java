@@ -2,7 +2,9 @@ package works.repka.rysquests.progress;
 
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.event.CommandEvent;
@@ -10,6 +12,10 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import works.repka.ryscore.team.TeamsApi;
+import works.repka.rysquests.data.BookHolder;
+import works.repka.rysquests.data.ProgressMode;
+import works.repka.rysquests.data.Quest;
+import works.repka.rysquests.data.QuestBook;
 import works.repka.rysquests.shop.ShopService;
 
 /**
@@ -47,15 +53,23 @@ public final class OwnTeams {
     }
 
     /**
+     * A player with an owner other than themselves goes on with a copy of what the team did, as whoever leaves a real team does. In a
+     * real team they already see that team's progress, so there the old one only disappears.
+     *
+     * @param shared whether the book shares progress in teams: otherwise the owner's record is the owner's alone
+     * @param quests the book's quests by id, null for one it no longer has
      * @param carryLimits what the old team bought once per team stays bought for the player; not asked for in a real team, whose limits
      *                    are counted there
      * @return the owner of the team the player was in, or null for none
      */
     @Nullable
-    static UUID leave(ProgressStore store, UUID player, Consumer<UUID> carryLimits) {
+    static UUID leave(ProgressStore store, UUID player, boolean shared, Function<ResourceLocation, Quest> quests, Consumer<UUID> carryLimits) {
         UUID owner = store.ownTeam(player);
         if (owner != null) {
             if (!owner.equals(player) && alone(player)) {
+                if (shared) {
+                    store.copyOwnTeam(owner, player, quests);
+                }
                 carryLimits.accept(owner);
             }
             store.leaveTeam(player);
@@ -73,25 +87,30 @@ public final class OwnTeams {
     }
 
     /**
-     * Takes a player's old team apart, once. Every record stays where it is: the player goes on from their own, with what they took in
-     * the team still taken, and what was done together is the owner's, whose own record it always was. Copying it would make two of it.
+     * Takes a player's old team apart, once. What was done together stays the owner's, whose own record it always was, and the player
+     * gets a copy of it added to their own, with what they took in the team still taken.
      */
     public static void settle(ServerPlayer player) {
         if (!replaced()) {
             return;
         }
         UUID id = player.getUUID();
-        UUID owner = leave(ProgressStore.get(player.server), id, team -> ShopService.leftTeam(player.server, team, id));
+        QuestBook book = BookHolder.current().book();
+        boolean shared = book.meta().progressMode() == ProgressMode.TEAM;
+        UUID owner = leave(ProgressStore.get(player.server), id, shared, book.quests()::get, team -> ShopService.leftTeam(player.server, team, id));
         if (owner == null) {
             return;
         }
         boolean alone = alone(id);
         if (alone) {
-            ShopService.send(player);
+            // The book was sent before this, with the player's old record in it.
+            ProgressService.invalidateAll();
+            ProgressService.sendAll(player);
         }
         LOGGER.info("{} is no longer in a team made with /rysquests team, its owner was {}", player.getGameProfile().getName(), owner);
         if (alone) {
-            player.sendSystemMessage(Component.translatable(owner.equals(id) ? "rysquests.team.settled_owner" : "rysquests.team.settled"));
+            player.sendSystemMessage(Component.translatable(!shared ? "rysquests.team.moved"
+                    : owner.equals(id) ? "rysquests.team.settled_owner" : "rysquests.team.settled"));
         }
     }
 }

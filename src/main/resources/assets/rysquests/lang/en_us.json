@@ -79,7 +79,7 @@
   "rysquests.team.joined": "You joined the team.",
   "rysquests.team.left": "You left the team.",
   "rysquests.team.moved": "Teams are in the Team window now: create one or join one there.",
-  "rysquests.team.settled": "Teams made with /rysquests team no longer work, teams are in the Team window now. Your own book progress is safe, what you did together stayed with the player who invited you. Meet up in the Team window to share it again.",
+  "rysquests.team.settled": "Teams made with /rysquests team no longer work, teams are in the Team window now. Everything you did together is in your book too, and rewards you took are not given again. Meet up in the Team window to share progress from here on.",
   "rysquests.team.settled_owner": "Teams made with /rysquests team no longer work, teams are in the Team window now. All the book progress stayed with you. Invite your friends in the Team window to share it again.",
   "rysquests.team.merge_preview": "Quest progress joins, the best of both: %s quests",
   "rysquests.team.merge_coins": "The treasury moves to the merged team, %s: %s",
