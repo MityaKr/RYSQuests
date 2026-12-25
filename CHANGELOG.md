@@ -192,6 +192,14 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.45 (черновик, 25.12.2026):
+  - «Сейчас»: в «Можно делать» всегда стоят ближайшие открытые квесты. Если в главе сейчас делать нечего, показаны квесты той же эпохи, потом остальной книги, под ними ссылка на весь список.
+  - Глава и её квест с одинаковым именем больше не повторяются рядом: новичок не видит «Андезит» в каждой строке.
+  - Название книги в шапке видно целиком, если для него есть место.
+  EN (draft):
+  - "Now": "Can be done" always lists the nearest open quests. When the chapter has nothing to do right now, quests of the same epoch come first, then the rest of the book, with the link to the whole list below.
+  - A chapter and its quest with the same name are no longer said twice side by side: a new player does not read "Andesite" in every line.
+  - The book's name in the header is shown whole when there is room for it.
 - 0.2.44 (черновик, 25.12.2026):
   - Номер главы на карте не уходит за край книги, если на его месте стоит название эпохи.
   - У задачи-галочки подпись «Прочитай и отметь в книге»: на экране в мире было непонятно, что нажимать.

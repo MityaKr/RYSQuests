@@ -27,6 +27,11 @@ final class BookHeader {
     private static final float TAB_PX = 13.5f;
     private static final int TAB_PAD = 13;
     private static final int TAB_PAD_MIN = 6;
+    /** The tabs stand this close at most to let the book's name be read whole. */
+    private static final int TAB_PAD_NAME = 9;
+    /** The book's name is never cut shorter than this. */
+    static final int NAME_MIN = 180;
+    private static final int TAB_GAP = 2;
 
     /** What the header asks of the screen. */
     interface Host {
@@ -88,6 +93,8 @@ final class BookHeader {
     @Nullable
     private final Field search;
     private final Host host;
+    /** How wide the book's name may be this frame. */
+    private float nameMax = NAME_MIN;
 
     BookHeader(Host host, @Nullable Field search) {
         this.host = host;
@@ -104,6 +111,10 @@ final class BookHeader {
         float cy = y + (HEIGHT - 1) / 2f;
         float pen = x + PAD_LEFT;
         String title = page != null ? page.headerTitle() : null;
+        nameMax = NAME_MIN;
+        if (mode == Mode.FULL && title == null && !compact) {
+            nameMax = nameRoom(tabsRoom(ui, pen, x + w - PAD_RIGHT));
+        }
         if (title != null) {
             ui.image(MOD_ICON, pen, cy - 14, 28, 28, 16, 16);
             ui.label(title, pen + 28 + 9, cy, 15, Ui.DISPLAY, ui.c("text.primary"));
@@ -171,6 +182,31 @@ final class BookHeader {
         return drawBrand(ui, x, cy, compact);
     }
 
+    /** What the name and the tabs share: the header without the buttons, the search, the book's icon and the gaps. */
+    private float tabsRoom(Ui ui, float left, float right) {
+        EditorSession session = host.session();
+        if (session != null) {
+            // the editor's buttons change with the draft: the name keeps its old width there
+            return 0;
+        }
+        right -= (BUTTON + 8) * 2 + SEARCH_W + 8;
+        if (BookRole.operator()) {
+            right -= smallButtonWidth(ui, Component.translatable("rysquests.header.editor").getString(), false) + 8;
+        }
+        List<BookTabs.Tab> tabs = host.tabs();
+        float text = 0;
+        for (BookTabs.Tab tab : tabs) {
+            text += tabContent(ui, tab, BookData.book(), false) + TAB_PAD_NAME * 2 + TAB_GAP;
+        }
+        float brand = 28 + 9 + (host.hasAbout() ? 8 + 14 : 0);
+        return right - GAP + 8 - (left + brand + GAP) - text;
+    }
+
+    /** How wide the book's name may be: what the tabs leave it, {@link #NAME_MIN} at least. */
+    static float nameRoom(float free) {
+        return Math.max(NAME_MIN, free);
+    }
+
     /** Where the icon and name end, measured as {@link #drawBrand} draws them. */
     private float brandEnd(Ui ui, float x, boolean compact) {
         if (compact) {
@@ -178,7 +214,7 @@ final class BookHeader {
         }
         QuestBook book = host.session() != null ? EditorBook.get().view() : BookData.book();
         String title = book.meta().title().map(key -> Component.translatable(key).getString()).orElse(Component.translatable("rysquests.book.title").getString());
-        return x + 28 + 9 + ui.width(ui.fit(title, 180, 15, Ui.DISPLAY), 15, Ui.DISPLAY);
+        return x + 28 + 9 + ui.width(ui.fit(title, nameMax, 15, Ui.DISPLAY), 15, Ui.DISPLAY);
     }
 
     private float drawBrand(Ui ui, float x, float cy, boolean compact) {
@@ -195,7 +231,7 @@ final class BookHeader {
         }
         String title = book.meta().title().map(key -> Component.translatable(key).getString()).orElse(Component.translatable("rysquests.book.title").getString());
         float textX = x + 28 + 9;
-        String shown = ui.fit(title, 180, 15, Ui.DISPLAY);
+        String shown = ui.fit(title, nameMax, 15, Ui.DISPLAY);
         ui.label(shown, textX, cy, 15, Ui.DISPLAY, ui.c("text.primary"));
         if (!shown.equals(title)) {
             ui.tooltipIfOver(textX, cy - 10, ui.width(shown, 15, Ui.DISPLAY), 20, Component.literal(title));
@@ -216,7 +252,7 @@ final class BookHeader {
             widths[i] = tabContent(ui, tabs.get(i), book, editing);
             text += widths[i];
         }
-        float gap = 2;
+        float gap = TAB_GAP;
         float pad = Math.max(TAB_PAD_MIN, Math.min(TAB_PAD, (room - text - gap * (tabs.size() - 1)) / (tabs.size() * 2f)));
         float pen = x;
         // vanilla draws the tabs as bookmarks at the bottom edge (Theme.tabLine: 17 GUI units, 34 here): the label sits in the
@@ -346,6 +382,10 @@ final class BookHeader {
         return x;
     }
 
+    private static float smallButtonWidth(Ui ui, String label, boolean primary) {
+        return 10 + 14 + 7 + ui.width(label, 12, primary ? Ui.SEMIBOLD : Ui.MEDIUM) + 10;
+    }
+
     /**
      * A small button with an icon and words (mockup {@code .btn.sm}), placed left of {@code right}. Pressed draws it as a toggle that
      * is on; primary is the amber one; iconOnly keeps the icon and moves the words to a tooltip (compact header).
@@ -355,7 +395,7 @@ final class BookHeader {
     private static float smallButton(Ui ui, String label, Icons.Shape icon, float right, float cy, boolean pressed, boolean primary, boolean iconOnly,
             @Nullable Runnable action) {
         float h = 28;
-        float w = iconOnly ? 28 : 10 + 14 + 7 + ui.width(label, 12, primary ? Ui.SEMIBOLD : Ui.MEDIUM) + 10;
+        float w = iconOnly ? 28 : smallButtonWidth(ui, label, primary);
         float x = right - w;
         float y = cy - h / 2f;
         boolean over = action != null && ui.over(x, y, w, h);

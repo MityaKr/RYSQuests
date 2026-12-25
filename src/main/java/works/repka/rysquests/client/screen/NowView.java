@@ -140,7 +140,9 @@ final class NowView implements BookView {
     private static final class Lists {
         final List<Quest> claim = new ArrayList<>();
         final List<Quest> work = new ArrayList<>();
-        final List<Quest> can = new ArrayList<>();
+        final List<Quest> can;
+        /** Every row of {@link #can} is in the chapter of the next step: the rubric names it, the rows do not. */
+        final boolean canHere;
         int canTotal;
         boolean claimedEver;
 
@@ -154,7 +156,15 @@ final class NowView implements BookView {
                 }
             }
             Chapter here = hero == null ? null : QuestFacts.chapter(hero);
+            Sidebar.Group part = groupOf(Sidebar.model(), here);
+            // open quests by how near they are: the step's chapter, main and side quests of its epoch, then of the rest of the book
+            List<Quest> inChapter = new ArrayList<>();
+            List<Quest> epochMain = new ArrayList<>();
+            List<Quest> epochSide = new ArrayList<>();
+            List<Quest> farMain = new ArrayList<>();
+            List<Quest> farSide = new ArrayList<>();
             for (Chapter chapter : BookData.chapters()) {
+                boolean near = part != null && part.chapters().stream().anyMatch(entry -> entry.chapter().id().equals(chapter.id()));
                 for (Quest quest : CurrentStep.questsOf(chapter.id())) {
                     if (!QuestLogic.isLive(quest)) {
                         continue;
@@ -174,15 +184,20 @@ final class NowView implements BookView {
                     if (status == QuestStatus.IN_PROGRESS && quest != hero && !work.contains(quest)) {
                         work.add(quest);
                     }
-                    if (open && quest != hero && !work.contains(quest) && can.size() < CAN_ROWS) {
-                        boolean inChapter = here != null && chapter.id().equals(here.id());
-                        boolean sideWhenDone = hero == null && quest.options().optional();
-                        if (inChapter || sideWhenDone) {
-                            can.add(quest);
+                    if (open && quest != hero && !work.contains(quest)) {
+                        boolean side = quest.options().optional();
+                        if (hero == null ? side : here != null && chapter.id().equals(here.id())) {
+                            inChapter.add(quest);
+                        } else if (near) {
+                            (side ? epochSide : epochMain).add(quest);
+                        } else {
+                            (side ? farSide : farMain).add(quest);
                         }
                     }
                 }
             }
+            can = NowPicks.rows(inChapter, CAN_ROWS, epochMain, epochSide, farMain, farSide);
+            canHere = here != null && !can.isEmpty() && inChapter.containsAll(can);
             // epochs passed wait for their reward like quests done (ADR-60)
             for (int epoch : EpochCards.waitingEpochs()) {
                 Quest quest = EpochCards.questOf(epoch);
@@ -212,7 +227,9 @@ final class NowView implements BookView {
             BookTallies.Tally tally = chapter == null ? BookTallies.Tally.EMPTY : BookTallies.chapter(chapter.id());
             if (!CurrentStep.started()) {
                 title = group != null && model.numerals() ? QuestListView.groupLabel(group) : chapterName;
-                sub = t("rysquests.now.start", chapterName);
+                // the chapter's name once: not when the page or its first step is already called so
+                boolean said = title.equals(chapterName) || NowPicks.chapterBeside(chapterName, questTitle(step.quest())).isEmpty();
+                sub = said ? t("rysquests.now.start_here") : t("rysquests.now.start", chapterName);
             } else if (group != null && model.numerals()) {
                 title = QuestListView.groupLabel(group);
                 int index = model.groups().indexOf(group);
@@ -457,12 +474,15 @@ final class NowView implements BookView {
 
     private float rightColumn(Ui ui, Lists lists, @Nullable Quest hero, @Nullable Quest shown, float x, float y, float w, boolean compact) {
         float pen = y;
-        Chapter here = hero == null ? null : QuestFacts.chapter(hero);
-        String right = hero == null ? t("rysquests.now.side_only") : here == null ? null : t("rysquests.now.in_chapter", QuestFacts.plain(Component.translatable(here.title()).getString()));
+        // a new player reads the chapter's name at the head of the page or on the first step already
+        String here = hero == null || !lists.canHere || !CurrentStep.started() ? ""
+                : NowPicks.chapterBeside(QuestFacts.chapterTitle(hero), questTitle(hero));
+        String right = hero == null ? t("rysquests.now.side_only") : here.isEmpty() ? null : t("rysquests.now.in_chapter", here);
         pen += rubric(ui, t("rysquests.now.can_do"), right, null, x, pen, w) + ROW_GAP;
         for (Quest quest : lists.can) {
-            String chapter = QuestFacts.chapterTitle(quest);
-            String sub = quest.options().optional() ? chapter + " · " + t("rysquests.qlist.side") : chapter;
+            String chapter = lists.canHere ? "" : NowPicks.chapterBeside(QuestFacts.chapterTitle(quest), questTitle(quest));
+            String sub = NowPicks.line(chapter, t(quest.options().milestone() ? "rysquests.qpanel.sub.milestone"
+                    : quest.options().optional() ? "rysquests.qpanel.sub.side" : "rysquests.qpanel.sub.main"));
             pen += row(quest, shown, compact).sub(sub).chevron().render(ui, x, pen, w) + ROW_GAP;
         }
         if (lists.canTotal > 0) {
@@ -485,6 +505,10 @@ final class NowView implements BookView {
                 .link(t("rysquests.now.claim_link"), open).onClick(open);
     }
 
+    private static String questTitle(Quest quest) {
+        return QuestFacts.plain(Component.translatable(quest.title()).getString());
+    }
+
     private static int choiceSize(Quest quest) {
         for (int i = 0; i < quest.rewards().size(); i++) {
             if (quest.rewards().get(i) instanceof ChoiceReward choice && !ClientProgress.get(quest.id()).claimed().contains(i)) {
@@ -496,13 +520,14 @@ final class NowView implements BookView {
 
     /** "Ток · 25 опыта и 1 монета", "веха главы · награда на выбор из 4". */
     private static String claimSub(Quest quest) {
-        String where = quest.options().milestone() ? t("rysquests.qpanel.sub.milestone") : QuestFacts.chapterTitle(quest);
+        String where = quest.options().milestone() ? t("rysquests.qpanel.sub.milestone")
+                : NowPicks.chapterBeside(QuestFacts.chapterTitle(quest), questTitle(quest));
         for (int i = 0; i < quest.rewards().size(); i++) {
             if (quest.rewards().get(i) instanceof ChoiceReward choice && !ClientProgress.get(quest.id()).claimed().contains(i)) {
-                return where + " · " + t("rysquests.now.choice_of", choice.of().size());
+                return NowPicks.line(where, t("rysquests.now.choice_of", choice.of().size()));
             }
         }
-        return where + " · " + QuestPanel.rewardsSummary(quest);
+        return NowPicks.line(where, QuestPanel.rewardsSummary(quest));
     }
 
     /** "Андезит · побочный · сдано 40 из 64", "Летопись инженера · закреплён". */

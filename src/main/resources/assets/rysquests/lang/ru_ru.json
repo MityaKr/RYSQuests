@@ -1049,6 +1049,7 @@
   "rysquests.now.show_on_map": "Показать на карте",
   "rysquests.now.epoch_left": "до эпохи %s осталось %s",
   "rysquests.now.book_left": "до конца книги осталось %s",
+  "rysquests.now.start_here": "начало пути",
   "rysquests.now.start": "начало пути · глава «%s»",
   "rysquests.now.book_done": "книга пройдена",
   "rysquests.now.chapter_done": "выполнено %s из %s основных",

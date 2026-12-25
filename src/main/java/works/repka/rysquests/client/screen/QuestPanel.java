@@ -501,7 +501,11 @@ final class QuestPanel {
         List<String> parts = new ArrayList<>();
         Chapter chapter = QuestFacts.chapter(quest);
         if (chapter != null) {
-            parts.add(QuestFacts.plain(Component.translatable(chapter.title()).getString()));
+            String name = NowPicks.chapterBeside(QuestFacts.plain(Component.translatable(chapter.title()).getString()),
+                    QuestFacts.plain(Component.translatable(quest.title()).getString()));
+            if (!name.isEmpty()) {
+                parts.add(name);
+            }
         }
         boolean offMap = chapter != null && Sidebar.isOffMap(chapter);
         String group = offMap ? groupTitle(chapter, quest) : null;

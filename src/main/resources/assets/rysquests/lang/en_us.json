@@ -1041,6 +1041,7 @@
   "rysquests.now.show_on_map": "Show on the map",
   "rysquests.now.epoch_left": "%2$s left until epoch %1$s",
   "rysquests.now.book_left": "%s left until the end of the book",
+  "rysquests.now.start_here": "start of the way",
   "rysquests.now.start": "start of the way · chapter “%s”",
   "rysquests.now.book_done": "the book is finished",
   "rysquests.now.chapter_done": "%s of %s main completed",
