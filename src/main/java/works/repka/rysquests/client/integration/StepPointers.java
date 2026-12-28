@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -50,6 +51,11 @@ public final class StepPointers {
 
     public static void tick() {
         if (++ticks % EVERY_TICKS != 0) {
+            return;
+        }
+        // Outside a world there is nothing to point at, and after a failed loading of any mod the configs are never read (0.2.48).
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) {
             return;
         }
         List<Quest> cards = StickerBoard.quests();

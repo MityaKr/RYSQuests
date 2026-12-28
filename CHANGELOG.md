@@ -192,6 +192,10 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.48 (черновик, 28.12.2026):
+  - Если какой-то мод сборки не загрузился, игра показывает экран с его ошибкой. Раньше она вылетала, и отчёт о вылете указывал на RYSQuests.
+  EN (draft):
+  - When some mod of the pack fails to load, the game shows the screen with its error. It used to crash, and the report pointed at RYSQuests.
 - 0.2.47 (черновик, 25.12.2026):
   - Точка, запятая и скобка рядом со ссылкой больше не уходят на новую строку одни.
   EN (draft):
