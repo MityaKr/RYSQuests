@@ -42,6 +42,7 @@ public final class RYSQuestsClient {
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         modBus.addListener(RYSQuestsClient::onClientSetup);
         modBus.addListener(QuestKeys::register);
+        BookSettings.register();
         modBus.addListener(StickerBoard::register);
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) -> {
             event.register(works.repka.rysquests.block.ModBlocks.RECEIVER_MENU.get(), works.repka.rysquests.client.screen.ReceiverScreen::new);

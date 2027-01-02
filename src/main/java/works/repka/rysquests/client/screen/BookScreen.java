@@ -256,17 +256,12 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
 
     @Override
     public boolean settingsOpen() {
-        return page instanceof SettingsView;
+        return false;
     }
 
     @Override
     public void toggleSettings() {
-        if (page instanceof SettingsView) {
-            closePage();
-        } else {
-            BookTabs.Tab tab = BookTabs.current(BookData.book());
-            openPage(new SettingsView(this, tab == null ? Component.translatable("rysquests.book.title").getString() : tab.label()));
-        }
+        works.repka.ryscore.settings.SettingsScreen.open(this, works.repka.rysquests.client.BookSettings.PAGE);
     }
 
     @Override
@@ -849,6 +844,8 @@ public final class BookScreen extends KeyedScreen implements BookHeader.Host {
     public static void toggleSettingsForTest() {
         if (Minecraft.getInstance().screen instanceof BookScreen screen) {
             screen.toggleSettings();
+        } else if (Minecraft.getInstance().screen instanceof works.repka.ryscore.settings.SettingsScreen screen) {
+            screen.onClose();
         }
     }
 

@@ -1,8 +1,8 @@
 # Карта проекта RYSQuests
 
-Собрана `_shared/tools/make-map.py` 2026-12-25. Руками не править: после структурных правок пересобрать.
+Собрана `_shared/tools/make-map.py` 2027-01-02. Руками не править: после структурных правок пересобрать.
 
-Java: 493 файлов, 89834 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `run-eod/pack/assets/eod/lang/en_us.json`, `run-eod/pack/assets/eod/lang/ru_ru.json`.
+Java: 496 файлов, 89863 строк. Переводы: `examples/example_pack/assets/example/lang/en_us.json`, `examples/example_pack/assets/example/lang/ru_ru.json`, `run-eod/pack/assets/eod/lang/en_us.json`, `run-eod/pack/assets/eod/lang/ru_ru.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -17,10 +17,10 @@ Java: 493 файлов, 89834 строк. Переводы: `examples/example_pa
 - `gradle/` — 2 файлов
 - `run-a/` — 43 файлов
 - `run-b/` — 37 файлов
-- `run-build/` — 70 файлов
-- `run-eod/` — 701 файлов
-- `run-map/` — 56 файлов
-- `src/` — 756 файлов
+- `run-build/` — 38 файлов
+- `run-eod/` — 641 файлов
+- `run-map/` — 26 файлов
+- `src/` — 759 файлов
 - `tools/` — 4 файлов
 
 ## `src/autotest/java` — пакет `works.repka.rysquests.client`
@@ -29,7 +29,7 @@ Java: 493 файлов, 89834 строк. Переводы: `examples/example_pa
 - `ImportShowcase` 36 — What the server says at the end of an FTB import, without importing anything: the report and the failure of the ATM10 run of the "first" scenario, for the screenshots of the wizard…
 
 **dev** (35)
-- `AutoTest` 3149 — Drives the real client through a scenario: opens its own world, sends real input, takes screenshots and quits.
+- `AutoTest` 3150 — Drives the real client through a scenario: opens its own world, sends real input, takes screenshots and quits.
 - `BuildRealScenario` 175 — The "build" task (ADR-74) against RYSMachines itself, its jar in run-build/mods, on the machines of its built-in examples: the ghost of a machine that is not there, a controller pl…
 - `BuildScenario` 236 — The "build" task (ADR-74) on the small book of src/autotest/build_pack, with the machines of TestMachines: 0/144, 113/144, done, the card on the screen, the machine in a guide, a m…
 - `CanvasBooks` 277 — The two books of the canvas scenario, read on the client without a server: RepYS from its files with the titles of its lang file, and ATM10 carried over from FTB Quests by the impo…
@@ -50,7 +50,7 @@ Java: 493 файлов, 89834 строк. Переводы: `examples/example_pa
 - `NoticesScenario` 341 — The family's notices about finished quests (design _audit/notify, variant A, with the author's place: the game's column of toasts, top right), on the panel book that copies RepYS's…
 - `OnceScenario` 150 — One thing said once (ADR-73; RYSQuests 0.2.35), on the small book of src/autotest/once_pack, with JEI from run-int: the cards on the screen, the panel of a quest with one task and …
 - `QuestMenuScenario` 82 — The quest's menu "⋯" in the head of its panel (the author's note on 0.2.0): its lines for an operator, "Завершить" completes the quest without its tasks and leaves the reward to ta…
-- `Repys31Scenario` 461 — Everything of the family at once on a copy of RepYS 3.1 (the pack of the generator's beta, all seven mods): one loading, as many checks as fit.
+- `Repys31Scenario` 528 — Everything of the family at once on a copy of RepYS 3.1 (the pack of the generator's beta, all seven mods): one loading, as many checks as fit.
 - `RepysScenario` 613 — The new book on a copy of the real pack (run-repys: the mods of RepYS, its kubejs with the book from _audit/book2/repys-data).
 - `ShopDeliveryScenario` 236 — A trade paid in parts (shop plan, step M4; RYSQuests 0.2.7).
 - `ShopDispenserScenario` 287 — The dispenser "Закупщик" (shop plan, step M7; RYSQuests 0.2.7) on a copy of RepYS.
@@ -113,7 +113,8 @@ Java: 493 файлов, 89834 строк. Переводы: `examples/example_pa
 - `ReceiverStatus` 98 — What a shop block is doing (shop plan, section 4.3), shown three ways that always agree: the lamp of the block, the status line of its window and the comparator.
 - `ReceiverView` 67 — What the window of an intake block shows, as the server sees it: sent when the window opens and again while it is open, only when something changed (shop plan, section 4.6).
 
-**client** (16)
+**client** (17)
+- `BookSettings` 62 — The book's page in the family's settings window (RYSCore 1.35).
 - `BuildNeeds` 79 — What a machine still lacks, against what the player carries (ADR-74): first what is not in the inventory either, then what only has to be put in its place.
 - `ClientAchievements` 48 — What the server says about achievements beyond their own progress.
 - `ClientAssets` 114 — Puts the translations and pictures that came with the book on top of the client's own resources (ADR-35).
@@ -129,7 +130,7 @@ Java: 493 файлов, 89834 строк. Переводы: `examples/example_pa
 - `ClientShop` 69 — The client's copy of its money.
 - `ClientStory` 101 — The story's step on the client (ADR-69), worked out from the book and the progress the client already has, so the next step takes its place in the very update that finished the las…
 - `QuestLinks` 61 — Turns [[quest:id]] in chat into a link that opens the book on that quest.
-- `RYSQuestsClient` 188 — Client-only entry point; never loaded on a dedicated server.
+- `RYSQuestsClient` 189 — Client-only entry point; never loaded on a dedicated server.
 
 **client.canvas** (5)
 - `Camera` 117 — Where the canvas looks: the canvas point in the middle of the view and the scale in mockup pixels per canvas unit.
@@ -161,7 +162,7 @@ Java: 493 файлов, 89834 строк. Переводы: `examples/example_pa
 - `Ponders` 55 — Scenes of Ponder, the mod Create brings along.
 - `QuestGoals` 253 — The book on the family's map (RYSMap plan, step T3; RYSCore 1.13 map.MapApi and world.Labels): the layer "Цели квестов" with a mark at the place of every open quest that sends the …
 - `Recipes` 68 — The recipe viewer, if any.
-- `StepPointers` 140 — The way to the quests on the screen (ADR-69): a card whose quest names a place (pointer) gets RYSCore's pointer at the edge of the screen, and loses it with the card.
+- `StepPointers` 146 — The way to the quests on the screen (ADR-69): a card whose quest names a place (pointer) gets RYSCore's pointer at the edge of the screen, and loses it with the card.
 
 **client.layout** (12)
 - `CanvasLayout` 778 — The whole canvas of a book in one form: where every quest stands, the shapes of chapters, the orbits of wheels, the marks and labels of epochs and the trunk's turns.
@@ -192,7 +193,7 @@ Java: 493 файлов, 89834 строк. Переводы: `examples/example_pa
 - `BookHeader` 425 — The header of the book (mockup .head, pictures 03, 08, 11, 32, 46): the book's icon and name ("Квесты" and the mod's icon when the book names none), the tabs with the badge on "Now…
 - `BookMessageLine` 147 — The book's message line (picture 48, plan section 3): the server's answer or refusal as one line over the bottom edge of the page, with a red border, its words, its actions and a c…
 - `BookRole` 42 — Who looks at the book.
-- `BookScreen` 1275 — The quest book window (plan, sections 2 and 7): one frame for everything.
+- `BookScreen` 1272 — The quest book window (plan, sections 2 and 7): one frame for everything.
 - `BookState` 317 — What the book shows.
 - `BookTabs` 133 — The tabs of the book, in the order of the header: Now, Map, Guides, Shop, Achievements (plan, section 2).
 - `BookTallies` 222 — The numbers the frame and the sidebar show: rewards waiting (the badge of "Now"), quests ready to hand in, and per chapter its main quests done and the chapter's state.
@@ -237,6 +238,7 @@ Java: 493 файлов, 89834 строк. Переводы: `examples/example_pa
 - `GuidesTab` 253 — The "Guides" tab (plan, section 3, pictures 23, 24): on the left the topics of the library and, as a group of their own, the author's tabs (cards, pages and matrices); beside them …
 - `ImportWizardView` 344 — The FTB Quests import wizard (plan, section 5): two steps, "Перенос" and "Вид карты", in a bare header that names the window.
 - `LevelSegments` 50 — The levels of an achievement as segments (mockup .lv, picture 28): one segment per level, the current one filled in part.
+- `LineBreaks` 34 — Where the words of a paragraph start a new line.
 - `LinkCards` 303 — The book's cards and mentions for the recipe viewer (RYSCore links.ItemLinks, plan _audit/ryscope-quests, mockups 1 to 3): a shop offer and a quest that gives an item as the viewer…
 - `ListRow` 302 — A row of a list: icon, title, a line under it, the state on the right (mockup .lrow, pictures 11, 19, 19c).
 - `LoadingView` 39 — The book has not come from the server yet (picture 04b, plan section 2): "Книга загружается", not "Квестов пока нет".
@@ -264,7 +266,6 @@ Java: 493 файлов, 89834 строк. Переводы: `examples/example_pa
 - `SearchIndex` 363 — Search over the whole book: quest names, the items of their tasks and rewards, and chapter names.
 - `SearchPopover` 500 — The window of results under the search field (plan, section 3, pictures 30, 30b): groups of quests, items, guides, offers and achievements, three rows each and "ещё N" for the rest…
 - `Segments` 69 — A segmented switch: "Map | List", "Buy | Sell | History", "Slate | Glass | Vanilla".
-- `SettingsView` 221 — The book's settings as a page of their own (picture 32, plan section 3): one column, no sidebar, "Назад: Сейчас" above.
 - `ShopEditorView` 713 — The editor's "Магазин" (picture 39): the offers as the player's grid with "+ Товар" last, "Купить | Продать" and the same "Раздел" as the player has; on the right the chosen offer:…
 - `ShopView` 1552 — The shop (plan, section 3, pictures 25 to 27b, 46c).
 - `SideList` 80 — The plain left column of a page that is not the map (mockup .side, pictures 23, 24, 28): a rubric on top, rows with a count, group rubrics, a footer.
@@ -277,7 +278,7 @@ Java: 493 файлов, 89834 строк. Переводы: `examples/example_pa
 - `TaskRow` 223 — A task of a quest in the detail panel (mockup .task, picture 20): the task's action as its title ("Получить: Электромеханизм"), one line of state under it, the progress written onc…
 - `TaskText` 179 — How tasks read and look on the screen and on the board.
 - `TextArea` 389 — An editable text in the interface's own font, in one line or wrapped.
-- `TextBlock` 425 — Lays out parsed quest text with word wrap, inline item icons, clickable links and spoilers.
+- `TextBlock` 445 — Lays out parsed quest text with word wrap, inline item icons, clickable links and spoilers.
 - `Ui` 845 — One frame of drawing.
 - `WebLinks` 49 — Opens a web address from a page of the book as the game's chat opens one: not at all when the player turned links off in the chat settings, through the game's own "Открыть ссылку?"…
 
@@ -505,8 +506,9 @@ Java: 493 файлов, 89834 строк. Переводы: `examples/example_pa
 - `QuestStickerTest` 29
 - `StickerBoardTest` 21
 
-**client.integration** (1)
+**client.integration** (2)
 - `ItemLinkIndexTest` 180 — The book's index for the recipe viewer's item links (plan _audit/ryscope-quests, step 2): which offers and quests an item leads to, in which role, and the spoiler rule: only what t…
+- `StepPointersTest` 22
 
 **client.layout** (8)
 - `AuthoredLayoutTest` 215 — The form authored (plan of the Engine of Destruction's book, stage 1): a book drawn only from its own layout.json, with the main tiles, frames, captions, lines and words of the fil…
@@ -521,11 +523,12 @@ Java: 493 файлов, 89834 строк. Переводы: `examples/example_pa
 **client.markup** (1)
 - `MarkupTest` 152
 
-**client.screen** (7)
+**client.screen** (8)
 - `BookStateTest` 33 — 0.2.38: the list opens on the chapter of the current step until the player opens one.
 - `ExtrasLogicTest` 43 — The logic under the achievements' segments and the search's "может быть".
 - `FirstRunTest` 144 — What the first-run pages say (plan, sections 4 and 5), worked out without the game.
 - `FramePartsTest` 37 — The frame's small rules that need no game: numbers, the bold sentence of a message, the color of a level.
+- `LineBreaksTest` 40 — A full stop after a link does not start a line of its own ("Сдвиг II", the pictures of 25.12).
 - `NoticeAreaTest` 20 — Where a notice may stand inside the book: in GUI units, inside the page beside its panels.
 - `NowPicksTest` 38 — "Можно делать" shows quests while there are any, and a name stands on the page once.
 - `StatUnitsTest` 36 — Statistics in the units players count in: a pinned achievement read "0/72K" for one hour (0.2.36).

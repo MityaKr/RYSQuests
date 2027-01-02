@@ -2374,7 +2374,8 @@ public final class AutoTest {
             screenshot("frame_" + tab);
         }
         step("open the settings", BookScreen::toggleSettingsForTest, 5);
-        expect("the settings are a page", () -> "page".equals(BookScreen.bodyForTest()));
+        expect("the settings are the family's window", () -> mc().screen instanceof works.repka.ryscore.settings.SettingsScreen s
+                && s.page().equals(works.repka.rysquests.client.BookSettings.PAGE));
         screenshot("frame_settings");
         step("back from the settings", () -> pressKey(GLFW.GLFW_KEY_ESCAPE), 5);
         expect("the settings closed, the book stayed", () -> mc().screen instanceof BookScreen && "achievements".equals(BookScreen.bodyForTest()));

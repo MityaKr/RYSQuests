@@ -192,6 +192,10 @@
   - Authored map layout: the form `authored` in `book.json`. The pack lays the map out in `layout.json` and the mod only draws it: main tiles from the file's list, workshop frames, group titles, a ribbon under the main line, the dashed wall of a breach, the zigzag of a fault, belts and belt names. Without a fresh file the map is laid out by the mod as before.
   - The game never writes its own layout over such a file.
   - For packs: `gradlew stampLayout -Pbook=<rysquests folder>` signs the file and checks that it holds every quest on the map.
+- 0.2.49 (черновик, 02.01.2027):
+  - Настройки книги переехали в общее окно «Настройки RYS»: шестерёнка книги открывает его сразу на странице «Книга». Тема, размер, место и звук уведомлений стоят там же, в «Общем». Всё, что ты настраивал, осталось. Нужно ядро RYSCore 1.35.0.
+  EN (draft):
+  - The book's settings moved to the shared "RYS settings" window: the gear of the book opens it on the "Book" page. The theme, the size, the place and the sound of notices are there too, under "General". Your settings are kept. Needs RYSCore 1.35.0.
 - 0.2.48 (черновик, 28.12.2026):
   - Если какой-то мод сборки не загрузился, игра показывает экран с его ошибкой. Раньше она вылетала, и отчёт о вылете указывал на RYSQuests.
   EN (draft):
